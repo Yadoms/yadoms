@@ -7,6 +7,12 @@ namespace web::rest
    {
    public:
       explicit CAcceptedAnswer(const std::string& resourceCreatedPath);
+
+      CAcceptedAnswer(const CAcceptedAnswer&) = delete;
+      CAcceptedAnswer(CAcceptedAnswer&&) = delete;
+      CAcceptedAnswer& operator=(const CAcceptedAnswer&) = delete;
+      CAcceptedAnswer& operator=(CAcceptedAnswer&&) = delete;
+
       ~CAcceptedAnswer() override = default;
 
       shared::http::ECodes code() const override;
@@ -16,6 +22,6 @@ namespace web::rest
       std::shared_ptr<std::map<std::string, std::string>> customHeaders() const override;
 
    private:
-      std::shared_ptr<std::map<std::string, std::string>> m_customHeaders;
+      std::shared_ptr<std::map<std::string, std::string>> _customHeaders;
    };
 }
