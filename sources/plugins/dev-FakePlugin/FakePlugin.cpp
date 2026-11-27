@@ -150,6 +150,7 @@ void CFakePlugin::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
 
             const auto queryName = extraQuery->getData()->query();
             const auto queryData = extraQuery->getData()->data();
+            YADOMS_LOG(debug) << queryData->serialize();
 
             if (extraQuery)
             {
@@ -161,17 +162,17 @@ void CFakePlugin::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
                }
                else if (queryName == "textDataCommand")
                {
-                  const auto s = queryData->get<std::string>("testValue");
+                  const auto s = queryData->get<std::string>("testValue.value");
                   YADOMS_LOG(information) << "Command with data received : data=" << s;
                }
                else if (queryName == "numericDataCommand")
                {
-                  const auto s = queryData->get<int>("testValue");
+                  const auto s = queryData->get<int>("testValue.value");
                   YADOMS_LOG(information) << "Command with data received : data=" << s;
                }
                else if (queryName == "dataBindingCommand")
                {
-                  const auto value = queryData->get<std::string>("networkInterface");
+                  const auto value = queryData->get<std::string>("networkInterface.value");
                   YADOMS_LOG(information) << "Command with binded data received : value=" << value << " text=" <<
                      Poco::Net::NetworkInterface::forName(value).displayName();
                }
@@ -182,7 +183,7 @@ void CFakePlugin::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
                }
                else if (queryName == "changePluginStateMessage")
                {
-                  auto message = queryData->get<std::string>("newStateMessage");
+                  auto message = queryData->get<std::string>("newStateMessage.value");
                   api->setPluginState(yApi::historization::EPluginState::kCustom, "newCustomStateMessage", {{"messageFromExtraQuery", message}});
                }
                else if (queryName == "asyncEQwithProgression")

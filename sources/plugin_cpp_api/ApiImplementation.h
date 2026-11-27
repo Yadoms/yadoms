@@ -10,11 +10,17 @@ namespace plugin_cpp_api
    //-----------------------------------------------------
    ///\brief The Yadoms plugin API implementation for the CPP plugin API
    //-----------------------------------------------------
-   class CApiImplementation : public shared::plugin::yPluginApi::IYPluginApi
+   class CApiImplementation final : public shared::plugin::yPluginApi::IYPluginApi
    {
    public:
       CApiImplementation();
-      virtual ~CApiImplementation() = default;
+
+      CApiImplementation(const CApiImplementation&) = delete;
+      CApiImplementation(CApiImplementation&&) = delete;
+      CApiImplementation& operator=(const CApiImplementation&) = delete;
+      CApiImplementation& operator=(CApiImplementation&&) = delete;
+
+      ~CApiImplementation() override = default;
 
       void setSendingMessageQueue(const boost::shared_ptr<boost::interprocess::message_queue>& sendMessageQueue);
 
@@ -43,9 +49,11 @@ namespace plugin_cpp_api
       void updateDeviceDetails(const std::string& device,
                                boost::shared_ptr<shared::CDataContainer> details) const override;
       std::string getDeviceModel(const std::string& device) const override;
-      void updateDeviceModel(const std::string& device, const std::string& model) const override;
+      void updateDeviceModel(const std::string& device,
+                             const std::string& model) const override;
       std::string getDeviceType(const std::string& device) const override;
-      void updateDeviceType(const std::string& device, const std::string& type) const override;
+      void updateDeviceType(const std::string& device,
+                            const std::string& type) const override;
       void updateDeviceState(const std::string& device,
                              const shared::plugin::yPluginApi::historization::EDeviceState& state,
                              const std::string& customMessageId = std::string(),

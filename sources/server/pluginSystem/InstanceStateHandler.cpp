@@ -14,16 +14,16 @@ namespace pluginSystem
                                                 boost::shared_ptr<dataAccessLayer::IDeviceManager> deviceManager,
                                                 boost::shared_ptr<dataAccessLayer::IKeywordManager> keywordManager)
       : m_instanceData(std::move(instanceData)),
-      m_pluginInformation(std::move(pluginInformation)),
-      m_pluginRequester(std::move(pluginRequester)),
-      m_qualifier(std::move(qualifier)),
-      m_pluginEventLoggerRequester(std::move(pluginEventLoggerRequester)),
-      m_acquisitionHistorizer(std::move(acquisitionHistorizer)),
-      m_onPluginsStoppedFct(std::move(onPluginsStoppedFct)),
-      m_deviceManager(std::move(deviceManager)),
-      m_keywordDataAccessLayer(std::move(keywordManager)),
-      m_pluginStateKeywordId(pluginStateKeywordId()),
-      m_pluginStateMessageIdKeywordId(pluginStateMessageIdKeywordId())
+        m_pluginInformation(std::move(pluginInformation)),
+        m_pluginRequester(std::move(pluginRequester)),
+        m_qualifier(std::move(qualifier)),
+        m_pluginEventLoggerRequester(std::move(pluginEventLoggerRequester)),
+        m_acquisitionHistorizer(std::move(acquisitionHistorizer)),
+        m_onPluginsStoppedFct(std::move(onPluginsStoppedFct)),
+        m_deviceManager(std::move(deviceManager)),
+        m_keywordDataAccessLayer(std::move(keywordManager)),
+        m_pluginStateKeywordId(pluginStateKeywordId()),
+        m_pluginStateMessageIdKeywordId(pluginStateMessageIdKeywordId())
    {
    }
 
@@ -33,7 +33,8 @@ namespace pluginSystem
       setState(shared::plugin::yPluginApi::historization::EPluginState::kRunning);
    }
 
-   void CInstanceStateHandler::onFinish(int returnCode, const std::string& error)
+   void CInstanceStateHandler::onFinish(int returnCode,
+                                        const std::string& error)
    {
       if (returnCode == 0)
          signalNormalStop();
@@ -55,7 +56,8 @@ namespace pluginSystem
    void CInstanceStateHandler::signalError(int returnCode,
                                            const std::string& error)
    {
-      YADOMS_LOG(error) << "Stop plugin instance #" << m_instanceData->Id() << " because of error : " << error << ", return code = " << std::hex << returnCode;
+      YADOMS_LOG(error) << "Stop plugin instance #" << m_instanceData->Id() << " because of error : " << error << ", return code = " << std::hex <<
+         returnCode;
 
       setState(shared::plugin::yPluginApi::historization::EPluginState::kError, error);
 
@@ -73,9 +75,13 @@ namespace pluginSystem
       m_onPluginsStoppedFct(m_instanceData->Id());
    }
 
-   void CInstanceStateHandler::setState(const shared::plugin::yPluginApi::historization::EPluginState& state, const std::string& customMessageId, const std::string& customMessageData)
+   void CInstanceStateHandler::setState(const shared::plugin::yPluginApi::historization::EPluginState& state,
+                                        const std::string& customMessageId,
+                                        const std::string& customMessageData)
    {
-      if (!customMessageId.empty() && (state != shared::plugin::yPluginApi::historization::EPluginState::kCustom && state != shared::plugin::yPluginApi::historization::EPluginState::kError))
+      if (!customMessageId.empty() &&
+         state != shared::plugin::yPluginApi::historization::EPluginState::kCustom &&
+         state != shared::plugin::yPluginApi::historization::EPluginState::kError)
          YADOMS_LOG(warning) << "Custom message ID \"" << customMessageId << "\" will be ignored as state is " << state.toString();
 
       m_pluginStateKeyword->set(state);
@@ -106,7 +112,8 @@ namespace pluginSystem
       static const std::string PluginStateDeviceName("pluginState");
 
       if (!m_deviceManager->deviceExists(m_instanceData->Id(), PluginStateDeviceName))
-         m_deviceManager->createDevice(m_instanceData->Id(), PluginStateDeviceName, m_instanceData->DisplayName() + " plugin state", "pluginstate", "Plugin state", shared::CDataContainer::make());
+         m_deviceManager->createDevice(m_instanceData->Id(), PluginStateDeviceName, m_instanceData->DisplayName() + " plugin state", "pluginstate",
+                                       "Plugin state", shared::CDataContainer::make());
 
       return m_deviceManager->getDeviceInPlugin(m_instanceData->Id(), PluginStateDeviceName, true)->Id();
    }
@@ -141,7 +148,8 @@ namespace pluginSystem
       return m_keywordDataAccessLayer->getKeyword(pluginStateDeviceId(), PluginStateMessageIdKeywordName)->Id();
    }
 
-   void CInstanceStateHandler::recordPluginEvent(PluginEventSeverity severity, const std::string& message)
+   void CInstanceStateHandler::recordPluginEvent(PluginEventSeverity severity,
+                                                 const std::string& message) const
    {
       database::entities::EEventType evenType;
       switch (severity)
@@ -150,12 +158,12 @@ namespace pluginSystem
          break;
       case kInfo: evenType = database::entities::EEventType::kInfo;
          break;
-      default:  // NOLINT(clang-diagnostic-covered-switch-default)
-      {
-         YADOMS_LOG(warning) << "Unknown plugin event severity type " << severity;
-         evenType = database::entities::EEventType::kInfo; // Set a default value
-         break;
-      }
+      default: // NOLINT(clang-diagnostic-covered-switch-default)
+         {
+            YADOMS_LOG(warning) << "Unknown plugin event severity type " << severity;
+            evenType = database::entities::EEventType::kInfo; // Set a default value
+            break;
+         }
       }
 
       m_pluginEventLoggerRequester->addEvent(m_pluginInformation->getType(),

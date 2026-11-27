@@ -86,7 +86,7 @@ namespace pluginSystem
       ///\param    [in]    severity           The message severity
       ///\param    [in]    message            The message
       //-----------------------------------------------------
-      void recordPluginEvent(PluginEventSeverity severity, const std::string& message);
+      void recordPluginEvent(PluginEventSeverity severity, const std::string& message) const;
 
    private:
       //-----------------------------------------------------
