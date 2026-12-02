@@ -58,7 +58,7 @@ void COrangeBusiness::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
       }
       else
       {  // If no equipment state is ready
-         api->setPluginState(yApi::historization::EPluginState::kCustom, "ready");
+         api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.ready");
          YADOMS_LOG(trace) << "State Ready : no device registered";
       }
 
@@ -66,7 +66,7 @@ void COrangeBusiness::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
    }
    catch (...)
    {
-      api->setPluginState(yApi::historization::EPluginState::kCustom, "initializationError");
+      api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.initializationError");
       YADOMS_LOG(error) << "Orange Business plugin initialization error..." ;
    }
 
@@ -84,12 +84,12 @@ void COrangeBusiness::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
       case yApi::IYPluginApi::kEventUpdateConfiguration:
       {
          try {
-            api->setPluginState(yApi::historization::EPluginState::kCustom, "updateConfiguration");
+            api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.updateConfiguration");
             onUpdateConfiguration(api, api->getEventHandler().getEventData<boost::shared_ptr<shared::CDataContainer>>());
             if (m_equipmentManager->size() > 0)
                api->setPluginState(yApi::historization::EPluginState::kRunning);
             else
-               api->setPluginState(yApi::historization::EPluginState::kCustom, "ready");
+               api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.ready");
          }
          catch (std::exception &e)
          {
@@ -107,7 +107,7 @@ void COrangeBusiness::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
               }
               catch (shared::exception::CHttpException &)
               {
-                 api->setPluginState(yApi::historization::EPluginState::kCustom, "noConnection");
+                 api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.noConnection");
                  YADOMS_LOG(error) << "Error during connection to the web site";
               }
               catch (std::exception &e)
@@ -154,20 +154,20 @@ void COrangeBusiness::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
                else if (extraQuery->getData()->query() == "removeAllDevices")
                {
                   m_equipmentManager->removeAllDevices(api);
-                  api->setPluginState(yApi::historization::EPluginState::kCustom, "ready"); // No more devices, so ready
+                  api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.ready"); // No more devices, so ready
                }
 
                extraQuery->sendSuccess(shared::CDataContainer::make());
             }
             catch (shared::exception::CHttpException &e)
             {
-               api->setPluginState(yApi::historization::EPluginState::kCustom, "noConnection");
+               api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.noConnection");
                YADOMS_LOG(error) << "Error during connection to the web site";
                extraQuery->sendError(e.what());
             }
             catch (CUnauthorizedException &e)
             {
-               api->setPluginState(yApi::historization::EPluginState::kCustom, "unauthorizedAccess");
+               api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.unauthorizedAccess");
                YADOMS_LOG(error) << e.what();
                extraQuery->sendError(e.what());
             }

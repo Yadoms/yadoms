@@ -32,7 +32,7 @@ void CWeather::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
                                                               m_configuration.apiKey());
    declareDevices();
 
-   api->setPluginState(yApi::historization::EPluginState::kCustom, "tryToJoinService");
+   api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.tryToJoinService");
 
    m_requestTries = 0;
    static const auto Immediately = boost::posix_time::seconds(0);
@@ -54,7 +54,7 @@ void CWeather::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
 
       case yApi::IYPluginApi::kEventUpdateConfiguration:
          {
-            api->setPluginState(yApi::historization::EPluginState::kCustom, "updateConfiguration");
+            api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.updateConfiguration");
             const auto newConfiguration = api->getEventHandler().getEventData<boost::shared_ptr<shared::CDataContainer>>();
             YADOMS_LOG(information) << "Update configuration...";
 
@@ -66,7 +66,7 @@ void CWeather::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
             m_weatherService = boost::make_shared<COpenWeatherService>(api,
                                                                        m_configuration.apiKey());
 
-            api->setPluginState(yApi::historization::EPluginState::kCustom, "tryToJoinService");
+            api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.tryToJoinService");
 
             // Start a measure now and restart timer for next measures
             requestWeather(api);
@@ -111,13 +111,13 @@ void CWeather::requestWeather(boost::shared_ptr<yApi::IYPluginApi> api)
       YADOMS_LOG(error) << "Error requesting weather data, " << exception.what();
 
       api->setPluginState(yApi::historization::EPluginState::kCustom,
-                          "unableToJoinService",
+                          "pluginState.unableToJoinService",
                           {{"error", exception.what()}});
 
       if (++m_requestTries >= 3)
       {
          api->setPluginState(yApi::historization::EPluginState::kCustom,
-                             "maxTriesAchieved");
+                             "pluginState.maxTriesAchieved");
          m_requestTries = 0;
          m_requestTimer->start(RequestPeriodicity);
          return;

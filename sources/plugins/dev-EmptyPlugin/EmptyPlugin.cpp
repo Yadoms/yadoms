@@ -39,7 +39,8 @@ enum
 void CEmptyPlugin::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
 {
    // Informs Yadoms about the plugin actual state
-   api->setPluginState(yApi::historization::EPluginState::kCustom, "connecting");
+   api->setPluginState(yApi::historization::EPluginState::kCustom,
+                       "pluginState.connecting");
 
    YADOMS_LOG(information) << "CEmptyPlugin is starting...";
 
@@ -72,7 +73,8 @@ void CEmptyPlugin::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
       case yApi::IYPluginApi::kEventUpdateConfiguration:
          {
             // Configuration was updated
-            api->setPluginState(yApi::historization::EPluginState::kCustom, "updateConfiguration");
+            api->setPluginState(yApi::historization::EPluginState::kCustom,
+                                "pluginState.updateConfiguration");
             const auto newConfiguration = api->getEventHandler().getEventData<boost::shared_ptr<shared::CDataContainer>>();
             YADOMS_LOG(information) << "Update configuration...";
 
@@ -124,4 +126,3 @@ void CEmptyPlugin::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
       }
    }
 }
-

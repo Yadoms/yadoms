@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "MegatecUps.h"
+
 #include <fstream>
 #include <plugin_cpp_api/ImplementationHelper.h>
 #include "MegatecUpsFactory.h"
@@ -88,7 +89,7 @@ CMegatecUps::CMegatecUps()
 
 void CMegatecUps::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
 {
-	api->setPluginState(yApi::historization::EPluginState::kCustom, "connecting");
+	api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.connecting");
 
 	YADOMS_LOG(information) << "CMegatecUps is starting...";
 
@@ -168,7 +169,7 @@ void CMegatecUps::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
 		case yApi::IYPluginApi::kEventUpdateConfiguration:
 			{
 				// Configuration was updated
-				api->setPluginState(yApi::historization::EPluginState::kCustom, "updateConfiguration");
+				api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.updateConfiguration");
 				auto newConfigurationData = api->getEventHandler().getEventData<boost::shared_ptr<shared::CDataContainer>>();
 				YADOMS_LOG(information) << "Update configuration...";
 				// newConfigurationData shouldn't be empty, or kEventUpdateConfiguration shouldn't be generated
@@ -260,7 +261,7 @@ void CMegatecUps::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
 
 void CMegatecUps::createConnection(boost::shared_ptr<yApi::IYPluginApi> api)
 {
-	api->setPluginState(yApi::historization::EPluginState::kCustom, "connecting");
+	api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.connecting");
 
 	// Create the port instance
 	m_port = CMegatecUpsFactory::constructPort(m_configuration,

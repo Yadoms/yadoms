@@ -51,7 +51,7 @@ void CPhilipsHue::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
       case yApi::IYPluginApi::kEventUpdateConfiguration:
          {
             // Configuration was updated
-            m_api->setPluginState(yApi::historization::EPluginState::kCustom, "updateConfiguration");
+            m_api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.updateConfiguration");
             const auto newConfiguration = m_api
                                           ->getEventHandler().getEventData<boost::shared_ptr<shared::CDataContainer>
                                           >();
@@ -117,7 +117,7 @@ void CPhilipsHue::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
          {
             YADOMS_LOG(information) << "key bridge : Timeout";
             closeReadingBridgeButtonState();
-            m_api->setPluginState(yApi::historization::EPluginState::kCustom, "askToPressBridgeButtonTimeout");
+            m_api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.askToPressBridgeButtonTimeout");
 
             break;
          }
@@ -127,7 +127,7 @@ void CPhilipsHue::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
 
             if (!extraQuery)
             {
-               extraQuery->sendError("error content");
+               YADOMS_LOG(error) << "error content";
             }
             else
             {
@@ -204,12 +204,12 @@ void CPhilipsHue::init()
       try
       {
          fillHuesInformations();
-         m_api->setPluginState(yApi::historization::EPluginState::kCustom, "askToPressBridgeButton");
+         m_api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.askToPressBridgeButton");
          startReadingBridgeButtonState();
       }
       catch (const std::exception& exception)
       {
-         m_api->setPluginState(yApi::historization::EPluginState::kCustom, "BridgesNotFound");
+         m_api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.BridgesNotFound");
          const auto message = "cannot found hue bridge :";
          YADOMS_LOG(error) << message << exception.what();
          throw std::runtime_error(message);
@@ -230,7 +230,7 @@ void CPhilipsHue::init()
 
          m_bridges.push_back(m_hueBridgeDiscovery->getHueInformations());
 
-         m_api->setPluginState(yApi::historization::EPluginState::kCustom, "askToPressBridgeButton");
+         m_api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.askToPressBridgeButton");
          m_hueService->startReadingBridgeButtonState();
       }
       catch (boost::thread_interrupted&)
@@ -254,14 +254,14 @@ void CPhilipsHue::fillHuesInformations()
    m_hueBridgeDiscovery = CFactory::createHueBridgeDiscovery();
    try
    {
-      m_api->setPluginState(yApi::historization::EPluginState::kCustom, "BridgesSearchInProgress");
+      m_api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.BridgesSearchInProgress");
       m_bridges = m_hueBridgeDiscovery->FindBridges();
 
-      m_api->setPluginState(yApi::historization::EPluginState::kCustom, "BridgesFound");
+      m_api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.BridgesFound");
    }
    catch (const std::exception& exception)
    {
-      m_api->setPluginState(yApi::historization::EPluginState::kCustom, "BridgesNotFound");
+      m_api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.BridgesNotFound");
       const auto message = "cannot found hue bridge :";
       YADOMS_LOG(error) << message << exception.what();
       throw std::runtime_error(message);
