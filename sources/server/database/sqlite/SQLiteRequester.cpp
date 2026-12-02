@@ -11,7 +11,7 @@
 #include <shared/Log.h>
 #include <shared/exception/NullReference.hpp>
 #include <utility>
-#include "i18n/ClientStrings.h"
+#include "i18n/Labels.h"
 
 namespace database
 {
@@ -420,7 +420,7 @@ namespace database
          if (rc != SQLITE_OK && rc != SQLITE_DONE)
          {
             if (reporter)
-               reporter(0, 100, i18n::CClientStrings::DatabaseBackupFail, sqlite3_errstr(rc));
+               reporter(0, 100, i18n::CLabels::DatabaseBackupFail, sqlite3_errstr(rc));
             throw shared::exception::CException(sqlite3_errstr(rc));
          }
       }
@@ -456,11 +456,11 @@ namespace database
             {
                if (rc == SQLITE_OK || rc == SQLITE_DONE)
                {
-                  reporter(sqlite3_backup_remaining(pBackup), sqlite3_backup_pagecount(pBackup), i18n::CClientStrings::DatabaseBackupSuccess, "");
+                  reporter(sqlite3_backup_remaining(pBackup), sqlite3_backup_pagecount(pBackup), i18n::CLabels::DatabaseBackupSuccess, "");
                }
                else
                {
-                  reporter(sqlite3_backup_remaining(pBackup), sqlite3_backup_pagecount(pBackup), i18n::CClientStrings::DatabaseBackupFail, sqlite3_errstr(rc));
+                  reporter(sqlite3_backup_remaining(pBackup), sqlite3_backup_pagecount(pBackup), i18n::CLabels::DatabaseBackupFail, sqlite3_errstr(rc));
                }
             }
 

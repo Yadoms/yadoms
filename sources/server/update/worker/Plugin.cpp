@@ -3,7 +3,7 @@
 #include <shared/Log.h>
 #include <shared/Executable.h>
 #include "pluginSystem/Manager.h"
-#include "i18n/ClientStrings.h"
+#include "i18n/Labels.h"
 #include "pluginSystem/Information.h"
 #include "shared/tools/Filesystem.h"
 
@@ -21,7 +21,7 @@ namespace update
          auto callbackData = shared::CDataContainer::make();
          callbackData->set("downloadUrl", downloadUrl);
 
-         progressCallback(true, 0.0f, i18n::CClientStrings::UpdatePluginInstall, std::string(), shared::CDataContainer::make());
+         progressCallback(true, 0.0f, i18n::CLabels::UpdatePluginInstall, std::string(), shared::CDataContainer::make());
 
          /////////////////////////////////////////////
          //1. download package
@@ -30,8 +30,8 @@ namespace update
          try
          {
             YADOMS_LOG(information) << "Downloading package";
-            progressCallback(true, 0.0f, i18n::CClientStrings::UpdatePluginDownload, std::string(), callbackData);
-            downloadedPackage = CWorkerHelpers::downloadPackage(downloadUrl, progressCallback, i18n::CClientStrings::UpdatePluginDownload,
+            progressCallback(true, 0.0f, i18n::CLabels::UpdatePluginDownload, std::string(), callbackData);
+            downloadedPackage = CWorkerHelpers::downloadPackage(downloadUrl, progressCallback, i18n::CLabels::UpdatePluginDownload,
                                                               0.0, 50.0);
             YADOMS_LOG(information) << "Downloading package with success";
 
@@ -41,7 +41,7 @@ namespace update
             try
             {
                YADOMS_LOG(information) << "Deploy package " << downloadedPackage.string();
-               progressCallback(true, 50.0f, i18n::CClientStrings::UpdatePluginDeploy, std::string(), callbackData);
+               progressCallback(true, 50.0f, i18n::CLabels::UpdatePluginDeploy, std::string(), callbackData);
                const auto pluginPath = CWorkerHelpers::deployPackage(downloadedPackage, pluginsPath.string());
                YADOMS_LOG(information) << "Plugin deployed with success";
 
@@ -50,25 +50,25 @@ namespace update
                shared::tools::CFilesystem::makeExecutable(pluginInformation.getPath() / shared::CExecutable::ToFileName(pluginInformation.getType()));
 
                YADOMS_LOG(information) << "Refresh plugin list";
-               progressCallback(true, 90.0f, i18n::CClientStrings::UpdatePluginFinalize, std::string(), callbackData);
+               progressCallback(true, 90.0f, i18n::CLabels::UpdatePluginFinalize, std::string(), callbackData);
                if (pluginManager)
                   pluginManager->updatePluginList();
 
                YADOMS_LOG(information) << "Plugin installed with success";
-               progressCallback(true, 100.0f, i18n::CClientStrings::UpdatePluginSuccess, std::string(), callbackData);
+               progressCallback(true, 100.0f, i18n::CLabels::UpdatePluginSuccess, std::string(), callbackData);
             }
             catch (std::exception& ex)
             {
                //fail to extract package file
                YADOMS_LOG(error) << "Fail to deploy package : " << ex.what();
-               progressCallback(false, 100.0f, i18n::CClientStrings::UpdatePluginDeployFailed, ex.what(), callbackData);
+               progressCallback(false, 100.0f, i18n::CLabels::UpdatePluginDeployFailed, ex.what(), callbackData);
             }
          }
          catch (std::exception& ex)
          {
             //fail to download package
             YADOMS_LOG(error) << "Fail to download package : " << ex.what();
-            progressCallback(false, 100.0f, i18n::CClientStrings::UpdatePluginDownloadFailed, ex.what(), callbackData);
+            progressCallback(false, 100.0f, i18n::CLabels::UpdatePluginDownloadFailed, ex.what(), callbackData);
          }
 
          //delete downloaded zip file
@@ -88,7 +88,7 @@ namespace update
          callbackData->set("pluginName", pluginName);
          callbackData->set("downloadUrl", downloadUrl);
 
-         progressCallback(true, 0.0f, i18n::CClientStrings::UpdatePluginUpdate, std::string(), callbackData);
+         progressCallback(true, 0.0f, i18n::CLabels::UpdatePluginUpdate, std::string(), callbackData);
 
          /////////////////////////////////////////////
          //1. download package
@@ -97,8 +97,8 @@ namespace update
          try
          {
             YADOMS_LOG(information) << "Downloading package";
-            progressCallback(true, 0.0f, i18n::CClientStrings::UpdatePluginDownload, std::string(), callbackData);
-            downloadedPackage = CWorkerHelpers::downloadPackage(downloadUrl, progressCallback, i18n::CClientStrings::UpdatePluginDownload,
+            progressCallback(true, 0.0f, i18n::CLabels::UpdatePluginDownload, std::string(), callbackData);
+            downloadedPackage = CWorkerHelpers::downloadPackage(downloadUrl, progressCallback, i18n::CLabels::UpdatePluginDownload,
                                                               0.0, 50.0);
             YADOMS_LOG(information) << "Downloading package with success";
 
@@ -114,7 +114,7 @@ namespace update
             try
             {
                YADOMS_LOG(information) << "Deploy package " << downloadedPackage.string();
-               progressCallback(true, 50.0f, i18n::CClientStrings::UpdatePluginDeploy, std::string(), callbackData);
+               progressCallback(true, 50.0f, i18n::CLabels::UpdatePluginDeploy, std::string(), callbackData);
                const auto pluginPath = CWorkerHelpers::deployPackage(downloadedPackage, pluginsPath.string());
                YADOMS_LOG(information) << "Plugin deployed with success";
 
@@ -123,31 +123,31 @@ namespace update
                shared::tools::CFilesystem::makeExecutable(pluginInformation.getPath() / shared::CExecutable::ToFileName(pluginInformation.getType()));
 
                YADOMS_LOG(information) << "Refresh plugin list";
-               progressCallback(true, 90.0f, i18n::CClientStrings::UpdatePluginFinalize, std::string(), callbackData);
+               progressCallback(true, 90.0f, i18n::CLabels::UpdatePluginFinalize, std::string(), callbackData);
                if (pluginManager)
                   pluginManager->updatePluginList();
 
 
                YADOMS_LOG(information) << "Start instances";
-               progressCallback(true, 95.0f, i18n::CClientStrings::UpdatePluginFinalize, std::string(), callbackData);
+               progressCallback(true, 95.0f, i18n::CLabels::UpdatePluginFinalize, std::string(), callbackData);
                if (pluginManager)
                   pluginManager->startAllInstancesOfPlugin(pluginName);
 
                YADOMS_LOG(information) << "Plugin installed with success";
-               progressCallback(true, 100.0f, i18n::CClientStrings::UpdatePluginSuccess, std::string(), callbackData);
+               progressCallback(true, 100.0f, i18n::CLabels::UpdatePluginSuccess, std::string(), callbackData);
             }
             catch (std::exception& ex)
             {
                //fail to extract package file
                YADOMS_LOG(error) << "Fail to deploy package : " << ex.what();
-               progressCallback(false, 100.0f, i18n::CClientStrings::UpdatePluginDeployFailed, ex.what(), callbackData);
+               progressCallback(false, 100.0f, i18n::CLabels::UpdatePluginDeployFailed, ex.what(), callbackData);
             }
          }
          catch (std::exception& ex)
          {
             //fail to download package
             YADOMS_LOG(error) << "Fail to download package : " << ex.what();
-            progressCallback(false, 100.0f, i18n::CClientStrings::UpdatePluginDownloadFailed, ex.what(), callbackData);
+            progressCallback(false, 100.0f, i18n::CLabels::UpdatePluginDownloadFailed, ex.what(), callbackData);
          }
 
          //delete downloaded zip file
@@ -165,7 +165,7 @@ namespace update
          auto callbackData = shared::CDataContainer::make();
          callbackData->set("pluginName", pluginName);
 
-         progressCallback(true, 0.0f, i18n::CClientStrings::UpdatePluginRemove, std::string(), callbackData);
+         progressCallback(true, 0.0f, i18n::CLabels::UpdatePluginRemove, std::string(), callbackData);
 
          try
          {
@@ -186,13 +186,13 @@ namespace update
             if (pluginManager)
                pluginManager->updatePluginList();
 
-            progressCallback(true, 100.0f, i18n::CClientStrings::UpdatePluginSuccess, std::string(), callbackData);
+            progressCallback(true, 100.0f, i18n::CLabels::UpdatePluginSuccess, std::string(), callbackData);
          }
          catch (std::exception& ex)
          {
             //fail to remove package
             YADOMS_LOG(error) << "Fail to delete plugin : " << pluginName << " : " << ex.what();
-            progressCallback(false, 100.0f, i18n::CClientStrings::UpdatePluginRemoveFailed, ex.what(), callbackData);
+            progressCallback(false, 100.0f, i18n::CLabels::UpdatePluginRemoveFailed, ex.what(), callbackData);
          }
       }
    } // namespace worker

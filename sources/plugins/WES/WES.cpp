@@ -284,25 +284,25 @@ void CWES::setPluginState(boost::shared_ptr<yApi::IYPluginApi> api, EWESPluginSt
       switch (newState)
       {
       case kInitialization:
-         api->setPluginState(yApi::historization::EPluginState::kCustom, "initialization");
+         api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.initialization");
          break;
       case kInitializationError:
-         api->setPluginState(yApi::historization::EPluginState::kCustom, "initializationError");
+         api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.initializationError");
          break;
       case kReady:
-         api->setPluginState(yApi::historization::EPluginState::kCustom, "ready");
+         api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.ready");
          break;
       case kupdateConfiguration:
-         api->setPluginState(yApi::historization::EPluginState::kCustom, "updateconfiguration");
+         api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.updateconfiguration");
          break;
       case kAtLeastOneConnectionFaulty:
-         api->setPluginState(yApi::historization::EPluginState::kCustom, "kAtLeastOneConnectionFaulty");
+         api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.kAtLeastOneConnectionFaulty");
          break;
       case kmanuallyCreationDeviceFailed:
-         api->setPluginState(yApi::historization::EPluginState::kCustom, "manuallyCreationError");
+         api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.manuallyCreationError");
          break;
       case kserverRevisionTooLow:
-         api->setPluginState(yApi::historization::EPluginState::kCustom, "serverRevisionTooLow");
+         api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.serverRevisionTooLow");
          break;
       case kRunning:
          api->setPluginState(yApi::historization::EPluginState::kRunning);

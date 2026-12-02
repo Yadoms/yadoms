@@ -1,4 +1,5 @@
 #pragma once
+#include <boost/asio/serial_port_base.hpp>
 #include <shared/communication/IAsyncPort.h>
 #include "../ftdi/ftd2xx.h"
 

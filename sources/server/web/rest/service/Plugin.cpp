@@ -14,8 +14,6 @@
 using namespace web::rest::service;
 
 
-std::string CPlugin::m_restKeyword("plugin");
-
 CPlugin::CPlugin(boost::shared_ptr<database::IDataProvider> dataProvider,
                  boost::shared_ptr<pluginSystem::CManager> pluginManager,
                  boost::shared_ptr<dataAccessLayer::IDeviceManager> deviceManager,
@@ -24,53 +22,53 @@ CPlugin::CPlugin(boost::shared_ptr<database::IDataProvider> dataProvider,
                  const boost::shared_ptr<task::CScheduler>& taskScheduler,
                  communication::ISendMessageAsync& messageSender,
                  bool developerMode)
-   : m_dataProvider(std::move(dataProvider)),
-     m_pluginManager(std::move(pluginManager)),
-     m_deviceManager(std::move(deviceManager)),
-     m_usbDevicesLister(std::move(usbDevicesLister)),
-     m_timezoneDatabase(std::move(timezoneDatabase)),
-     m_taskScheduler(taskScheduler),
-     m_messageSender(messageSender),
-     m_developerMode(developerMode)
+   : _dataProvider(std::move(dataProvider)),
+     _pluginManager(std::move(pluginManager)),
+     _deviceManager(std::move(deviceManager)),
+     _usbDevicesLister(std::move(usbDevicesLister)),
+     _timezoneDatabase(std::move(timezoneDatabase)),
+     _taskScheduler(taskScheduler),
+     _messageSender(messageSender),
+     _developerMode(developerMode)
 {
 }
 
 const std::string& CPlugin::getRestKeyword()
 {
-   return m_restKeyword;
+   return RestKeyword;
 }
 
 void CPlugin::configurePocoDispatcher(poco::CRestDispatcher& dispatcher)
 {
-   REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (m_restKeyword), CPlugin::getAllAvailablePluginsV1)
-   REGISTER_DISPATCHER_HANDLER(dispatcher, "PUT", (m_restKeyword), CPlugin::getAllAvailablePluginsParameterizedV1)
-   REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (m_restKeyword)("withPackage"), CPlugin::getAllAvailablePluginsWithPackageV1)
-   REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (m_restKeyword)("instance"), CPlugin::getAllPluginsInstanceV1)
-   REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (m_restKeyword)("instanceWithState"), CPlugin::getAllPluginsInstanceWithStateV1)
-   REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (m_restKeyword)("instance")("handleManuallyDeviceCreation"), CPlugin::
+   REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (RestKeyword), CPlugin::getAllAvailablePluginsV1)
+   REGISTER_DISPATCHER_HANDLER(dispatcher, "PUT", (RestKeyword), CPlugin::getAllAvailablePluginsParameterizedV1)
+   REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (RestKeyword)("withPackage"), CPlugin::getAllAvailablePluginsWithPackageV1)
+   REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (RestKeyword)("instance"), CPlugin::getAllPluginsInstanceV1)
+   REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (RestKeyword)("instanceWithState"), CPlugin::getAllPluginsInstanceWithStateV1)
+   REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (RestKeyword)("instance")("handleManuallyDeviceCreation"), CPlugin::
                                getAllPluginsInstanceForManualDeviceCreationV1)
-   REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (m_restKeyword)("*"), CPlugin::getOnePluginV1)
-   REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (m_restKeyword)("*")("state"), CPlugin::getInstanceStateV1)
-   REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (m_restKeyword)("*")("devices"), CPlugin::getPluginDevicesV1)
-   REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (m_restKeyword)("*")("log"), CPlugin::getInstanceLogV1)
-   REGISTER_DISPATCHER_HANDLER(dispatcher, "POST", (m_restKeyword)("*")("binding")("*"), CPlugin::getBindingV1)
-   REGISTER_DISPATCHER_HANDLER(dispatcher, "PUT", (m_restKeyword)("*")("start"), CPlugin::startInstanceV1)
-   REGISTER_DISPATCHER_HANDLER(dispatcher, "PUT", (m_restKeyword)("*")("stop"), CPlugin::stopInstanceV1)
-   REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (m_restKeyword)("*")("instanceRunning"), CPlugin::getInstanceRunningV1)
+   REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (RestKeyword)("*"), CPlugin::getOnePluginV1)
+   REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (RestKeyword)("*")("state"), CPlugin::getInstanceStateV1)
+   REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (RestKeyword)("*")("devices"), CPlugin::getPluginDevicesV1)
+   REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (RestKeyword)("*")("log"), CPlugin::getInstanceLogV1)
+   REGISTER_DISPATCHER_HANDLER(dispatcher, "POST", (RestKeyword)("*")("binding")("*"), CPlugin::getBindingV1)
+   REGISTER_DISPATCHER_HANDLER(dispatcher, "PUT", (RestKeyword)("*")("start"), CPlugin::startInstanceV1)
+   REGISTER_DISPATCHER_HANDLER(dispatcher, "PUT", (RestKeyword)("*")("stop"), CPlugin::stopInstanceV1)
+   REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (RestKeyword)("*")("instanceRunning"), CPlugin::getInstanceRunningV1)
 
-   REGISTER_DISPATCHER_HANDLER_WITH_INDIRECTOR(dispatcher, "POST", (m_restKeyword), CPlugin::createPluginV1, CPlugin::transactionalMethodV1)
-   REGISTER_DISPATCHER_HANDLER_WITH_INDIRECTOR(dispatcher, "POST", (m_restKeyword)("*")("createDevice"), CPlugin::createDeviceV1, CPlugin::
+   REGISTER_DISPATCHER_HANDLER_WITH_INDIRECTOR(dispatcher, "POST", (RestKeyword), CPlugin::createPluginV1, CPlugin::transactionalMethodV1)
+   REGISTER_DISPATCHER_HANDLER_WITH_INDIRECTOR(dispatcher, "POST", (RestKeyword)("*")("createDevice"), CPlugin::createDeviceV1, CPlugin::
                                                transactionalMethodV1)
-   REGISTER_DISPATCHER_HANDLER_WITH_INDIRECTOR(dispatcher, "PUT", (m_restKeyword)("*"), CPlugin::updatePluginV1,
+   REGISTER_DISPATCHER_HANDLER_WITH_INDIRECTOR(dispatcher, "PUT", (RestKeyword)("*"), CPlugin::updatePluginV1,
                                                CPlugin::transactionalMethodV1)
-   REGISTER_DISPATCHER_HANDLER_WITH_INDIRECTOR(dispatcher, "POST", (m_restKeyword)("*")("extraQuery")("*"), CPlugin::sendExtraQuery, CPlugin
+   REGISTER_DISPATCHER_HANDLER_WITH_INDIRECTOR(dispatcher, "POST", (RestKeyword)("*")("extraQuery")("*"), CPlugin::sendExtraQuery, CPlugin
                                                ::transactionalMethodV1)
-   REGISTER_DISPATCHER_HANDLER_WITH_INDIRECTOR(dispatcher, "POST", (m_restKeyword)("*")("deviceExtraQuery")("*")("*"), CPlugin::
+   REGISTER_DISPATCHER_HANDLER_WITH_INDIRECTOR(dispatcher, "POST", (RestKeyword)("*")("deviceExtraQuery")("*")("*"), CPlugin::
                                                sendDeviceExtraQueryV1, CPlugin::transactionalMethodV1)
-   REGISTER_DISPATCHER_HANDLER_WITH_INDIRECTOR(dispatcher, "DELETE", (m_restKeyword), CPlugin::deleteAllPluginsV1,
+   REGISTER_DISPATCHER_HANDLER_WITH_INDIRECTOR(dispatcher, "DELETE", (RestKeyword), CPlugin::deleteAllPluginsV1,
                                                CPlugin::transactionalMethodV1
    )
-   REGISTER_DISPATCHER_HANDLER_WITH_INDIRECTOR(dispatcher, "DELETE", (m_restKeyword)("*"), CPlugin::deletePluginV1, CPlugin::
+   REGISTER_DISPATCHER_HANDLER_WITH_INDIRECTOR(dispatcher, "DELETE", (RestKeyword)("*"), CPlugin::deletePluginV1, CPlugin::
                                                transactionalMethodV1)
 }
 
@@ -79,7 +77,7 @@ boost::shared_ptr<shared::serialization::IDataSerializable> CPlugin::transaction
    const std::vector<std::string>& parameters,
    const std::string& requestContent) const
 {
-   const auto pTransactionalEngine = m_dataProvider->getTransactionalEngine();
+   const auto pTransactionalEngine = _dataProvider->getTransactionalEngine();
    boost::shared_ptr<shared::serialization::IDataSerializable> result;
    try
    {
@@ -114,7 +112,7 @@ boost::shared_ptr<shared::serialization::IDataSerializable> CPlugin::getOnePlugi
       if (parameters.size() > 1)
       {
          const auto instanceId = boost::lexical_cast<int>(parameters[1]);
-         return poco::CRestResult::GenerateSuccess(m_pluginManager->getInstance(instanceId));
+         return poco::CRestResult::GenerateSuccess(_pluginManager->getInstance(instanceId));
       }
 
       return poco::CRestResult::GenerateError("invalid parameter. Can not retrieve instance id in url");
@@ -133,7 +131,7 @@ boost::shared_ptr<shared::serialization::IDataSerializable> CPlugin::getAllPlugi
                                                                                              const std::string& requestContent) const
 {
    shared::CDataContainer t;
-   t.set(getRestKeyword(), m_pluginManager->getInstanceList());
+   t.set(getRestKeyword(), _pluginManager->getInstanceList());
    return poco::CRestResult::GenerateSuccess(t);
 }
 
@@ -146,11 +144,11 @@ boost::shared_ptr<shared::serialization::IDataSerializable> CPlugin::getAllPlugi
       shared::CDataContainer result;
       result.createArray(getRestKeyword());
 
-      for (const auto& instance : m_pluginManager->getInstanceList())
+      for (const auto& instance : _pluginManager->getInstanceList())
       {
          shared::CDataContainer item;
          item.set("instance", instance);
-         item.set("state", m_pluginManager->getInstanceFullState(instance->Id()));
+         item.set("state", _pluginManager->getInstanceFullState(instance->Id()));
          result.appendArray(getRestKeyword(), item);
       }
 
@@ -173,14 +171,14 @@ boost::shared_ptr<shared::serialization::IDataSerializable> CPlugin::getAllPlugi
    std::vector<boost::shared_ptr<database::entities::CPlugin>> result;
 
    // List all instances
-   const auto hwList = m_pluginManager->getInstanceList();
+   const auto hwList = _pluginManager->getInstanceList();
 
    // Search for manuallyCreatedDevice
-   auto pluginList = m_pluginManager->getPluginList();
+   auto pluginList = _pluginManager->getPluginList();
 
    for (auto& currentInstance : hwList)
    {
-      if (m_pluginManager->isInstanceRunning(currentInstance->Id))
+      if (_pluginManager->isInstanceRunning(currentInstance->Id))
       {
          const auto matchingInfo = pluginList.find(currentInstance->Type);
          if (matchingInfo != pluginList.end())
@@ -202,7 +200,7 @@ boost::shared_ptr<shared::serialization::IDataSerializable> CPlugin::getAllAvail
 {
    try
    {
-      const auto pluginList = m_pluginManager->getPluginList();
+      const auto pluginList = _pluginManager->getPluginList();
 
       shared::CDataContainer result;
       std::vector<std::string> pluginCollection;
@@ -237,7 +235,7 @@ boost::shared_ptr<shared::serialization::IDataSerializable> CPlugin::getAllAvail
          fields = content.get<std::vector<std::string>>("fields");
 
       // Get all available plugins
-      auto pluginList = m_pluginManager->getPluginList();
+      auto pluginList = _pluginManager->getPluginList();
 
       // Filter plugins
 
@@ -249,7 +247,7 @@ boost::shared_ptr<shared::serialization::IDataSerializable> CPlugin::getAllAvail
          if (!plugin.second->isSupportedOnThisPlatform())
             continue;
 
-         if (!m_developerMode && boost::starts_with(plugin.first, "dev-"))
+         if (!_developerMode && boost::starts_with(plugin.first, "dev-"))
             continue;
 
          // Filter returned data (fields)
@@ -291,7 +289,7 @@ boost::shared_ptr<shared::serialization::IDataSerializable> CPlugin::getAllAvail
 {
    try
    {
-      auto pluginList = m_pluginManager->getPluginList();
+      auto pluginList = _pluginManager->getPluginList();
 
       shared::CDataContainer result;
       result.createArray("plugins");
@@ -322,8 +320,8 @@ boost::shared_ptr<shared::serialization::IDataSerializable> CPlugin::createPlugi
    {
       database::entities::CPlugin plugin;
       plugin.fillFromSerializedString(requestContent);
-      const auto idCreated = m_pluginManager->createInstance(plugin);
-      return poco::CRestResult::GenerateSuccess(m_pluginManager->getInstance(idCreated));
+      const auto idCreated = _pluginManager->createInstance(plugin);
+      return poco::CRestResult::GenerateSuccess(_pluginManager->getInstance(idCreated));
    }
    catch (std::exception& ex)
    {
@@ -343,9 +341,9 @@ boost::shared_ptr<shared::serialization::IDataSerializable> CPlugin::updatePlugi
       database::entities::CPlugin instanceToUpdate;
       instanceToUpdate.fillFromSerializedString(requestContent);
 
-      m_pluginManager->updateInstance(instanceToUpdate);
+      _pluginManager->updateInstance(instanceToUpdate);
 
-      return poco::CRestResult::GenerateSuccess(m_pluginManager->getInstance(instanceToUpdate.Id()));
+      return poco::CRestResult::GenerateSuccess(_pluginManager->getInstance(instanceToUpdate.Id()));
    }
    catch (std::exception& ex)
    {
@@ -372,7 +370,7 @@ boost::shared_ptr<shared::serialization::IDataSerializable> CPlugin::sendExtraQu
                                                                                 ? shared::CDataContainer::make()
                                                                                 : shared::CDataContainer::make(requestContent),
                                                                              "");
-         const auto taskId = m_messageSender.sendExtraQueryAsync(instanceId, data);
+         const auto taskId = _messageSender.sendExtraQueryAsync(instanceId, data);
 
          if (!taskId.empty())
          {
@@ -405,7 +403,7 @@ boost::shared_ptr<shared::serialization::IDataSerializable> CPlugin::sendDeviceE
       {
          const auto instanceId = boost::lexical_cast<int>(parameters[1]);
          const auto deviceId = boost::lexical_cast<int>(parameters[3]);
-         const auto device = m_dataProvider->getDeviceRequester()->getDevice(deviceId);
+         const auto device = _dataProvider->getDeviceRequester()->getDevice(deviceId);
 
          const auto query = parameters[4];
 
@@ -414,7 +412,7 @@ boost::shared_ptr<shared::serialization::IDataSerializable> CPlugin::sendDeviceE
                                                                                 ? shared::CDataContainer::make()
                                                                                 : shared::CDataContainer::make(requestContent),
                                                                              device->Name());
-         const auto taskId = m_messageSender.sendExtraQueryAsync(instanceId, data);
+         const auto taskId = _messageSender.sendExtraQueryAsync(instanceId, data);
 
          if (!taskId.empty())
          {
@@ -445,7 +443,7 @@ boost::shared_ptr<shared::serialization::IDataSerializable> CPlugin::deletePlugi
       if (parameters.size() > 1)
       {
          const auto instanceId = boost::lexical_cast<int>(parameters[1]);
-         m_pluginManager->deleteInstance(instanceId);
+         _pluginManager->deleteInstance(instanceId);
          return poco::CRestResult::GenerateSuccess();
       }
 
@@ -464,10 +462,10 @@ boost::shared_ptr<shared::serialization::IDataSerializable> CPlugin::deletePlugi
 boost::shared_ptr<shared::serialization::IDataSerializable> CPlugin::deleteAllPluginsV1(const std::vector<std::string>& parameters,
                                                                                         const std::string& requestContent) const
 {
-   auto hwList = m_pluginManager->getInstanceList();
+   auto hwList = _pluginManager->getInstanceList();
 
-   while (!m_pluginManager->getInstanceList().empty())
-      m_pluginManager->deleteInstance(m_pluginManager->getInstanceList().front()->Id());
+   while (!_pluginManager->getInstanceList().empty())
+      _pluginManager->deleteInstance(_pluginManager->getInstanceList().front()->Id());
 
    return poco::CRestResult::GenerateSuccess();
 }
@@ -482,8 +480,8 @@ boost::shared_ptr<shared::serialization::IDataSerializable> CPlugin::getInstance
       {
          const auto instanceId = boost::lexical_cast<int>(parameters[1]);
 
-         if (m_pluginManager->getInstance(instanceId))
-            return poco::CRestResult::GenerateSuccess(m_pluginManager->getInstanceFullState(instanceId));
+         if (_pluginManager->getInstance(instanceId))
+            return poco::CRestResult::GenerateSuccess(_pluginManager->getInstanceFullState(instanceId));
 
          return poco::CRestResult::GenerateError("invalid parameter. Can not retrieve instance id");
       }
@@ -511,7 +509,7 @@ boost::shared_ptr<shared::serialization::IDataSerializable> CPlugin::getInstance
          const auto instanceId = boost::lexical_cast<int>(parameters[1]);
 
          shared::CDataContainer result;
-         result.set("isRunning", m_pluginManager->isInstanceRunning(instanceId));
+         result.set("isRunning", _pluginManager->isInstanceRunning(instanceId));
          return poco::CRestResult::GenerateSuccess(result);
       }
       return poco::CRestResult::GenerateError("invalid parameter. Can not retrieve instance id in url");
@@ -536,7 +534,7 @@ boost::shared_ptr<shared::serialization::IDataSerializable> CPlugin::getPluginDe
          const auto instanceId = boost::lexical_cast<int>(parameters[1]);
 
          shared::CDataContainer t;
-         t.set("devices", m_dataProvider->getDeviceRequester()->getDevices(instanceId,
+         t.set("devices", _dataProvider->getDeviceRequester()->getDevices(instanceId,
                                                                            true));
          return poco::CRestResult::GenerateSuccess(t);
       }
@@ -562,12 +560,12 @@ boost::shared_ptr<shared::serialization::IDataSerializable> CPlugin::startInstan
       {
          const auto instanceId = boost::lexical_cast<int>(parameters[1]);
 
-         if (m_pluginManager->getInstance(instanceId))
+         if (_pluginManager->getInstance(instanceId))
          {
             //start instance
-            m_pluginManager->startInstance(instanceId);
+            _pluginManager->startInstance(instanceId);
             //check for instance status
-            if (m_pluginManager->isInstanceRunning(instanceId))
+            if (_pluginManager->isInstanceRunning(instanceId))
                return poco::CRestResult::GenerateSuccess();
             return poco::CRestResult::GenerateError("Fail to start the plugin instance");
          }
@@ -596,11 +594,11 @@ boost::shared_ptr<shared::serialization::IDataSerializable> CPlugin::stopInstanc
       {
          const auto instanceId = boost::lexical_cast<int>(parameters[1]);
 
-         const auto pluginInstanceFound = m_pluginManager->getInstance(instanceId);
+         const auto pluginInstanceFound = _pluginManager->getInstance(instanceId);
          if (!pluginInstanceFound)
             return poco::CRestResult::GenerateError("invalid parameter. Can not retrieve instance id");
 
-         m_pluginManager->stopInstance(instanceId);
+         _pluginManager->stopInstance(instanceId);
          return poco::CRestResult::GenerateSuccess();
       }
 
@@ -626,7 +624,7 @@ boost::shared_ptr<shared::serialization::IDataSerializable> CPlugin::getInstance
          const auto instanceId = boost::lexical_cast<int>(parameters[1]);
 
          shared::CDataContainer result;
-         result.set("log", m_pluginManager->getInstanceLog(instanceId));
+         result.set("log", _pluginManager->getInstanceLog(instanceId));
          return poco::CRestResult::GenerateSuccess(result);
       }
 
@@ -645,7 +643,7 @@ boost::shared_ptr<shared::serialization::IDataSerializable> CPlugin::getInstance
 std::string CPlugin::generateUniqueDeviceName(int pluginId) const
 {
    static const boost::regex DeviceNamePattern("^manuallyCreatedDevice_([[:digit:]]*)$");
-   const auto& devices = m_dataProvider->getDeviceRequester()->getDevices(pluginId,
+   const auto& devices = _dataProvider->getDeviceRequester()->getDevices(pluginId,
                                                                           true);
    unsigned int lastNumber = 0;
    for (const auto& device : devices)
@@ -685,13 +683,13 @@ boost::shared_ptr<shared::serialization::IDataSerializable> CPlugin::createDevic
          try
          {
             // Declare device
-            const auto& device = m_deviceManager->createDevice(pluginId,
+            const auto& device = _deviceManager->createDevice(pluginId,
                                                                deviceName,
                                                                content.get<std::string>("name"),
                                                                content.get<std::string>("type"),
                                                                content.exists("model") ? content.get<std::string>("model") : "",
                                                                shared::CDataContainer::make());
-            m_dataProvider->getDeviceRequester()->updateDeviceConfiguration(device->Id(),
+            _dataProvider->getDeviceRequester()->updateDeviceConfiguration(device->Id(),
                                                                             content.get<boost::shared_ptr<shared::CDataContainer>>(
                                                                                "configuration"));
 
@@ -700,7 +698,7 @@ boost::shared_ptr<shared::serialization::IDataSerializable> CPlugin::createDevic
             const pluginSystem::CManuallyDeviceCreationData data(deviceName,
                                                                  content.get<std::string>("type"),
                                                                  content.get<boost::shared_ptr<shared::CDataContainer>>("configuration"));
-            m_messageSender.sendManuallyDeviceCreationRequest(pluginId,
+            _messageSender.sendManuallyDeviceCreationRequest(pluginId,
                                                               data,
                                                               cb);
 
@@ -712,32 +710,32 @@ boost::shared_ptr<shared::serialization::IDataSerializable> CPlugin::createDevic
                   const auto res = cb.getCallbackResult();
 
                   if (res.success)
-                     return poco::CRestResult::GenerateSuccess(m_dataProvider->getDeviceRequester()->getDeviceInPlugin(pluginId,
+                     return poco::CRestResult::GenerateSuccess(_dataProvider->getDeviceRequester()->getDeviceInPlugin(pluginId,
                         device->Name()));
 
                   // The plugin failed to process manually creation request, we have to remove the just created device
-                  m_dataProvider->getDeviceRequester()->removeDevice(device->Id());
+                  _dataProvider->getDeviceRequester()->removeDevice(device->Id());
                   return poco::CRestResult::GenerateError(res.errorMessage);
                }
 
             case shared::event::kTimeout:
                {
-                  m_dataProvider->getDeviceRequester()->removeDevice(device->Id());
+                  _dataProvider->getDeviceRequester()->removeDevice(device->Id());
                   return poco::CRestResult::GenerateError("The plugin did not respond");
                }
 
             default:
                {
-                  m_dataProvider->getDeviceRequester()->removeDevice(device->Id());
+                  _dataProvider->getDeviceRequester()->removeDevice(device->Id());
                   return poco::CRestResult::GenerateError("Unknown plugin result");
                }
             }
          }
          catch (shared::exception::CException& ex)
          {
-            if (m_dataProvider->getDeviceRequester()->deviceExists(pluginId,
+            if (_dataProvider->getDeviceRequester()->deviceExists(pluginId,
                                                                    deviceName))
-               m_dataProvider->getDeviceRequester()->removeDevice(pluginId,
+               _dataProvider->getDeviceRequester()->removeDevice(pluginId,
                                                                   deviceName);
             return poco::CRestResult::GenerateError(ex);
          }
@@ -774,7 +772,7 @@ boost::shared_ptr<shared::serialization::IDataSerializable> CPlugin::getBindingV
             const pluginSystem::CBindingQueryData data(query);
 
             //send request to plugin
-            m_messageSender.sendBindingQueryRequest(pluginId, data, cb);
+            _messageSender.sendBindingQueryRequest(pluginId, data, cb);
 
             //wait for result
             switch (cb.waitForResult())

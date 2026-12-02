@@ -4,12 +4,11 @@
 #include "TaskEvent.h"
 #include <shared/currentTime/Provider.h>
 #include <shared/Log.h>
-#include <shared/ServiceLocator.h>
 #include "notification/Helpers.hpp"
 #include <shared/DataContainer.h>
 
 #include <utility>
-#include "i18n/ClientStrings.h"
+#include "i18n/Labels.h"
 
 #include "InstanceNotificationData.h"
 
@@ -140,7 +139,7 @@ namespace task
          m_currentStatus = ETaskStatus::kStarted;
          m_eventHandler->postEvent(m_eventCode, CTaskEvent(m_guid));
 
-         onTaskProgressUpdated(true, 0.0f, i18n::CClientStrings::TaskStarted, std::string(), shared::CDataContainer::make());
+         onTaskProgressUpdated(true, 0.0f, i18n::CLabels::TaskStarted, std::string(), shared::CDataContainer::make());
 
          // Execute task code
          m_task->onSetTaskId(getGuid());
@@ -162,7 +161,7 @@ namespace task
          if (m_currentIsRunning && m_currentStatus != ETaskStatus::kSuccess)
          {
             m_currentStatus = ETaskStatus::kSuccess;
-            onTaskProgressUpdated(true, 100.0, i18n::CClientStrings::TaskEnd, std::string(), shared::CDataContainer::make());
+            onTaskProgressUpdated(true, 100.0, i18n::CLabels::TaskEnd, std::string(), shared::CDataContainer::make());
          }
 
          //task event stopped
@@ -173,21 +172,21 @@ namespace task
          // End-of-thread exception was not catch by task,
          // it's a developer's error, we have to report it
          YADOMS_LOG(error) << m_task->getName() << " didn't catch boost::thread_interrupted.";
-         onTaskProgressUpdated(false, 100.0, i18n::CClientStrings::TaskInterrupted, "Task interrupted.", shared::CDataContainer::make());
+         onTaskProgressUpdated(false, 100.0, i18n::CLabels::TaskInterrupted, "Task interrupted.", shared::CDataContainer::make());
          m_eventHandler->postEvent(m_eventCode, CTaskEvent(m_guid));
       }
       catch (std::exception& e)
       {
          // Task crashed
          YADOMS_LOG(error) << m_task->getName() << " crashed in doWork with exception : " << e.what();
-         onTaskProgressUpdated(false, 100.0, i18n::CClientStrings::TaskCrashed, e.what(), shared::CDataContainer::make());
+         onTaskProgressUpdated(false, 100.0, i18n::CLabels::TaskCrashed, e.what(), shared::CDataContainer::make());
          m_eventHandler->postEvent(m_eventCode, CTaskEvent(m_guid));
       }
       catch (...)
       {
          // Plugin crashed
          YADOMS_LOG(error) << m_task->getName() << " crashed in doWork with unknown exception.";
-         onTaskProgressUpdated(false, 100.0, i18n::CClientStrings::TaskUnkownError, "unknown exception not catched", shared::CDataContainer::make());
+         onTaskProgressUpdated(false, 100.0, i18n::CLabels::TaskUnkownError, "unknown exception not catched", shared::CDataContainer::make());
          m_eventHandler->postEvent(m_eventCode, CTaskEvent(m_guid));
       }
    }

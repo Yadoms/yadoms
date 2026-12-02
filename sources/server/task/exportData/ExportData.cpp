@@ -5,7 +5,7 @@
 #include <Poco/Delegate.h>
 
 #include <utility>
-#include "i18n/ClientStrings.h"
+#include "i18n/Labels.h"
 #include "shared/Log.h"
 #include "shared/currentTime/Provider.h"
 
@@ -74,7 +74,7 @@ namespace task
                                          100,
                                          0.0f,
                                          1.0f,
-                                         i18n::CClientStrings::ExportDataPrepare);
+                                         i18n::CLabels::ExportDataPrepare);
 
             m_exportDataHandler->collectDataTo(tempFolder,
                                                [this](int percent)
@@ -84,7 +84,7 @@ namespace task
                                                                                100,
                                                                                1.0f,
                                                                                59.0f,
-                                                                               i18n::CClientStrings::ExportDataCopyFiles);
+                                                                               i18n::CLabels::ExportDataCopyFiles);
                                                });
 
             const auto zipFile = makeZipArchive(tempFolder);
@@ -93,7 +93,7 @@ namespace task
                                          100,
                                          60.0f,
                                          98.0f,
-                                         i18n::CClientStrings::ExportDataCompress);
+                                         i18n::CLabels::ExportDataCompress);
 
             cleanup(tempFolder);
             // 99% ==> 100%
@@ -101,7 +101,7 @@ namespace task
                                          100,
                                          99.0f,
                                          100.0f,
-                                         i18n::CClientStrings::ExportDataSuccess);
+                                         i18n::CLabels::ExportDataSuccess);
 
             return;
          }
@@ -114,7 +114,7 @@ namespace task
                                          100,
                                          99.0f,
                                          100.0f,
-                                         i18n::CClientStrings::ExportDataClean);
+                                         i18n::CLabels::ExportDataClean);
 
             if (!tempFolder.empty())
                cleanup(tempFolder);
@@ -228,7 +228,7 @@ namespace task
                                          m_fileCountToZip,
                                          60.0f,
                                          98.0f,
-                                         i18n::CClientStrings::ExportDataCompress);
+                                         i18n::CLabels::ExportDataCompress);
             YADOMS_LOG(debug) << " ZIP : " << hdr.getFileName();
          }
       }

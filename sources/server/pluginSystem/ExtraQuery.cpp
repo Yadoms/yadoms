@@ -2,7 +2,7 @@
 #include "ExtraQuery.h"
 
 #include <utility>
-#include "i18n/ClientStrings.h"
+#include "i18n/Labels.h"
 
 namespace pluginSystem
 {
@@ -46,11 +46,11 @@ namespace pluginSystem
          switch (m_eventHandler.waitForEvents())
          {
          case kFinished:
-            m_progressNotifier(true, 100, i18n::CClientStrings::ExtraQuerySuccess, "", m_eventHandler.getEventData<boost::shared_ptr<shared::CDataContainer>>());
+            m_progressNotifier(true, 100, i18n::CLabels::ExtraQuerySuccess, "", m_eventHandler.getEventData<boost::shared_ptr<shared::CDataContainer>>());
             running = false;
             break;
          case kError:
-            m_progressNotifier(false, 100, i18n::CClientStrings::ExtraQueryFail, m_eventHandler.getEventData<std::string>(), shared::CDataContainer::make());
+            m_progressNotifier(false, 100, i18n::CLabels::ExtraQueryFail, m_eventHandler.getEventData<std::string>(), shared::CDataContainer::make());
             running = false;
             break;
          default: 

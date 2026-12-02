@@ -26,7 +26,8 @@ enum
 void CFakePlugin::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
 {
    // Informs Yadoms about the plugin actual state
-   api->setPluginState(yApi::historization::EPluginState::kCustom, "connecting");
+   api->setPluginState(yApi::historization::EPluginState::kCustom,
+                       "pluginState.connecting");
 
    YADOMS_LOG(information) << "CFakePlugin is starting...";
 
@@ -125,7 +126,8 @@ void CFakePlugin::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
       case yApi::IYPluginApi::kEventUpdateConfiguration:
          {
             // Configuration was updated
-            api->setPluginState(yApi::historization::EPluginState::kCustom, "updateConfiguration");
+            api->setPluginState(yApi::historization::EPluginState::kCustom,
+                                "pluginState.updateConfiguration");
             const auto newConfiguration = api->getEventHandler().getEventData<boost::shared_ptr<shared::CDataContainer>>();
             YADOMS_LOG(information) << "Update configuration...";
 
@@ -184,7 +186,9 @@ void CFakePlugin::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
                else if (queryName == "changePluginStateMessage")
                {
                   auto message = queryData->get<std::string>("newStateMessage.value");
-                  api->setPluginState(yApi::historization::EPluginState::kCustom, "newCustomStateMessage", {{"messageFromExtraQuery", message}});
+                  api->setPluginState(yApi::historization::EPluginState::kCustom,
+                                      "pluginState.newCustomStateMessage",
+                                      {{"messageFromExtraQuery", message}});
                }
                else if (queryName == "asyncEQwithProgression")
                {

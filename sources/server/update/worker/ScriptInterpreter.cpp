@@ -7,7 +7,7 @@
 
 #include "automation/interpreter/Information.h"
 #include "automation/IRuleManager.h"
-#include "i18n/ClientStrings.h"
+#include "i18n/Labels.h"
 #include "shared/Executable.h"
 #include "shared/tools/Filesystem.h"
 
@@ -20,7 +20,7 @@ namespace update
                                        const boost::filesystem::path& scriptInterpretersPath)
       {
          YADOMS_LOG(information) << "Installing new scriptInterpreter from " << downloadUrl;
-         progressCallback(true, 0.0f, i18n::CClientStrings::UpdateScriptInterpreterInstall, std::string(), shared::CDataContainer::make());
+         progressCallback(true, 0.0f, i18n::CLabels::UpdateScriptInterpreterInstall, std::string(), shared::CDataContainer::make());
 
          auto callbackData = shared::CDataContainer::make();
          callbackData->set("downloadUrl", downloadUrl);
@@ -31,9 +31,9 @@ namespace update
          try
          {
             YADOMS_LOG(information) << "Downloading scriptInterpreter package";
-            progressCallback(true, 0.0f, i18n::CClientStrings::UpdateScriptInterpreterDownload, std::string(), callbackData);
+            progressCallback(true, 0.0f, i18n::CLabels::UpdateScriptInterpreterDownload, std::string(), callbackData);
             downloadedPackage = CWorkerHelpers::downloadPackage(downloadUrl, progressCallback,
-                                                                i18n::CClientStrings::UpdateScriptInterpreterDownload, 0.0, 50.0);
+                                                                i18n::CLabels::UpdateScriptInterpreterDownload, 0.0, 50.0);
             YADOMS_LOG(information) << "Downloading scriptInterpreter package with success";
 
             /////////////////////////////////////////////
@@ -42,7 +42,7 @@ namespace update
             try
             {
                YADOMS_LOG(information) << "Deploy scriptInterpreter package " << downloadedPackage.string();
-               progressCallback(true, 50.0f, i18n::CClientStrings::UpdateScriptInterpreterDeploy, std::string(), callbackData);
+               progressCallback(true, 50.0f, i18n::CLabels::UpdateScriptInterpreterDeploy, std::string(), callbackData);
                const auto scriptInterpreterPath = CWorkerHelpers::deployPackage(downloadedPackage, scriptInterpretersPath.string());
                YADOMS_LOG(information) << "ScriptInterpreter deployed with success";
 
@@ -53,27 +53,27 @@ namespace update
 
                // Refresh scriptInterpreter list
                YADOMS_LOG(information) << "Refresh scriptInterpreter list";
-               progressCallback(true, 90.0f, i18n::CClientStrings::UpdateScriptInterpreterFinalize, std::string(), callbackData);
+               progressCallback(true, 90.0f, i18n::CLabels::UpdateScriptInterpreterFinalize, std::string(), callbackData);
                auto automationRuleManager = shared::CServiceLocator::instance().get<automation::IRuleManager>();
                if (automationRuleManager)
                   automationRuleManager->getLoadedInterpreters(); //as seen in comments, refresh interpreters list
 
                YADOMS_LOG(information) << "ScriptInterpreter installed with success";
-               progressCallback(true, 100.0f, i18n::CClientStrings::UpdateScriptInterpreterSuccess, std::string(),
+               progressCallback(true, 100.0f, i18n::CLabels::UpdateScriptInterpreterSuccess, std::string(),
                                 shared::CDataContainer::make());
             }
             catch (std::exception& ex)
             {
                //fail to extract package file
                YADOMS_LOG(error) << "Fail to deploy scriptInterpreter package : " << ex.what();
-               progressCallback(false, 100.0f, i18n::CClientStrings::UpdateScriptInterpreterDeployFailed, ex.what(), callbackData);
+               progressCallback(false, 100.0f, i18n::CLabels::UpdateScriptInterpreterDeployFailed, ex.what(), callbackData);
             }
          }
          catch (std::exception& ex)
          {
             //fail to download package
             YADOMS_LOG(error) << "Fail to download scriptInterpreter package : " << ex.what();
-            progressCallback(false, 100.0f, i18n::CClientStrings::UpdateScriptInterpreterDownloadFailed, ex.what(), callbackData);
+            progressCallback(false, 100.0f, i18n::CLabels::UpdateScriptInterpreterDownloadFailed, ex.what(), callbackData);
          }
 
          //delete downloaded zip file
@@ -92,7 +92,7 @@ namespace update
          callbackData->set("scriptInterpreterName", scriptInterpreterName);
          callbackData->set("downloadUrl", downloadUrl);
 
-         progressCallback(true, 0.0f, i18n::CClientStrings::UpdateScriptInterpreterUpdate, std::string(), callbackData);
+         progressCallback(true, 0.0f, i18n::CLabels::UpdateScriptInterpreterUpdate, std::string(), callbackData);
 
          /////////////////////////////////////////////
          //1. download package
@@ -101,9 +101,9 @@ namespace update
          try
          {
             YADOMS_LOG(information) << "Downloading scriptInterpreter package";
-            progressCallback(true, 0.0f, i18n::CClientStrings::UpdateScriptInterpreterDownload, std::string(), callbackData);
+            progressCallback(true, 0.0f, i18n::CLabels::UpdateScriptInterpreterDownload, std::string(), callbackData);
             downloadedPackage = CWorkerHelpers::downloadPackage(downloadUrl, progressCallback,
-                                                                i18n::CClientStrings::UpdateScriptInterpreterDownload, 0.0, 50.0);
+                                                                i18n::CLabels::UpdateScriptInterpreterDownload, 0.0, 50.0);
             YADOMS_LOG(information) << "Downloading scriptInterpreter package with success";
 
             /////////////////////////////////////////////
@@ -122,7 +122,7 @@ namespace update
             try
             {
                YADOMS_LOG(information) << "Deploy scriptInterpreter package " << downloadedPackage.string();
-               progressCallback(true, 50.0f, i18n::CClientStrings::UpdateScriptInterpreterDeploy, std::string(), callbackData);
+               progressCallback(true, 50.0f, i18n::CLabels::UpdateScriptInterpreterDeploy, std::string(), callbackData);
                const auto scriptInterpreterPath = CWorkerHelpers::deployPackage(downloadedPackage, scriptInterpretersPath.string());
                YADOMS_LOG(information) << "ScriptInterpreter deployed with success";
 
@@ -133,13 +133,13 @@ namespace update
 
                // Refresh scriptInterpreter list
                YADOMS_LOG(information) << "Refresh scriptInterpreter list";
-               progressCallback(true, 90.0f, i18n::CClientStrings::UpdateScriptInterpreterFinalize, std::string(), callbackData);
+               progressCallback(true, 90.0f, i18n::CLabels::UpdateScriptInterpreterFinalize, std::string(), callbackData);
                if (automationRuleManager)
                   automationRuleManager->getLoadedInterpreters(); //as seen in comments, refresh interpreters list
 
 
                YADOMS_LOG(information) << "Start instances";
-               progressCallback(true, 95.0f, i18n::CClientStrings::UpdateScriptInterpreterFinalize, std::string(), callbackData);
+               progressCallback(true, 95.0f, i18n::CLabels::UpdateScriptInterpreterFinalize, std::string(), callbackData);
 
                //start all rules using this scriptInterpreter
                if (automationRuleManager)
@@ -147,20 +147,20 @@ namespace update
 
                progressCallback(true, 100.0f, "ScriptInterpreter updated with success", std::string(), shared::CDataContainer::make());
                YADOMS_LOG(information) << "ScriptInterpreter installed with success";
-               progressCallback(true, 100.0f, i18n::CClientStrings::UpdateScriptInterpreterSuccess, std::string(), callbackData);
+               progressCallback(true, 100.0f, i18n::CLabels::UpdateScriptInterpreterSuccess, std::string(), callbackData);
             }
             catch (std::exception& ex)
             {
                //fail to extract package file
                YADOMS_LOG(error) << "Fail to deploy scriptInterpreter package : " << ex.what();
-               progressCallback(false, 100.0f, i18n::CClientStrings::UpdateScriptInterpreterDeployFailed, ex.what(), callbackData);
+               progressCallback(false, 100.0f, i18n::CLabels::UpdateScriptInterpreterDeployFailed, ex.what(), callbackData);
             }
          }
          catch (std::exception& ex)
          {
             //fail to download package
             YADOMS_LOG(error) << "Fail to download scriptInterpreter package : " << ex.what();
-            progressCallback(false, 100.0f, i18n::CClientStrings::UpdateScriptInterpreterDownloadFailed, ex.what(), callbackData);
+            progressCallback(false, 100.0f, i18n::CLabels::UpdateScriptInterpreterDownloadFailed, ex.what(), callbackData);
          }
 
          //delete downloaded zip file
@@ -177,7 +177,7 @@ namespace update
          auto callbackData = shared::CDataContainer::make();
          callbackData->set("scriptInterpreterName", scriptInterpreterName);
 
-         progressCallback(true, 0.0f, i18n::CClientStrings::UpdateScriptInterpreterRemove, std::string(), callbackData);
+         progressCallback(true, 0.0f, i18n::CLabels::UpdateScriptInterpreterRemove, std::string(), callbackData);
 
          try
          {
@@ -208,7 +208,7 @@ namespace update
          {
             //fail to remove package
             YADOMS_LOG(error) << "Fail to delete scriptInterpreter : " << scriptInterpreterName << " : " << ex.what();
-            progressCallback(false, 100.0f, i18n::CClientStrings::UpdateScriptInterpreterRemoveFailed, ex.what(), callbackData);
+            progressCallback(false, 100.0f, i18n::CLabels::UpdateScriptInterpreterRemoveFailed, ex.what(), callbackData);
          }
       }
    } // namespace worker

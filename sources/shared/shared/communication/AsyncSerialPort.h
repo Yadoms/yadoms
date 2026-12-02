@@ -26,14 +26,14 @@ namespace shared::communication
       /// \param[in] connectRetryDelay    Delay between 2 connection retries
       /// \param[in] flushAtConnect       If true (default), flush serial port buffers before listening on port
       //--------------------------------------------------------------
-      explicit CAsyncSerialPort(const std::string& port,
-                                 const boost::asio::serial_port_base::baud_rate& baudrate = boost::asio::serial_port_base::baud_rate(9600),
-                                 const boost::asio::serial_port_base::parity& parity = boost::asio::serial_port_base::parity(boost::asio::serial_port_base::parity::none),
-                                 const boost::asio::serial_port_base::character_size& characterSize = boost::asio::serial_port_base::character_size(8),
-                                 const boost::asio::serial_port_base::stop_bits& stop_bits = boost::asio::serial_port_base::stop_bits(boost::asio::serial_port_base::stop_bits::one),
-                                 const boost::asio::serial_port_base::flow_control& flowControl = boost::asio::serial_port_base::flow_control(boost::asio::serial_port_base::flow_control::none),
-                                 const std::chrono::milliseconds& connectRetryDelay = std::chrono::seconds(30),
-                                 bool flushAtConnect = true);
+      explicit CAsyncSerialPort(std::string port,
+                                const boost::asio::serial_port_base::baud_rate& baudrate = boost::asio::serial_port_base::baud_rate(9600),
+                                const boost::asio::serial_port_base::parity& parity = boost::asio::serial_port_base::parity(boost::asio::serial_port_base::parity::none),
+                                const boost::asio::serial_port_base::character_size& characterSize = boost::asio::serial_port_base::character_size(8),
+                                const boost::asio::serial_port_base::stop_bits& stop_bits = boost::asio::serial_port_base::stop_bits(boost::asio::serial_port_base::stop_bits::one),
+                                const boost::asio::serial_port_base::flow_control& flowControl = boost::asio::serial_port_base::flow_control(boost::asio::serial_port_base::flow_control::none),
+                                const std::chrono::milliseconds& connectRetryDelay = std::chrono::seconds(30),
+                                bool flushAtConnect = true);
 
       //--------------------------------------------------------------
       /// \brief	Destructor

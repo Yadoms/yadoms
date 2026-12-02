@@ -6,6 +6,7 @@
 #include "RestEndPoint.h"
 #include "stdafx.h"
 #include "communication/callback/SynchronousCallback.h"
+#include "i18n/Translater.h"
 #include "pluginSystem/BindingQueryData.h"
 #include "pluginSystem/ExtraQueryData.h"
 #include "shared/exception/EmptyResult.hpp"
@@ -21,25 +22,25 @@ using namespace web::rest::service;
 
 boost::shared_ptr<std::vector<boost::shared_ptr<IRestEndPoint>>> CPlugin::endPoints()
 {
-   if (m_endPoints != nullptr)
-      return m_endPoints;
+   if (_endPoints != nullptr)
+      return _endPoints;
 
-   m_endPoints = boost::make_shared<std::vector<boost::shared_ptr<IRestEndPoint>>>();
-   m_endPoints->push_back(MAKE_ENDPOINT(kGet, "plugins", getAvailablePluginsV2));
+   _endPoints = boost::make_shared<std::vector<boost::shared_ptr<IRestEndPoint>>>();
+   _endPoints->push_back(MAKE_ENDPOINT(kGet, "plugins", getAvailablePluginsV2));
 
-   m_endPoints->push_back(MAKE_ENDPOINT(kGet, "plugins-instances", getPluginsInstancesV2));
-   m_endPoints->push_back(MAKE_ENDPOINT(kGet, "plugins-instances/{id}", getPluginsInstancesV2));
+   _endPoints->push_back(MAKE_ENDPOINT(kGet, "plugins-instances", getPluginsInstancesV2));
+   _endPoints->push_back(MAKE_ENDPOINT(kGet, "plugins-instances/{id}", getPluginsInstancesV2));
 
-   m_endPoints->push_back(MAKE_ENDPOINT(kPost, "plugins-instances", createPluginsInstanceV2));
-   m_endPoints->push_back(MAKE_ENDPOINT(kPatch, "plugins-instances/{id}", updatePluginsInstanceV2));
-   m_endPoints->push_back(MAKE_ENDPOINT(kDelete, "plugins-instances/{id}", deletePluginsInstanceV2));
-   m_endPoints->push_back(MAKE_ENDPOINT(kGet, "plugins-instances/{id}/logs", getPluginsInstancesLogV2));
-   m_endPoints->push_back(MAKE_ENDPOINT(kGet, "plugins-instances/{id}/binding/{query}", getPluginsInstancesBindingV2));
-   m_endPoints->push_back(MAKE_ENDPOINT(kPost, "plugins-instances/{id}/start", startPluginsInstanceV2));
-   m_endPoints->push_back(MAKE_ENDPOINT(kPost, "plugins-instances/{id}/stop", stopPluginsInstanceV2));
-   m_endPoints->push_back(MAKE_ENDPOINT(kPost, "plugins-instances/{id}/extra-query/{query}", sendExtraQueryToPluginInstanceV2));
+   _endPoints->push_back(MAKE_ENDPOINT(kPost, "plugins-instances", createPluginsInstanceV2));
+   _endPoints->push_back(MAKE_ENDPOINT(kPatch, "plugins-instances/{id}", updatePluginsInstanceV2));
+   _endPoints->push_back(MAKE_ENDPOINT(kDelete, "plugins-instances/{id}", deletePluginsInstanceV2));
+   _endPoints->push_back(MAKE_ENDPOINT(kGet, "plugins-instances/{id}/logs", getPluginsInstancesLogV2));
+   _endPoints->push_back(MAKE_ENDPOINT(kGet, "plugins-instances/{id}/binding/{query}", getPluginsInstancesBindingV2));
+   _endPoints->push_back(MAKE_ENDPOINT(kPost, "plugins-instances/{id}/start", startPluginsInstanceV2));
+   _endPoints->push_back(MAKE_ENDPOINT(kPost, "plugins-instances/{id}/stop", stopPluginsInstanceV2));
+   _endPoints->push_back(MAKE_ENDPOINT(kPost, "plugins-instances/{id}/extra-query/{query}", sendExtraQueryToPluginInstanceV2));
 
-   return m_endPoints;
+   return _endPoints;
 }
 
 boost::shared_ptr<web::rest::IAnswer> CPlugin::getAvailablePluginsV2(const boost::shared_ptr<IRequest>& request) const
@@ -49,7 +50,7 @@ boost::shared_ptr<web::rest::IAnswer> CPlugin::getAvailablePluginsV2(const boost
       // Filter by type
       const auto types = request->queryParamAsList("byType");
       std::vector<boost::shared_ptr<const shared::plugin::information::IInformation>> foundPlugins;
-      for (const auto& plugin : m_pluginManager->getPluginList())
+      for (const auto& plugin : _pluginManager->getPluginList())
          if (types->empty() || types->find(plugin.second->getType()) != types->end())
             foundPlugins.push_back(plugin.second);
 
@@ -161,19 +162,19 @@ boost::shared_ptr<web::rest::IAnswer> CPlugin::getPluginsInstancesV2(const boost
       const auto id = request->pathVariable("id", std::string());
       std::vector<boost::shared_ptr<database::entities::CPlugin>> instances;
       if (id.empty())
-         instances = m_pluginManager->getInstanceList(false);
+         instances = _pluginManager->getInstanceList(false);
       else
-         instances.push_back(m_pluginManager->getInstance(static_cast<int>(std::stol(id))));
+         instances.push_back(_pluginManager->getInstance(static_cast<int>(std::stol(id))));
 
       // Filtering
       if (request->queryParamExists("forManualDeviceCreation"))
       {
-         auto pluginList = m_pluginManager->getPluginList();
+         auto pluginList = _pluginManager->getPluginList();
          instances.erase(std::remove_if(instances.begin(),
                                         instances.end(),
                                         [this, &pluginList](const auto& instance)
                                         {
-                                           if (!m_pluginManager->isInstanceRunning(instance->Id()))
+                                           if (!_pluginManager->isInstanceRunning(instance->Id()))
                                               return true;
 
                                            const auto matchingInfo = pluginList.find(instance->Type());
@@ -199,7 +200,7 @@ boost::shared_ptr<web::rest::IAnswer> CPlugin::getPluginsInstancesV2(const boost
       std::vector<boost::shared_ptr<shared::CDataContainer>> instancesEntries;
       for (const auto& instance : instances)
       {
-         const auto labels = m_pluginManager->getPluginList().at(instance->Type())->getLabels(request->acceptLanguages());
+         const auto pluginLabels = _pluginManager->getPluginList().at(instance->Type())->getLabels(request->acceptLanguages());
 
          auto instanceEntry = boost::make_shared<shared::CDataContainer>();
          if (props->empty() || props->find("id") != props->end())
@@ -211,17 +212,18 @@ boost::shared_ptr<web::rest::IAnswer> CPlugin::getPluginsInstancesV2(const boost
          if (props->empty() || props->find("configuration") != props->end())
             instanceEntry->set("configuration",
                                CConfigurationMerger::mergeConfigurationAndSchema(
-                                  *getPluginConfigurationSchema(findPlugin(instance->Type), labels),
+                                  *getPluginConfigurationSchema(findPlugin(instance->Type), pluginLabels),
                                   *instance->Configuration()));
          if (props->empty() || props->find("autoStart") != props->end())
             instanceEntry->set("autoStart", instance->AutoStart());
          if (props->empty() || props->find("category") != props->end())
             instanceEntry->set("category", instance->Category());
          if (props->empty() || props->find("state") != props->end())
-            instanceEntry->set("state", m_pluginManager->getInstanceState(instance->Id()));
+            instanceEntry->set("state", _pluginManager->getInstanceState(instance->Id()));
          if (props->empty() || props->find("fullState") != props->end())
-            instanceEntry->set("fullState", translatePluginFullState(labels,
-                                                                     m_pluginManager->getInstanceFullState(instance->Id())));
+            instanceEntry->set("fullState", translatePluginFullState(pluginLabels,
+                                                                     request->acceptLanguages(),
+                                                                     _pluginManager->getInstanceFullState(instance->Id())));
 
          if (page && pageSize)
          {
@@ -262,7 +264,7 @@ boost::shared_ptr<web::rest::IAnswer> CPlugin::createPluginsInstanceV2(const boo
    {
       return CHelpers::transactionalMethodV2(
          request,
-         m_dataProvider,
+         _dataProvider,
          [this](const auto& req) -> boost::shared_ptr<IAnswer>
          {
             shared::CDataContainer pluginToCreate(req->body());
@@ -287,7 +289,7 @@ boost::shared_ptr<web::rest::IAnswer> CPlugin::createPluginsInstanceV2(const boo
 
             database::entities::CPlugin plugin;
             plugin.fillFromContent(pluginToCreate);
-            const auto idCreated = m_pluginManager->createInstance(plugin);
+            const auto idCreated = _pluginManager->createInstance(plugin);
             return boost::make_shared<CCreatedAnswer>("plugins-instances/" + std::to_string(idCreated));
          });
    }
@@ -320,7 +322,7 @@ boost::shared_ptr<web::rest::IAnswer> CPlugin::updatePluginsInstanceV2(const boo
             pluginToUpdate.set("configuration",
                                extractedConfiguration);
          }
-         catch (const std::exception&)  // NOLINT(bugprone-empty-catch)
+         catch (const std::exception&) // NOLINT(bugprone-empty-catch)
          {
             // Fail to extract configuration ==> Consider that configuration is provided without schema and record as is
          }
@@ -330,7 +332,7 @@ boost::shared_ptr<web::rest::IAnswer> CPlugin::updatePluginsInstanceV2(const boo
       instanceToUpdate.fillFromContent(pluginToUpdate);
       instanceToUpdate.Id = instanceId;
 
-      m_pluginManager->updateInstance(instanceToUpdate);
+      _pluginManager->updateInstance(instanceToUpdate);
 
       return boost::make_shared<CNoContentAnswer>();
    }
@@ -352,7 +354,7 @@ boost::shared_ptr<web::rest::IAnswer> CPlugin::deletePluginsInstanceV2(const boo
    {
       return CHelpers::transactionalMethodV2(
          request,
-         m_dataProvider,
+         _dataProvider,
          [this](const auto& req) -> boost::shared_ptr<IAnswer>
          {
             // ID
@@ -362,7 +364,7 @@ boost::shared_ptr<web::rest::IAnswer> CPlugin::deletePluginsInstanceV2(const boo
                                                        "plugin-instance id was not provided");
             const auto instanceId = static_cast<int>(std::stol(id));
 
-            m_pluginManager->deleteInstance(instanceId);
+            _pluginManager->deleteInstance(instanceId);
 
             return boost::make_shared<CNoContentAnswer>();
          });
@@ -385,7 +387,7 @@ boost::shared_ptr<web::rest::IAnswer> CPlugin::getPluginsInstancesLogV2(const bo
                                                  "plugin-instance id was not provided");
       const auto instanceId = static_cast<int>(std::stol(id));
 
-      return boost::make_shared<CSuccessAnswer>(m_pluginManager->getInstanceLog(instanceId));
+      return boost::make_shared<CSuccessAnswer>(_pluginManager->getInstanceLog(instanceId));
    }
 
    catch (const std::exception&)
@@ -419,7 +421,7 @@ boost::shared_ptr<web::rest::IAnswer> CPlugin::getPluginsInstancesBindingV2(cons
       const pluginSystem::CBindingQueryData data(query);
 
       //send request to plugin
-      m_messageSender.sendBindingQueryRequest(instanceId, data, cb);
+      _messageSender.sendBindingQueryRequest(instanceId, data, cb);
 
       //wait for result
       switch (cb.waitForResult())
@@ -463,10 +465,10 @@ boost::shared_ptr<web::rest::IAnswer> CPlugin::startPluginsInstanceV2(const boos
                                                  "plugin-instance id was not provided");
       const auto instanceId = static_cast<int>(std::stol(id));
 
-      m_pluginManager->startInstance(instanceId);
+      _pluginManager->startInstance(instanceId);
 
       shared::CDataContainer container;
-      container.set("started", m_pluginManager->isInstanceRunning(instanceId));
+      container.set("started", _pluginManager->isInstanceRunning(instanceId));
       return boost::make_shared<CSuccessAnswer>(container);
    }
 
@@ -498,9 +500,9 @@ boost::shared_ptr<web::rest::IAnswer> CPlugin::sendExtraQueryToPluginInstanceV2(
                           ? shared::CDataContainer::make()
                           : shared::CDataContainer::make(request->body());
 
-      const auto taskId = m_messageSender.sendExtraQueryAsync(instanceId,
-                                                              boost::make_shared<pluginSystem::CExtraQueryData>(query,
-                                                                 queryData));
+      const auto taskId = _messageSender.sendExtraQueryAsync(instanceId,
+                                                             boost::make_shared<pluginSystem::CExtraQueryData>(query,
+                                                                queryData));
 
       if (taskId.empty())
          return boost::make_shared<CErrorAnswer>(shared::http::ECodes::kInternalServerError,
@@ -527,7 +529,7 @@ boost::shared_ptr<web::rest::IAnswer> CPlugin::stopPluginsInstanceV2(const boost
                                                  "plugin-instance id was not provided");
       const auto instanceId = static_cast<int>(std::stol(id));
 
-      m_pluginManager->stopInstance(instanceId);
+      _pluginManager->stopInstance(instanceId);
       return boost::make_shared<CNoContentAnswer>();
    }
 
@@ -599,10 +601,10 @@ void CPlugin::applySystemBindings(
                                                    requestedDevice->get<int>("productId"));
 
                const auto result = CHelpers::getUsbDevicesV2(requestedUsbDevices,
-                                                             m_usbDevicesLister);
+                                                             _usbDevicesLister);
 
                return CHelpers::getUsbDevicesV2(requestedUsbDevices,
-                                                m_usbDevicesLister);
+                                                _usbDevicesLister);
             }
             if (query == "networkInterfaces")
                return CHelpers::getNetworkInterfacesV2(false);
@@ -641,7 +643,7 @@ void CPlugin::applySystemBindings(
                      filter.insert(t);
                }
                return CHelpers::getSupportedTimezonesV2(filter,
-                                                        m_timezoneDatabase);
+                                                        _timezoneDatabase);
             }
          }
          catch (const shared::exception::CInvalidParameter& exception)
@@ -654,16 +656,16 @@ void CPlugin::applySystemBindings(
       });
 }
 
-std::string CPlugin::translatePluginFullState(const boost::shared_ptr<const shared::CDataContainer>& locales,
+std::string CPlugin::translatePluginFullState(const boost::shared_ptr<const shared::CDataContainer>& pluginLabels,
+                                              const std::vector<std::string>& acceptLanguages,
                                               const boost::shared_ptr<const shared::CDataContainer>& fullState)
 {
-   if (locales->empty() || fullState->empty())
+   if (pluginLabels->empty() || fullState->empty())
       return {};
 
-   if (fullState->get<shared::plugin::yPluginApi::historization::EPluginState>("state") ==
-      shared::plugin::yPluginApi::historization::EPluginState::kStopped
-      || fullState->get<shared::plugin::yPluginApi::historization::EPluginState>("state") ==
-      shared::plugin::yPluginApi::historization::EPluginState::kCustom)
+   if (const auto state = fullState->get<shared::plugin::yPluginApi::historization::EPluginState>("state");
+      state != shared::plugin::yPluginApi::historization::EPluginState::kError
+      && state != shared::plugin::yPluginApi::historization::EPluginState::kCustom)
       return {};
 
    auto messageId = fullState->get<std::string>("messageId");
@@ -673,14 +675,17 @@ std::string CPlugin::translatePluginFullState(const boost::shared_ptr<const shar
 
    try
    {
-      auto message = locales->get<std::string>("customLabels.pluginState." + messageId);
+      // Find first in the common labels, then in the plugin labels
+      auto message = i18n::CTranslater::tryToTranslate(messageId, acceptLanguages);
+      if (message.empty())
+         message = pluginLabels->get<std::string>("customLabels." + messageId);
 
       if (!fullState->exists("messageData"))
-         return message;  // NOLINT(clang-diagnostic-nrvo)
+         return message; // NOLINT(clang-diagnostic-nrvo)
 
       const auto messageData = fullState->get<std::string>("messageData");
       if (messageData.empty())
-         return message;  // NOLINT(clang-diagnostic-nrvo)
+         return message; // NOLINT(clang-diagnostic-nrvo)
 
       return shared::CStringExtension::replaceValues(message,
                                                      shared::CDataContainer(messageData).getAsMap<std::string>({}));
@@ -688,13 +693,13 @@ std::string CPlugin::translatePluginFullState(const boost::shared_ptr<const shar
    catch (const std::exception& e)
    {
       YADOMS_LOG(warning) << "Fail to translate plugin full state, message " << messageId << " : " << e.what();
-      return messageId;  // NOLINT(clang-diagnostic-nrvo)
+      return messageId; // NOLINT(clang-diagnostic-nrvo)
    }
 }
 
 boost::shared_ptr<const shared::plugin::information::IInformation> CPlugin::findPlugin(const std::string& pluginType) const
 {
-   const auto plugins = m_pluginManager->getPluginList();
+   const auto plugins = _pluginManager->getPluginList();
    const auto plugin = std::find_if(
       plugins.begin(),
       plugins.end(),

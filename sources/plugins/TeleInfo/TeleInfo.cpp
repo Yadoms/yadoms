@@ -299,16 +299,16 @@ void CTeleInfo::setPluginState(boost::shared_ptr<yApi::IYPluginApi> api, ETeleIn
       switch (newState)
       {
       case ETeleInfoPluginState::kErDFCounterdesactivated:
-         api->setPluginState(yApi::historization::EPluginState::kCustom, "ErDFCounterdesactivated");
+         api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.ErDFCounterdesactivated");
          break;
       case ETeleInfoPluginState::kupdateConfiguration:
-         api->setPluginState(yApi::historization::EPluginState::kCustom, "updateconfiguration");
+         api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.updateconfiguration");
          break;
       case ETeleInfoPluginState::kConnectionLost:
-         api->setPluginState(yApi::historization::EPluginState::kError, "connectionLost");
+         api->setPluginState(yApi::historization::EPluginState::kError, "pluginState.connectionLost");
          break;
       case ETeleInfoPluginState::kConnecting:
-         api->setPluginState(yApi::historization::EPluginState::kCustom, "connecting");
+         api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.connecting");
          break;
       case ETeleInfoPluginState::kRunning:
          api->setPluginState(yApi::historization::EPluginState::kRunning);

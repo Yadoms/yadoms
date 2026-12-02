@@ -13,7 +13,7 @@
 
 #include <utility>
 
-#include "i18n/ClientStrings.h"
+#include "i18n/Labels.h"
 #include "shared/compression/Extract.h"
 #include "shared/Log.h"
 #include "shared/process/SoftwareStop.h"
@@ -53,21 +53,21 @@ namespace task
                throw std::runtime_error("file do not exists");
 
             // Create/clean temp directory
-            notifyProgress(pFunctor, 0, i18n::CClientStrings::RestorePrepare);
+            notifyProgress(pFunctor, 0, i18n::CLabels::RestorePrepare);
             tempDirectory = shared::tools::CFilesystem::createTemporaryFolder();
 
             // Unzip in temp directory
-            notifyProgress(pFunctor, 5, i18n::CClientStrings::RestoreDecompress);
+            notifyProgress(pFunctor, 5, i18n::CLabels::RestoreDecompress);
             shared::compression::CExtract extract;
             auto extractedPackageLocation = extract.to(backupFile,
                                                        tempDirectory);
 
             // Start restore script
-            notifyProgress(pFunctor, 95, i18n::CClientStrings::RestoreSuccess);
+            notifyProgress(pFunctor, 95, i18n::CLabels::RestoreSuccess);
             runRestoreScript(tempDirectory);
 
             // Exit Yadoms
-            notifyProgress(pFunctor, 100, i18n::CClientStrings::RestoreRestarting);
+            notifyProgress(pFunctor, 100, i18n::CLabels::RestoreRestarting);
             restartYadoms();
          }
          catch (const std::exception& e)

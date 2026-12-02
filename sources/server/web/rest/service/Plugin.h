@@ -6,6 +6,7 @@
 #include "communication/ISendMessageAsync.h"
 #include "dateTime/TimeZoneDatabase.h"
 #include "hardware/usb/IDevicesLister.h"
+#include "i18n/Labels.h"
 
 namespace web::rest::service
 {
@@ -110,24 +111,25 @@ namespace web::rest::service
       void applySystemBindings(
          const boost::shared_ptr<shared::CDataContainer>& schema,
          const boost::shared_ptr<const shared::plugin::information::IInformation>& pluginInformation) const;
-      static std::string translatePluginFullState(const boost::shared_ptr<const shared::CDataContainer>& locales,
+      static std::string translatePluginFullState(const boost::shared_ptr<const shared::CDataContainer>& pluginLabels,
+                                                  const std::vector<std::string>& acceptLanguages,
                                                   const boost::shared_ptr<const shared::CDataContainer>& fullState);
 
       boost::shared_ptr<const shared::plugin::information::IInformation> findPlugin(const std::string& pluginType) const;
 
-      boost::shared_ptr<database::IDataProvider> m_dataProvider;
-      boost::shared_ptr<pluginSystem::CManager> m_pluginManager;
-      boost::shared_ptr<dataAccessLayer::IDeviceManager> m_deviceManager;
-      boost::shared_ptr<hardware::usb::IDevicesLister> m_usbDevicesLister;
-      boost::shared_ptr<dateTime::CTimeZoneDatabase> m_timezoneDatabase;
-      boost::shared_ptr<task::CScheduler> m_taskScheduler;
+      boost::shared_ptr<database::IDataProvider> _dataProvider;
+      boost::shared_ptr<pluginSystem::CManager> _pluginManager;
+      boost::shared_ptr<dataAccessLayer::IDeviceManager> _deviceManager;
+      boost::shared_ptr<hardware::usb::IDevicesLister> _usbDevicesLister;
+      boost::shared_ptr<dateTime::CTimeZoneDatabase> _timezoneDatabase;
+      boost::shared_ptr<task::CScheduler> _taskScheduler;
 
-      static std::string m_restKeyword;
+      static inline const std::string RestKeyword = "plugin";
 
-      communication::ISendMessageAsync& m_messageSender;
+      communication::ISendMessageAsync& _messageSender;
 
-      bool m_developerMode;
+      bool _developerMode;
 
-      boost::shared_ptr<std::vector<boost::shared_ptr<IRestEndPoint>>> m_endPoints;
+      boost::shared_ptr<std::vector<boost::shared_ptr<IRestEndPoint>>> _endPoints;
    };
 }

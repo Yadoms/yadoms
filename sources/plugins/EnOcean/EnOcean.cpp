@@ -52,7 +52,8 @@ void CEnOcean::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
 {
    m_api = api;
 
-   m_api->setPluginState(yApi::historization::EPluginState::kCustom, "connecting");
+   m_api->setPluginState(yApi::historization::EPluginState::kCustom,
+                         "pluginState.connecting");
 
    YADOMS_LOG(information) << "EnOcean is starting...";
 
@@ -74,160 +75,161 @@ void CEnOcean::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
          switch (m_api->getEventHandler().waitForEvents())
          {
          case yApi::IYPluginApi::kEventStopRequested:
-         {
-            YADOMS_LOG(information) << "Stop requested";
-            m_api->setPluginState(yApi::historization::EPluginState::kStopped);
-            return;
-         }
+            {
+               YADOMS_LOG(information) << "Stop requested";
+               m_api->setPluginState(yApi::historization::EPluginState::kStopped);
+               return;
+            }
 
          case yApi::IYPluginApi::kEventUpdateConfiguration:
-         {
-            // Configuration was updated
-            m_api->setPluginState(yApi::historization::EPluginState::kCustom, "updateConfiguration");
-            const auto newConfigurationData = m_api->getEventHandler().getEventData<boost::shared_ptr<shared::CDataContainer>>();
-            YADOMS_LOG(information) << "Update configuration...";
-            BOOST_ASSERT(!newConfigurationData->empty());
-            // newConfigurationData shouldn't be empty, or kEventUpdateConfiguration shouldn't be generated
+            {
+               // Configuration was updated
+               m_api->setPluginState(yApi::historization::EPluginState::kCustom,
+                                     "pluginState.updateConfiguration");
+               const auto newConfigurationData = m_api->getEventHandler().getEventData<boost::shared_ptr<shared::CDataContainer>>();
+               YADOMS_LOG(information) << "Update configuration...";
+               BOOST_ASSERT(!newConfigurationData->empty());
+               // newConfigurationData shouldn't be empty, or kEventUpdateConfiguration shouldn't be generated
 
-            // Close connection
-            CConfiguration newConfiguration;
-            newConfiguration.initializeWith(newConfigurationData);
+               // Close connection
+               CConfiguration newConfiguration;
+               newConfiguration.initializeWith(newConfigurationData);
 
-            // If port has changed, destroy and recreate connection (if any)
-            const auto needToReconnect = !connectionsAreEqual(m_configuration, newConfiguration) && !!m_port;
+               // If port has changed, destroy and recreate connection (if any)
+               const auto needToReconnect = !connectionsAreEqual(m_configuration, newConfiguration) && !!m_port;
 
-            if (needToReconnect)
-               destroyConnection();
+               if (needToReconnect)
+                  destroyConnection();
 
-            // Update configuration
-            m_configuration.initializeWith(newConfigurationData);
+               // Update configuration
+               m_configuration.initializeWith(newConfigurationData);
 
-            if (needToReconnect)
-               createConnection();
-            else
-               m_api->setPluginState(yApi::historization::EPluginState::kRunning);
+               if (needToReconnect)
+                  createConnection();
+               else
+                  m_api->setPluginState(yApi::historization::EPluginState::kRunning);
 
-            break;
-         }
+               break;
+            }
 
          case yApi::IYPluginApi::kEventDeviceCommand:
-         {
-            // Command received from Yadoms
-            const auto command(m_api->getEventHandler().getEventData<boost::shared_ptr<const yApi::IDeviceCommand>>());
-            YADOMS_LOG(information) << "Command received : " << yApi::IDeviceCommand::toString(command);
+            {
+               // Command received from Yadoms
+               const auto command(m_api->getEventHandler().getEventData<boost::shared_ptr<const yApi::IDeviceCommand>>());
+               YADOMS_LOG(information) << "Command received : " << yApi::IDeviceCommand::toString(command);
 
-            processDeviceCommand(command);
+               processDeviceCommand(command);
 
-            break;
-         }
+               break;
+            }
 
          case yApi::IYPluginApi::kEventDeviceRemoved:
-         {
-            const auto device = api->getEventHandler().getEventData<boost::shared_ptr<const yApi::IDeviceRemoved>>();
-            processDeviceRemoved(device->device());
-            break;
-         }
+            {
+               const auto device = api->getEventHandler().getEventData<boost::shared_ptr<const yApi::IDeviceRemoved>>();
+               processDeviceRemoved(device->device());
+               break;
+            }
 
          case yApi::IYPluginApi::kSetDeviceConfiguration:
-         {
-            // Yadoms sent the new device configuration. Plugin must apply this configuration to device.
-            const auto deviceConfiguration = api->getEventHandler().getEventData<boost::shared_ptr<const yApi::ISetDeviceConfiguration>>();
-            processDeviceConfiguration(deviceConfiguration->name(), deviceConfiguration->configuration());
-            break;
-         }
+            {
+               // Yadoms sent the new device configuration. Plugin must apply this configuration to device.
+               const auto deviceConfiguration = api->getEventHandler().getEventData<boost::shared_ptr<const yApi::ISetDeviceConfiguration>>();
+               processDeviceConfiguration(deviceConfiguration->name(), deviceConfiguration->configuration());
+               break;
+            }
 
          case kEvtPortConnection:
-         {
-            const auto notification = m_api->getEventHandler().getEventData<boost::shared_ptr<
-               shared::communication::CAsyncPortConnectionNotification>>();
+            {
+               const auto notification = m_api->getEventHandler().getEventData<boost::shared_ptr<
+                  shared::communication::CAsyncPortConnectionNotification>>();
 
-            if (notification && notification->isConnected())
-            {
-               processConnectionEvent();
-            }
-            else
-            {
-               processUnConnectionEvent(notification);
-               m_api->getEventHandler().createTimer(kProtocolErrorRetryTimer,
-                                                    shared::event::CEventTimer::kOneShot,
-                                                    boost::posix_time::seconds(10));
-            }
-
-            break;
-         }
-         case kEvtPortDataReceived:
-         {
-            const auto message(m_api->getEventHandler().getEventData<boost::shared_ptr<const message::CEsp3ReceivedPacket>>());
-            processDataReceived(message);
-            break;
-         }
-         case kAnswerTimeout:
-         {
-            YADOMS_LOG(error) << "No answer received from EnOcean dongle (timeout)";
-            protocolErrorProcess();
-            break;
-         }
-         case kProtocolErrorRetryTimer:
-         {
-            createConnection();
-            break;
-         }
-         case yApi::IYPluginApi::kEventExtraQuery:
-         {
-            // Command was received from Yadoms
-            if (auto extraQuery = api->getEventHandler().getEventData<boost::shared_ptr<yApi::IExtraQuery>>())
-            {
-               if (extraQuery->getData()->query() == "pairing")
+               if (notification && notification->isConnected())
                {
-                  if (m_pairingHelper->isPairing())
+                  processConnectionEvent();
+               }
+               else
+               {
+                  processUnConnectionEvent(notification);
+                  m_api->getEventHandler().createTimer(kProtocolErrorRetryTimer,
+                                                       shared::event::CEventTimer::kOneShot,
+                                                       boost::posix_time::seconds(10));
+               }
+
+               break;
+            }
+         case kEvtPortDataReceived:
+            {
+               const auto message(m_api->getEventHandler().getEventData<boost::shared_ptr<const message::CEsp3ReceivedPacket>>());
+               processDataReceived(message);
+               break;
+            }
+         case kAnswerTimeout:
+            {
+               YADOMS_LOG(error) << "No answer received from EnOcean dongle (timeout)";
+               protocolErrorProcess();
+               break;
+            }
+         case kProtocolErrorRetryTimer:
+            {
+               createConnection();
+               break;
+            }
+         case yApi::IYPluginApi::kEventExtraQuery:
+            {
+               // Command was received from Yadoms
+               if (auto extraQuery = api->getEventHandler().getEventData<boost::shared_ptr<yApi::IExtraQuery>>())
+               {
+                  if (extraQuery->getData()->query() == "pairing")
                   {
-                     stopPairing();
+                     if (m_pairingHelper->isPairing())
+                     {
+                        stopPairing();
+                     }
+                     else
+                     {
+                        m_pairingQuery = extraQuery;
+                        startPairing(api);
+                     }
                   }
                   else
                   {
-                     m_pairingQuery = extraQuery;
-                     startPairing(api);
+                     YADOMS_LOG(error) << "Unsupported query : " << extraQuery->getData()->query();
+                     extraQuery->sendError("customLabels.extraquery.ErrorInternal");
                   }
                }
                else
                {
-                  YADOMS_LOG(error) << "Unsupported query : " << extraQuery->getData()->query();
+                  YADOMS_LOG(error) << "Invalid query";
                   extraQuery->sendError("customLabels.extraquery.ErrorInternal");
                }
+               break;
             }
-            else
-            {
-               YADOMS_LOG(error) << "Invalid query";
-               extraQuery->sendError("customLabels.extraquery.ErrorInternal");
-            }
-            break;
-         }
          case kProgressPairingTimer:
-         {
-            if (!m_pairingHelper->isPairing())
-               m_progressPairingTimer.reset();
-
-            --m_progressPairingCount;
-            if (m_progressPairingCount == 0)
             {
-               stopPairing();
-            }
-            else
-            {
-               if (m_pairingQuery)
-                  m_pairingQuery->reportProgress(
-                     static_cast<float>(PairingProgressNbMaxPeriods - m_progressPairingCount) * 100.0f / PairingProgressNbMaxPeriods,
-                     "customLabels.pairing.pairing");
+               if (!m_pairingHelper->isPairing())
+                  m_progressPairingTimer.reset();
 
-               m_progressPairingTimer->start();
+               --m_progressPairingCount;
+               if (m_progressPairingCount == 0)
+               {
+                  stopPairing();
+               }
+               else
+               {
+                  if (m_pairingQuery)
+                     m_pairingQuery->reportProgress(
+                        static_cast<float>(PairingProgressNbMaxPeriods - m_progressPairingCount) * 100.0f / PairingProgressNbMaxPeriods,
+                        "customLabels.pairing.pairing");
+
+                  m_progressPairingTimer->start();
+               }
+               break;
             }
-            break;
-         }
          default:
-         {
-            YADOMS_LOG(warning) << "Unknown message id " << api->getEventHandler().getEventId();
-            break;
-         }
+            {
+               YADOMS_LOG(warning) << "Unknown message id " << api->getEventHandler().getEventId();
+               break;
+            }
          }
       }
       catch (std::logic_error& e)
@@ -324,8 +326,8 @@ boost::shared_ptr<IType> CEnOcean::createDevice(const std::string& deviceId,
                                                 const CProfileHelper& profileHelper) const
 {
    auto device = CRorgs::createRorg(profileHelper.rorg())->createFunc(profileHelper.func())->createType(profileHelper.type(),
-                                                                                                        deviceId,
-                                                                                                        m_api);
+      deviceId,
+      m_api);
 
    return device;
 }
@@ -431,10 +433,12 @@ void CEnOcean::processUnConnectionEvent(const boost::shared_ptr<shared::communic
 {
    YADOMS_LOG(information) << "EnOcean connection was lost";
    if (notification)
-      m_api->setPluginState(yApi::historization::EPluginState::kError, notification->getErrorMessageI18n(),
+      m_api->setPluginState(yApi::historization::EPluginState::kError,
+                            notification->getErrorMessageI18n(),
                             notification->getErrorMessageI18nParameters());
    else
-      m_api->setPluginState(yApi::historization::EPluginState::kCustom, "connectionFailed");
+      m_api->setPluginState(yApi::historization::EPluginState::kCustom,
+                            "pluginState.connectionFailed");
 
    destroyConnection();
 }
@@ -515,7 +519,7 @@ void CEnOcean::processDataReceived(const boost::shared_ptr<const message::CEsp3R
          break;
       default:
          throw CProtocolException(std::string("Unknown or unsupported received packet type ")
-                                  + std::to_string(message->header().packetType()));
+            + std::to_string(message->header().packetType()));
       }
    }
    catch (CProtocolException& e)
@@ -833,8 +837,8 @@ void CEnOcean::processEvent(const boost::shared_ptr<const message::CEsp3Received
 {
    if (esp3Packet->header().dataLength() < 1)
       throw CProtocolException(std::string("RadioERP1 message : wrong data size (")
-                               + std::to_string(esp3Packet->header().dataLength())
-                               + " < 1)");
+         + std::to_string(esp3Packet->header().dataLength())
+         + " < 1)");
 
    enum
    {
@@ -856,79 +860,79 @@ std::string CEnOcean::processUTE(message::radioErp1::CReceivedMessage& erp1Messa
    const auto isReversed = message::radioErp1::CUTEGigaConceptReversedRequest::isCGigaConceptReversedUteMessage(erp1Message);
 
    const auto uteMessage = isReversed
-      ? boost::make_shared<message::radioErp1::CUTEGigaConceptReversedRequest>(erp1Message)
-      : boost::make_shared<message::radioErp1::CUTERequest>(erp1Message);
+                              ? boost::make_shared<message::radioErp1::CUTEGigaConceptReversedRequest>(erp1Message)
+                              : boost::make_shared<message::radioErp1::CUTERequest>(erp1Message);
 
    switch (uteMessage->teachInRequest()) // NOLINT(clang-diagnostic-switch-enum)
    {
    case message::radioErp1::CUTERequest::ETeachInRequest::kTeachInRequest:
    case message::radioErp1::CUTERequest::ETeachInRequest::kNotSpecified:
-   {
-      if (uteMessage->command() != message::radioErp1::CUTERequest::kTeachInQuery)
       {
-         YADOMS_LOG(information) << "UTE message : command type " << static_cast<unsigned int>(uteMessage->command()) <<
+         if (uteMessage->command() != message::radioErp1::CUTERequest::kTeachInQuery)
+         {
+            YADOMS_LOG(information) << "UTE message : command type " << static_cast<unsigned int>(uteMessage->command()) <<
+               " not supported, message ignored";
+            return {};
+         }
+
+         const auto deviceId = uteMessage->senderId();
+         const auto profile = CProfileHelper(uteMessage->rorg(), uteMessage->func(), uteMessage->type());
+         const auto manufacturerName = CManufacturers::name(uteMessage->manufacturerId());
+
+         if (m_devices.find(deviceId) == m_devices.end())
+         {
+            try
+            {
+               const auto& device = declareDevice(deviceId,
+                                                  profile,
+                                                  manufacturerName,
+                                                  generateModel(std::string(), manufacturerName, profile));
+
+               if (!device)
+                  return {};
+
+               m_api->updateDeviceConfiguration(deviceId,
+                                                CDeviceConfigurationHelper(profile, manufacturerName).configuration());
+            }
+            catch (std::exception& e)
+            {
+               YADOMS_LOG(error) << "Fail to declare device (Universal teachin) : " << e.what();
+               sendUTEAnswer(message::radioErp1::CUTEResponse::kRequestNotAccepted,
+                             uteMessage,
+                             isReversed,
+                             deviceId);
+               return {};
+            }
+         }
+
+         sendUTEAnswer(message::radioErp1::CUTEResponse::kRequestAccepted,
+                       uteMessage,
+                       isReversed,
+                       deviceId);
+
+         // Need to wait a bit before ask initial state (while EnOcean chip record its new association ?)
+         boost::this_thread::sleep(boost::posix_time::milliseconds(500));
+         m_devices[deviceId]->readInitialState(m_senderId,
+                                               m_messageHandler);
+
+         return m_devices.at(deviceId)->title();
+      }
+   case message::radioErp1::CUTERequest::ETeachInRequest::kTeachInDeletionRequest:
+      {
+         removeDevice(uteMessage->senderId());
+
+         sendUTEAnswer(message::radioErp1::CUTEResponse::kRequestAccepted,
+                       uteMessage,
+                       isReversed,
+                       uteMessage->senderId());
+         return {};
+      }
+   default:
+      {
+         YADOMS_LOG(information) << "UTE message : teach-in request type " << static_cast<int>(uteMessage->teachInRequest()) <<
             " not supported, message ignored";
          return {};
       }
-
-      const auto deviceId = uteMessage->senderId();
-      const auto profile = CProfileHelper(uteMessage->rorg(), uteMessage->func(), uteMessage->type());
-      const auto manufacturerName = CManufacturers::name(uteMessage->manufacturerId());
-
-      if (m_devices.find(deviceId) == m_devices.end())
-      {
-         try
-         {
-            const auto& device = declareDevice(deviceId,
-                                               profile,
-                                               manufacturerName,
-                                               generateModel(std::string(), manufacturerName, profile));
-
-            if (!device)
-               return {};
-
-            m_api->updateDeviceConfiguration(deviceId,
-                                             CDeviceConfigurationHelper(profile, manufacturerName).configuration());
-         }
-         catch (std::exception& e)
-         {
-            YADOMS_LOG(error) << "Fail to declare device (Universal teachin) : " << e.what();
-            sendUTEAnswer(message::radioErp1::CUTEResponse::kRequestNotAccepted,
-                          uteMessage,
-                          isReversed,
-                          deviceId);
-            return {};
-         }
-      }
-
-      sendUTEAnswer(message::radioErp1::CUTEResponse::kRequestAccepted,
-                    uteMessage,
-                    isReversed,
-                    deviceId);
-
-      // Need to wait a bit before ask initial state (while EnOcean chip record its new association ?)
-      boost::this_thread::sleep(boost::posix_time::milliseconds(500));
-      m_devices[deviceId]->readInitialState(m_senderId,
-                                            m_messageHandler);
-
-      return m_devices.at(deviceId)->title();
-   }
-   case message::radioErp1::CUTERequest::ETeachInRequest::kTeachInDeletionRequest:
-   {
-      removeDevice(uteMessage->senderId());
-
-      sendUTEAnswer(message::radioErp1::CUTEResponse::kRequestAccepted,
-                    uteMessage,
-                    isReversed,
-                    uteMessage->senderId());
-      return {};
-   }
-   default:
-   {
-      YADOMS_LOG(information) << "UTE message : teach-in request type " << static_cast<int>(uteMessage->teachInRequest()) <<
-         " not supported, message ignored";
-      return {};
-   }
    }
 }
 
@@ -941,26 +945,26 @@ bool CEnOcean::sendUTEAnswer(message::radioErp1::CUTEResponse::EResponse respons
       return true;
 
    const auto sendMessage = isReversed
-      ? boost::make_shared<message::radioErp1::CUTEGigaConceptReversedAnswer>(m_senderId,
-                                                                              deviceId,
-                                                                              static_cast<unsigned char>(0),
-                                                                              uteMessage->bidirectionalCommunication(),
-                                                                              response,
-                                                                              uteMessage->channelNumber(),
-                                                                              uteMessage->manufacturerId(),
-                                                                              uteMessage->type(),
-                                                                              uteMessage->func(),
-                                                                              uteMessage->rorg())
-      : boost::make_shared<message::radioErp1::CUTEResponse>(m_senderId,
-                                                             deviceId,
-                                                             static_cast<unsigned char>(0),
-                                                             uteMessage->bidirectionalCommunication(),
-                                                             response,
-                                                             uteMessage->channelNumber(),
-                                                             uteMessage->manufacturerId(),
-                                                             uteMessage->type(),
-                                                             uteMessage->func(),
-                                                             uteMessage->rorg());
+                               ? boost::make_shared<message::radioErp1::CUTEGigaConceptReversedAnswer>(m_senderId,
+                                  deviceId,
+                                  static_cast<unsigned char>(0),
+                                  uteMessage->bidirectionalCommunication(),
+                                  response,
+                                  uteMessage->channelNumber(),
+                                  uteMessage->manufacturerId(),
+                                  uteMessage->type(),
+                                  uteMessage->func(),
+                                  uteMessage->rorg())
+                               : boost::make_shared<message::radioErp1::CUTEResponse>(m_senderId,
+                                                                                      deviceId,
+                                                                                      static_cast<unsigned char>(0),
+                                                                                      uteMessage->bidirectionalCommunication(),
+                                                                                      response,
+                                                                                      uteMessage->channelNumber(),
+                                                                                      uteMessage->manufacturerId(),
+                                                                                      uteMessage->type(),
+                                                                                      uteMessage->func(),
+                                                                                      uteMessage->rorg());
 
    message::response::CReceivedMessage::EReturnCode returnCode;
    if (!m_messageHandler->send(*sendMessage,
@@ -1092,11 +1096,10 @@ void CEnOcean::stopPairing(const std::string& pairedDeviceTitle)
    if (m_pairingQuery)
    {
       m_pairingQuery->reportProgress(99.0f, pairedDeviceTitle.empty()
-                                     ? "customLabels.pairing.noDevicePaired"
-                                     : "customLabels.pairing.devicePaired");
+                                               ? "customLabels.pairing.noDevicePaired"
+                                               : "customLabels.pairing.devicePaired");
 
       m_pairingQuery->sendSuccess(shared::CDataContainer::make());
    }
    m_pairingQuery.reset();
 }
-

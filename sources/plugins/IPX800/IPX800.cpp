@@ -62,7 +62,7 @@ void CIPX800::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
 	}
 	catch (...)
 	{
-		api->setPluginState(yApi::historization::EPluginState::kCustom, "initializationError");
+		api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.initializationError");
 		YADOMS_LOG(error) << "IPX800 plugin initialization error...";
 	}
 
@@ -84,7 +84,7 @@ void CIPX800::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
 		}
 		case kAnswerTimeout:
 		{
-			api->setPluginState(yApi::historization::EPluginState::kCustom, "noConnection");
+			api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.noConnection");
 			m_refreshTimer->stop();
 			YADOMS_LOG(error) << "No answer received, try to reconnect in a while...";
 			api->getEventHandler().createTimer(kConnectionRetryTimer, shared::event::CEventTimer::kOneShot, boost::posix_time::seconds(30));
@@ -94,7 +94,7 @@ void CIPX800::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
 		{
 			try
 			{
-				api->setPluginState(yApi::historization::EPluginState::kCustom, "updateConfiguration");
+				api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.updateConfiguration");
 				onUpdateConfiguration(api, api->getEventHandler().getEventData<boost::shared_ptr<shared::CDataContainer>>());
 				api->getEventHandler().createTimer(kConnectionRetryTimer, shared::event::CEventTimer::kOneShot, boost::posix_time::seconds(30));
 			}
@@ -128,7 +128,7 @@ void CIPX800::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
 			}
 			catch (CNoInformationException&)
 			{
-				api->setPluginState(yApi::historization::EPluginState::kCustom, "noInformation");
+				api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.noInformation");
 			}
 			catch (std::exception& e) // final catch for other reason
 			{
@@ -250,7 +250,7 @@ void CIPX800::initIPX800(boost::shared_ptr<yApi::IYPluginApi> api) const
 	}
 	catch (CNoInformationException&)
 	{
-		api->setPluginState(yApi::historization::EPluginState::kCustom, "noInformation");
+		api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.noInformation");
 	}
 	catch (std::exception& e) // final catch for other reason
 	{

@@ -91,7 +91,7 @@ void CRfxLanXpl::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
          case yApi::IYPluginApi::kEventUpdateConfiguration:
             {
                // Configuration was updated
-               api->setPluginState(yApi::historization::EPluginState::kCustom, "updateConfiguration");
+               api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.updateConfiguration");
                auto newConfiguration = api->getEventHandler().getEventData<boost::shared_ptr<shared::CDataContainer>>();
                YADOMS_LOG(information) << "Update configuration..." ;
 

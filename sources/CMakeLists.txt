@@ -435,8 +435,10 @@ set(YADOMS_SRC
    server/database/entities/Entities.cpp
    server/database/entities/EntityHelpers.hpp
   
-   server/i18n/ClientStrings.h
-   server/i18n/ClientStrings.cpp
+   server/i18n/Labels.h
+   server/i18n/Labels.cpp
+   server/i18n/Translater.h
+   server/i18n/Translater.cpp
   
    server/hardware/usb/DevicesListerFactory.h
    server/hardware/usb/IDevice.h

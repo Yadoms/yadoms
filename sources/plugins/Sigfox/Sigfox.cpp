@@ -53,7 +53,7 @@ void CSigfox::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
    }
    catch (...)
    {
-      api->setPluginState(yApi::historization::EPluginState::kCustom, "initializationError");
+      api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.initializationError");
       YADOMS_LOG(error) << "Sigfox plugin initialization error..." ;
    }
 
@@ -71,7 +71,7 @@ void CSigfox::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
       case yApi::IYPluginApi::kEventUpdateConfiguration:
       {
          try {
-            api->setPluginState(yApi::historization::EPluginState::kCustom, "updateConfiguration");
+            api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.updateConfiguration");
             if (m_webServer) m_webServer->stop();
             onUpdateConfiguration(api, api->getEventHandler().getEventData<boost::shared_ptr<shared::CDataContainer>>());
 

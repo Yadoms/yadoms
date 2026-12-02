@@ -113,8 +113,8 @@ std::vector<std::string> CRestRequest::acceptLanguages() const
 
    struct LanguagePreference
    {
-      std::string m_language;
-      float m_quality;
+      std::string _language;
+      float _quality;
    };
 
    std::vector<LanguagePreference> weightedLanguages;
@@ -155,13 +155,13 @@ std::vector<std::string> CRestRequest::acceptLanguages() const
              [](const LanguagePreference& a,
                 const LanguagePreference& b)
              {
-                return b.m_quality < a.m_quality;
+                return b._quality < a._quality;
              });
 
    std::vector<std::string> sortedLanguages;
    sortedLanguages.reserve(weightedLanguages.size());
    for (const auto& weightedLanguage : weightedLanguages)
-      sortedLanguages.emplace_back(weightedLanguage.m_language);
+      sortedLanguages.emplace_back(weightedLanguage._language);
 
    return sortedLanguages;
 }

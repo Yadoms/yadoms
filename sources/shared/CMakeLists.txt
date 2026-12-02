@@ -9,6 +9,9 @@ set(SHARED_LIB_SRC
 
    shared/Log.h
    shared/Log.cpp
+
+   shared/i18n/Labels.cpp
+   shared/i18n/Labels.h
    
    shared/ILocation.h
 	
@@ -472,6 +475,7 @@ source_group(event shared/event/*.*)
 source_group(exception shared/exception/*.*)
 source_group(http shared/http/*.*)
 source_group(http\\ssdp shared/http/ssdp/*.*)
+source_group(i18n shared/i18n/*.*)
 source_group(logInternal shared/logInternal/*.*)
 source_group(notification shared/shared/notification/*.* )	
 source_group(plugin shared/shared/plugin/*.* )	

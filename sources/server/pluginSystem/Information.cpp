@@ -2,13 +2,14 @@
 #include "Information.h"
 #include "tools/SupportedPlatformsChecker.h"
 #include "InvalidPluginException.hpp"
+#include "shared/Log.h"
 
 namespace pluginSystem
 {
    CInformation::CInformation(const boost::filesystem::path& pluginPath)
       : m_path(pluginPath),
-      m_isSupportedOnThisPlatform(true),
-      m_package(shared::CDataContainer::make())
+        m_isSupportedOnThisPlatform(true),
+        m_package(shared::CDataContainer::make())
    {
       try
       {
@@ -48,7 +49,7 @@ namespace pluginSystem
 
          if (m_package->containsValue("supportedPlatforms") || m_package->containsChild("supportedPlatforms"))
             m_isSupportedOnThisPlatform =
-            tools::CSupportedPlatformsChecker::isSupported(m_package->get<shared::CDataContainer>("supportedPlatforms"));
+               tools::CSupportedPlatformsChecker::isSupported(m_package->get<shared::CDataContainer>("supportedPlatforms"));
          else
             m_isSupportedOnThisPlatform = true;
 
@@ -178,8 +179,8 @@ namespace pluginSystem
 
       for (const auto& locale : locales)
       {
-         const auto labels = m_labels.find(locale);
-         if (labels != m_labels.end())
+         if (const auto labels = m_labels.find(locale);
+            labels != m_labels.end())
             return labels->second;
 
          try
@@ -193,6 +194,7 @@ namespace pluginSystem
          }
          catch (const std::exception&)
          {
+            YADOMS_LOG(warning) << "Failed to load label file for locale: " << locale;
          }
       }
 
