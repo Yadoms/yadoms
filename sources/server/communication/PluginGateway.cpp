@@ -30,25 +30,25 @@ void CPluginGateway::sendKeywordCommandAsync(int keywordId,
       throw std::runtime_error("Keyword " + std::to_string(keywordId) + " is not writable");
    }
 
-   // Create the command
-   const auto command(boost::make_shared<pluginSystem::CDeviceCommand>(device->Name, keyword, body));
+   const auto command(boost::make_shared<pluginSystem::CDeviceCommand>(device->Name,
+                                                                       keyword,
+                                                                       body));
 
-   // Dispatch command to the right plugin
-   _pluginManager->postCommand(device->PluginId, command);
+   _pluginManager->postCommand(device->PluginId,
+                               command);
 
-   // Historize the command
-   _acquisitionHistorizer->saveData(keywordId, command->getHistorizableObject());
+   _acquisitionHistorizer->saveData(keywordId,
+                                    command->getHistorizableObject());
 }
 
 
 std::string CPluginGateway::sendExtraQueryAsync(int pluginInstanceId,
                                                 boost::shared_ptr<shared::plugin::yPluginApi::IExtraQueryData> data)
 {
-   // Create the query
    const auto extraQuery(boost::make_shared<pluginSystem::CExtraQuery>(data));
 
-   // Dispatch query to the right plugin
-   return _pluginManager->postExtraQuery(pluginInstanceId, extraQuery);
+   return _pluginManager->postExtraQuery(pluginInstanceId,
+                                         extraQuery);
 }
 
 
@@ -56,37 +56,35 @@ void CPluginGateway::sendManuallyDeviceCreationRequest(int pluginInstanceId,
                                                        const shared::plugin::yPluginApi::IManuallyDeviceCreationData& data,
                                                        callback::ISynchronousCallback<std::string>& callback)
 {
-   // Create the request
    const boost::shared_ptr<shared::plugin::yPluginApi::IManuallyDeviceCreationRequest> request(
       boost::make_shared<pluginSystem::CManuallyDeviceCreationRequest>(data,
                                                                        callback));
 
-   // Dispatch command to the right plugin
-   _pluginManager->postManuallyDeviceCreationRequest(pluginInstanceId, request);
+   _pluginManager->postManuallyDeviceCreationRequest(pluginInstanceId,
+                                                     request);
 }
 
 void CPluginGateway::sendBindingQueryRequest(int pluginInstanceId,
                                              const shared::plugin::yPluginApi::IBindingQueryData& data,
                                              callback::ISynchronousCallback<boost::shared_ptr<shared::CDataContainer>>& callback)
 {
-   // Create the request
    const boost::shared_ptr<shared::plugin::yPluginApi::IBindingQueryRequest> request(boost::make_shared<pluginSystem::CBindingQueryRequest>(data,
       callback));
 
-   // Dispatch command to the right plugin
-   _pluginManager->postBindingQueryRequest(pluginInstanceId, request);
+   _pluginManager->postBindingQueryRequest(pluginInstanceId,
+                                           request);
 }
 
 void CPluginGateway::sendDeviceConfigurationSchemaRequest(int deviceId,
                                                           callback::ISynchronousCallback<boost::shared_ptr<shared::CDataContainer>>& callback)
 {
    _pluginManager->postDeviceConfigurationSchemaRequest(deviceId,
-                                                         callback);
+                                                        callback);
 }
 
 void CPluginGateway::sendSetDeviceConfiguration(int deviceId,
                                                 const boost::shared_ptr<shared::CDataContainer>& configuration)
 {
    _pluginManager->postSetDeviceConfiguration(deviceId,
-                                               configuration);
+                                              configuration);
 }

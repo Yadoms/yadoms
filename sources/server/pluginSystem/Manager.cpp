@@ -753,16 +753,12 @@ namespace pluginSystem
 
       const auto task(boost::make_shared<task::plugins::CExtraQuery>(instance, query));
 
-      std::string taskUid;
-      const auto result = m_taskScheduler->runTask(task, taskUid);
-      if (!result)
-      {
-         YADOMS_LOG(error) << "Fail to send extra query " << query->getData()->query() << " to plugin " <<
-            instance->about()->DisplayName();
-         //ensure taskId is set to ""
-         taskUid = "";
-      }
-      return taskUid;
+      if (const auto [result, taskUid] = m_taskScheduler->runTask(task);
+         result)
+         return taskUid;
+
+      YADOMS_LOG(error) << "Fail to send extra query " << query->getData()->query() << " to plugin " << instance->about()->DisplayName();
+      return {};
    }
 
    void CManager::postManuallyDeviceCreationRequest(int instanceId,

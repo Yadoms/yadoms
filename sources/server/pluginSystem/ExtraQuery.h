@@ -40,15 +40,9 @@ namespace pluginSystem
       void registerCallback(task::ITask::TaskProgressFunc callback);
 
    private:
-      //-----------------------------------------------------
-      ///\brief Internal data
-      //-----------------------------------------------------
-      boost::shared_ptr<shared::plugin::yPluginApi::IExtraQueryData> m_data;
+      boost::shared_ptr<shared::plugin::yPluginApi::IExtraQueryData> _data;
 
-      task::ITask::TaskProgressFunc m_progressNotifier;
-      //-----------------------------------------------------
-      ///\brief Internal event handler
-      //-----------------------------------------------------
-      shared::event::CEventHandler m_eventHandler;
+      task::ITask::TaskProgressFunc _progressNotifier;
+      shared::event::CEventHandler _eventHandler;
    };
-} // namespace pluginSystem	
+}

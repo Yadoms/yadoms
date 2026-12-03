@@ -3,31 +3,35 @@
 
 #include <utility>
 
-namespace task
+using namespace task;
+
+CGenericTask::CGenericTask(std::string name,
+                           std::function<void(TaskProgressFunc)> taskFct)
+   : _taskName(std::move(name)),
+     _taskFct(std::move(taskFct))
 {
-   CGenericTask::CGenericTask(std::string name,
-                              std::function<void(TaskProgressFunc)> taskFct)
-      : m_taskName(std::move(name)),
-        m_taskFct(std::move(taskFct))
-   {
-   }
+}
 
-   std::string CGenericTask::getName()
-   {
-      return m_taskName;
-   }
+std::string CGenericTask::getName() const
+{
+   return _taskName;
+}
 
-   void CGenericTask::doWork(TaskProgressFunc reportProgressFct)
-   {
-      m_taskFct(reportProgressFct);
-   }
+std::string CGenericTask::relatedComponent() const
+{
+   return "yadoms";
+}
 
-   void CGenericTask::onSetTaskId(const std::string& taskId)
-   {
-   }
+void CGenericTask::doWork(TaskProgressFunc reportProgressFct)
+{
+   _taskFct(reportProgressFct);
+}
 
-   bool CGenericTask::isCancellable() const
-   {
-      return false;
-   }
-} //namespace task
+void CGenericTask::onSetTaskId(const std::string& taskId)
+{
+}
+
+bool CGenericTask::isCancellable() const
+{
+   return false;
+}

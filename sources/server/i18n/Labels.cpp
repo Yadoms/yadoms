@@ -58,6 +58,9 @@ const std::string CLabels::RestoreDecompress = "common.task.restore.decompress";
 const std::string CLabels::RestoreSuccess = "common.task.restore.success";
 const std::string CLabels::RestoreRestarting = "common.task.restore.restarting";
 
+const std::string CLabels::ExportDataBackup = "common.task.exportData.backup";
+const std::string CLabels::ExportDataAcquisitions = "common.task.exportData.acquisitions";
+const std::string CLabels::ExportDataLogs = "common.task.exportData.logs";
 const std::string CLabels::ExportDataPrepare = "common.task.exportData.prepare";
 const std::string CLabels::ExportDataCopyFiles = "common.task.exportData.copyfiles";
 const std::string CLabels::ExportDataCompress = "common.task.exportData.compress";

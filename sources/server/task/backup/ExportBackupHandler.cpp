@@ -6,92 +6,92 @@
 #include <shared/exception/InvalidParameter.hpp>
 #include <shared/tools/Filesystem.h>
 #include "database/IDataBackup.h"
+#include "i18n/Labels.h"
 #include "task/ITask.h"
 
-namespace task
+using namespace task::backup;
+
+CExportBackupHandler::CExportBackupHandler(boost::shared_ptr<const IPathProvider> pathProvider,
+                                           boost::shared_ptr<database::IDataBackup> dataBackupInterface)
+   : _pathProvider(std::move(pathProvider)),
+     _dataBackupInterface(std::move(dataBackupInterface))
 {
-   namespace backup
+   if (!_dataBackupInterface)
+      throw shared::exception::CInvalidParameter("dataBackupInterface");
+}
+
+std::string CExportBackupHandler::taskName()
+{
+   return i18n::CLabels::ExportDataBackup;
+}
+
+int CExportBackupHandler::maxTries()
+{
+   return 3;
+}
+
+bool CExportBackupHandler::checkEnoughSpace(const boost::filesystem::path& tempFolder)
+{
+   uintmax_t neededSpace = 0;
+
+   YADOMS_LOG(information) << "Check space needed...";
+
+   // Database
+   if (_dataBackupInterface->backupSupported())
    {
-      CExportBackupHandler::CExportBackupHandler(boost::shared_ptr<const IPathProvider> pathProvider,
-                                                 boost::shared_ptr<database::IDataBackup> dataBackupInterface)
-         : m_pathProvider(std::move(pathProvider)),
-           m_dataBackupInterface(std::move(dataBackupInterface))
-      {
-         if (!m_dataBackupInterface)
-            throw shared::exception::CInvalidParameter("dataBackupInterface");
-      }
+      const auto needed = _dataBackupInterface->backupNeededSpace();
+      YADOMS_LOG(information) << "  - Database : " << needed;
+      neededSpace += needed;
+   }
 
-      std::string CExportBackupHandler::taskName()
-      {
-         return "backup";
-      }
+   // Scripts
+   {
+      const auto needed = shared::tools::CFilesystem::directorySize(_pathProvider->scriptsPath());
+      YADOMS_LOG(information) << "  - Scripts : " << needed;
+      neededSpace += needed;
+   }
 
-      int CExportBackupHandler::maxTries()
-      {
-         return 3;
-      }
+   // Plugins data
+   {
+      const auto needed = shared::tools::CFilesystem::directorySize(_pathProvider->pluginsDataPath());
+      YADOMS_LOG(information) << "  - Plugins data : " << needed;
+      neededSpace += needed;
+   }
 
-      bool CExportBackupHandler::checkEnoughSpace(const boost::filesystem::path& tempFolder)
-      {
-         uintmax_t neededSpace = 0;
+   YADOMS_LOG(information) << "  Total : " << neededSpace;
 
-         YADOMS_LOG(information) << "Check space needed...";
+   // Apply 5% margin
+   return boost::filesystem::space(tempFolder).available > (neededSpace * 105 / 100);
+}
 
-         // Database
-         if (m_dataBackupInterface->backupSupported())
-         {
-            const auto needed = m_dataBackupInterface->backupNeededSpace();
-            YADOMS_LOG(information) << "  - Database : " << needed;
-            neededSpace += needed;
-         }
+void CExportBackupHandler::collectDataTo(const boost::filesystem::path& tempFolder,
+                                         std::function<void(int)> onProgressionPercentFct)
+{
+   // Backup database (1 -> 70%)
+   if (_dataBackupInterface->backupSupported())
+   {
+      _dataBackupInterface->backupData(tempFolder.string(),
+                                       [&](int remaining,
+                                           int total,
+                                           std::string i18nMessage,
+                                           std::string error)
+                                       {
+                                          onProgressionPercentFct(remaining * 70 / total);
+                                       });
+   }
 
-         // Scripts
-         {
-            const auto needed = shared::tools::CFilesystem::directorySize(m_pathProvider->scriptsPath());
-            YADOMS_LOG(information) << "  - Scripts : " << needed;
-            neededSpace += needed;
-         }
+   // Backup scripts (71 -> 85%)
+   if (!shared::tools::CFilesystem::copyDirectoryRecursivelyTo(_pathProvider->scriptsPath(), tempFolder / "scripts"))
+      throw std::runtime_error("Fail to copy scripts to temp folder");
+   onProgressionPercentFct(85);
 
-         // Plugins data
-         {
-            const auto needed = shared::tools::CFilesystem::directorySize(m_pathProvider->pluginsDataPath());
-            YADOMS_LOG(information) << "  - Plugins data : " << needed;
-            neededSpace += needed;
-         }
+   // Backup plugins data (86 -> 95%)
+   if (!shared::tools::CFilesystem::copyDirectoryRecursivelyTo(_pathProvider->pluginsDataPath(), tempFolder / "data"))
+      throw std::runtime_error("Fail to copy plugins data to temp folder");
+   onProgressionPercentFct(95);
 
-         YADOMS_LOG(information) << "  Total : " << neededSpace;
-
-         // Apply 5% margin
-         return boost::filesystem::space(tempFolder).available > (neededSpace * 105 / 100);
-      }
-
-      void CExportBackupHandler::collectDataTo(const boost::filesystem::path& tempFolder,
-                                               std::function<void(int)> onProgressionPercentFct)
-      {
-         // Backup database (1 -> 70%)
-         if (m_dataBackupInterface->backupSupported())
-         {
-            m_dataBackupInterface->backupData(tempFolder.string(),
-                                              [&](int remaining, int total, std::string i18nMessage, std::string error)
-                                              {
-                                                 onProgressionPercentFct(remaining * 70 / total);
-                                              });
-         }
-
-         // Backup scripts (71 -> 85%)
-         if (!shared::tools::CFilesystem::copyDirectoryRecursivelyTo(m_pathProvider->scriptsPath(), tempFolder / "scripts"))
-            throw std::runtime_error("Fail to copy scripts to temp folder");
-         onProgressionPercentFct(85);
-
-         // Backup plugins data (86 -> 95%)
-         if (!shared::tools::CFilesystem::copyDirectoryRecursivelyTo(m_pathProvider->pluginsDataPath(), tempFolder / "data"))
-            throw std::runtime_error("Fail to copy plugins data to temp folder");
-         onProgressionPercentFct(95);
-
-         // Backup yadoms.ini file (96 -> 100%)
-         boost::system::error_code ec;
-         boost::filesystem::copy_file("yadoms.ini", tempFolder / "yadoms.ini", ec);
-         onProgressionPercentFct(100);
-      }
-   } //namespace backup
-} //namespace task
+   // Backup yadoms.ini file (96 -> 100%)
+   boost::system::error_code ec;
+   boost::filesystem::copy_file("yadoms.ini", tempFolder / "yadoms.ini", ec);
+   onProgressionPercentFct(100);
+}

@@ -132,8 +132,8 @@ namespace web
 
                const auto task = taskFct();
 
-               std::string taskUid;
-               if (!m_taskScheduler->runTask(task, taskUid))
+               const auto [result, taskUid] = m_taskScheduler->runTask(task);
+               if (!result)
                   throw std::runtime_error("Task : " + task->getName() + " fail to start");
                taskInProgressHandler->setInProgressTaskUid(taskUid);
 

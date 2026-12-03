@@ -19,22 +19,22 @@ namespace task
 
       ~CGenericTask() override = default;
 
+      CGenericTask(const CGenericTask&) = delete;
+      CGenericTask(CGenericTask&&) = delete;
+      CGenericTask& operator=(const CGenericTask&) = delete;
+      CGenericTask& operator=(CGenericTask&&) = delete;
+
       // ITask implementation
-      std::string getName() override;
+      std::string getName() const override;
+      std::string relatedComponent() const override;
       void doWork(TaskProgressFunc reportProgressFct) override;
       void onSetTaskId(const std::string& taskId) override;
       bool isCancellable() const override;
       // ITask implementation
 
    private:
-      //------------------------------
-      ///\brief The task name (ie: yadoms.update)
-      //------------------------------      
-      std::string m_taskName;
+      std::string _taskName;
 
-      //------------------------------
-      ///\brief The function pointer to use (task real content)
-      //------------------------------         
-      std::function<void(TaskProgressFunc)> m_taskFct;
+      std::function<void(TaskProgressFunc)> _taskFct;
    };
-} //namespace task
+}

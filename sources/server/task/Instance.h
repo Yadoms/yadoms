@@ -13,27 +13,35 @@ namespace task
    class CInstance final : public shared::CThreadBase, public IInstance
    {
    public:
-      CInstance(const boost::shared_ptr<ITask>& task,
-                boost::shared_ptr<shared::event::CEventHandler> eventHandler,
-                int eventCode,
-                std::string guid);
+      explicit CInstance(const boost::shared_ptr<ITask>& task,
+                         boost::shared_ptr<shared::event::CEventHandler> eventHandler,
+                         int eventCode,
+                         std::string guid);
 
       ~CInstance() override;
+
+      CInstance(const CInstance&) = delete;
+      CInstance(CInstance&&) = delete;
+      CInstance& operator=(const CInstance&) = delete;
+      CInstance& operator=(CInstance&&) = delete;
 
       //---------------------------------
       ///\brief Get the current task
       //---------------------------------
+      void start() override;
       boost::shared_ptr<ITask> getTask() const;
 
       // IInstance implementation
-      std::string getGuid() const override;
-      boost::optional<float> getProgression() const override;
-      std::string getMessage() const override;
-      std::string getExceptionMessage() const override;
-      ETaskStatus getStatus() const override;
-      boost::shared_ptr<shared::CDataContainer> getTaskData() const override;
-      std::string getName() const override;
-      boost::posix_time::ptime getCreationDate() const override;
+      std::string guid() const override;
+      boost::optional<float> progression() const override;
+      std::string message() const override;
+      std::string exceptionMessage() const override;
+      ETaskStatus status() const override;
+      boost::shared_ptr<shared::CDataContainer> taskData() const override;
+      std::string name() const override;
+      std::string relatedComponent() const override;
+      boost::posix_time::ptime creationDate() const override;
+      boost::posix_time::ptime endDate() const override;
       bool cancel(int waitForStopSeconds) override;
       // [END] - IInstance implementation
 
@@ -56,27 +64,27 @@ namespace task
       //--------------------------------------------------------------
       /// \brief			The current exception given by the task
       //--------------------------------------------------------------
-      bool m_currentIsRunning;
+      bool _currentIsRunning;
 
       //--------------------------------------------------------------
       /// \brief			The current task instance progression
       //--------------------------------------------------------------
-      boost::optional<float> m_currentProgression;
+      boost::optional<float> _currentProgression;
 
       //--------------------------------------------------------------
       /// \brief			The current message given by the task
       //--------------------------------------------------------------
-      std::string m_currentMessage;
+      std::string _currentMessage;
 
       //--------------------------------------------------------------
       /// \brief			The current exception given by the task
       //--------------------------------------------------------------
-      std::string m_currentException;
+      std::string _currentException;
 
       //--------------------------------------------------------------
       /// \brief			The current task custom data
       //--------------------------------------------------------------
-      boost::shared_ptr<shared::CDataContainer> m_taskData;
+      boost::shared_ptr<shared::CDataContainer> _taskData;
 
    protected:
       //--------------------------------------------------------------
@@ -85,34 +93,15 @@ namespace task
       void doWork() override;
 
    private:
-      //--------------------------------------------------------------
-      /// \brief			The plugin used for this instance
-      //--------------------------------------------------------------
-      boost::shared_ptr<ITask> m_task;
+      boost::shared_ptr<ITask> _task;
 
-      //------------------------------------------
-      ///\brief   A reference to the main event handler (to report start and stop status)
-      //------------------------------------------
-      boost::shared_ptr<shared::event::CEventHandler> m_eventHandler;
+      boost::shared_ptr<shared::event::CEventHandler> _eventHandler;
 
-      //------------------------------------------
-      ///\brief   The event identifier for event handler
-      //------------------------------------------
-      int m_eventCode;
-
-      //------------------------------------------
-      ///\brief   The unique identifier of the task
-      //------------------------------------------
-      std::string m_guid;
-
-      //------------------------------------------
-      ///\brief   The status of the task
-      //------------------------------------------
-      ETaskStatus m_currentStatus;
-
-      //------------------------------------------
-      ///\brief   The creation date
-      //------------------------------------------
-      boost::posix_time::ptime m_creationDate;
+      mutable std::recursive_mutex _taskDataMutex;
+      int _eventCode;
+      std::string _guid;
+      ETaskStatus _currentStatus;
+      boost::posix_time::ptime _creationDate;
+      boost::posix_time::ptime _endDate = boost::posix_time::not_a_date_time;
    };
 } //namespace task

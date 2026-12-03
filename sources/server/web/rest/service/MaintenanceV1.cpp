@@ -128,17 +128,16 @@ namespace web
                      std::make_unique<task::backup::CExportBackupHandler>(m_pathProvider,
                                                                           m_databaseRequester)));
 
-                  std::string taskUid;
-                  if (m_taskScheduler->runTask(task, taskUid))
-                     YADOMS_LOG(information) << "Task : " << task->getName() << " successfully started. TaskId = " <<
-                        taskUid;
+                  const auto [result, taskUid] = m_taskScheduler->runTask(task);
+                  if (result)
+                     YADOMS_LOG(information) << "Task : " << task->getName() << " successfully started. TaskId = " << taskUid;
                   else
                      YADOMS_LOG(error) << "Task : " << task->getName() << " fail to start";
 
 
-                  shared::CDataContainer result;
-                  result.set("taskId", taskUid);
-                  return poco::CRestResult::GenerateSuccess(result);
+                  shared::CDataContainer resultContainer;
+                  resultContainer.set("taskId", taskUid);
+                  return poco::CRestResult::GenerateSuccess(resultContainer);
                }
                return poco::CRestResult::GenerateError("backup not supported");
             }
@@ -253,8 +252,8 @@ namespace web
                   const boost::shared_ptr<task::ITask> task(boost::make_shared<task::backup::CRestore>(backupFileName,
                      m_pathProvider));
 
-                  std::string taskUid;
-                  if (!m_taskScheduler->runTask(task, taskUid))
+                  const auto [result, taskUid] = m_taskScheduler->runTask(task);
+                  if (!result)
                   {
                      YADOMS_LOG(error) << "Task : " << task->getName() << " fail to start";
                      return poco::CRestResult::GenerateError("Task : " + task->getName() + " failed to start");
@@ -263,9 +262,9 @@ namespace web
                   YADOMS_LOG(information) << "Task : " << task->getName() << " successfully started. TaskId = " <<
                      taskUid;
 
-                  shared::CDataContainer result;
-                  result.set("taskId", taskUid);
-                  return poco::CRestResult::GenerateSuccess(result);
+                  shared::CDataContainer resultContainer;
+                  resultContainer.set("taskId", taskUid);
+                  return poco::CRestResult::GenerateSuccess(resultContainer);
                }
 
                return poco::CRestResult::GenerateError("invalid parameter. Can not retrieve file to delete");
@@ -325,7 +324,8 @@ namespace web
                                               requestContent.end(),
                                               base64Key.begin(),
                                               base64Key.end(),
-                                              [](const auto c1, const auto c2)
+                                              [](const auto c1,
+                                                 const auto c2)
                                               {
                                                  return std::tolower(c1) == std::tolower(c2);
                                               });
@@ -411,17 +411,16 @@ namespace web
                   m_pathProvider,
                   std::make_unique<task::exportLogs::CExportLogsHandler>(m_pathProvider)));
 
-               std::string taskUid;
-               if (m_taskScheduler->runTask(task, taskUid))
-                  YADOMS_LOG(information) << "Task : " << task->getName() << " successfully started. TaskId = " <<
-                     taskUid;
+               const auto [result, taskUid] = m_taskScheduler->runTask(task);
+               if (result)
+                  YADOMS_LOG(information) << "Task : " << task->getName() << " successfully started. TaskId = " << taskUid;
                else
                   YADOMS_LOG(error) << "Task : " << task->getName() << " fail to start";
 
 
-               shared::CDataContainer result;
-               result.set("taskId", taskUid);
-               return poco::CRestResult::GenerateSuccess(result);
+               shared::CDataContainer resultContainer;
+               resultContainer.set("taskId", taskUid);
+               return poco::CRestResult::GenerateSuccess(resultContainer);
             }
             catch (std::exception& ex)
             {
@@ -533,17 +532,16 @@ namespace web
                                                                                             m_acquisitionRequester,
                                                                                             keywordId)));
 
-                  std::string taskUid;
-                  if (m_taskScheduler->runTask(task, taskUid))
-                     YADOMS_LOG(information) << "Task : " << task->getName() << " successfully started. TaskId = " <<
-                        taskUid;
+                  const auto [result, taskUid] = m_taskScheduler->runTask(task);
+                  if (result)
+                     YADOMS_LOG(information) << "Task : " << task->getName() << " successfully started. TaskId = " << taskUid;
                   else
                      YADOMS_LOG(error) << "Task : " << task->getName() << " fail to start";
 
 
-                  shared::CDataContainer result;
-                  result.set("taskId", taskUid);
-                  return poco::CRestResult::GenerateSuccess(result);
+                  shared::CDataContainer resultContainer;
+                  resultContainer.set("taskId", taskUid);
+                  return poco::CRestResult::GenerateSuccess(resultContainer);
                }
 
                return poco::CRestResult::GenerateError("invalid parameter. Can not retrieve file to delete");

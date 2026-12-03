@@ -6,10 +6,7 @@
 #include <boost/process.hpp>
 
 #include <Poco/Zip/Compress.h>
-#include <Poco/Zip/ZipException.h>
-#include <Poco/Delegate.h>
 #include <Poco/Process.h>
-#include <Poco/Zip/Decompress.h>
 
 #include <utility>
 
@@ -20,109 +17,114 @@
 #include "shared/tools/Filesystem.h"
 #include "tools/OperatingSystem.h"
 
-namespace task
+using namespace task::backup;
+
+
+
+CRestore::CRestore(std::string backupFileName,
+                   boost::shared_ptr<const IPathProvider> pathProvider)
+   : _backupFileName(std::move(backupFileName)),
+     _pathProvider(std::move(pathProvider))
 {
-   namespace backup
+}
+
+std::string CRestore::getName() const
+{
+   return "restoreBackup";
+}
+
+std::string CRestore::relatedComponent() const
+{
+   return "yadoms";
+}
+
+void CRestore::onSetTaskId(const std::string& taskId)
+{
+}
+
+void CRestore::doWork(TaskProgressFunc pFunctor)
+{
+   boost::filesystem::path tempDirectory;
+
+   try
    {
-      const std::string CRestore::TaskName("backup");
+      const auto backupFile = _pathProvider->backupPath() / _backupFileName;
+      if (!exists(backupFile))
+         throw std::runtime_error("file do not exists");
 
-      CRestore::CRestore(std::string backupFileName,
-                         boost::shared_ptr<const IPathProvider> pathProvider)
-         : m_backupFileName(std::move(backupFileName)),
-           m_pathProvider(std::move(pathProvider))
-      {
-      }
+      // Create/clean temp directory
+      notifyProgress(pFunctor, 0, i18n::CLabels::RestorePrepare);
+      tempDirectory = shared::tools::CFilesystem::createTemporaryFolder();
 
-      std::string CRestore::getName()
-      {
-         return TaskName;
-      }
+      // Unzip in temp directory
+      notifyProgress(pFunctor, 5, i18n::CLabels::RestoreDecompress);
+      shared::compression::CExtract extract;
+      auto extractedPackageLocation = extract.to(backupFile,
+                                                 tempDirectory);
 
-      void CRestore::onSetTaskId(const std::string& taskId)
-      {
-      }
+      // Start restore script
+      notifyProgress(pFunctor, 95, i18n::CLabels::RestoreSuccess);
+      runRestoreScript(tempDirectory);
 
-      void CRestore::doWork(TaskProgressFunc pFunctor)
-      {
-         boost::filesystem::path tempDirectory;
+      // Exit Yadoms
+      notifyProgress(pFunctor, 100, i18n::CLabels::RestoreRestarting);
+      restartYadoms();
+   }
+   catch (const std::exception& e)
+   {
+      YADOMS_LOG(error) << "Error restoring backup, " << e.what();
+      shared::tools::CFilesystem::remove(tempDirectory);
+      throw;
+   }
+   catch (...)
+   {
+      YADOMS_LOG(error) << "Unknown error restoring backup";
+      shared::tools::CFilesystem::remove(tempDirectory);
+      throw;
+   }
+}
 
-         try
-         {
-            const auto backupFile = m_pathProvider->backupPath() / m_backupFileName;
-            if (!exists(backupFile))
-               throw std::runtime_error("file do not exists");
+bool CRestore::isCancellable() const
+{
+   return false;
+}
 
-            // Create/clean temp directory
-            notifyProgress(pFunctor, 0, i18n::CLabels::RestorePrepare);
-            tempDirectory = shared::tools::CFilesystem::createTemporaryFolder();
+void CRestore::notifyProgress(const TaskProgressFunc& pFunctor,
+                              int progressPercentage,
+                              const std::string& message)
+{
+   pFunctor(true, 
+      static_cast<float>(progressPercentage / 100.0), 
+      message, 
+      std::string(), 
+      shared::CDataContainer::make());
+}
 
-            // Unzip in temp directory
-            notifyProgress(pFunctor, 5, i18n::CLabels::RestoreDecompress);
-            shared::compression::CExtract extract;
-            auto extractedPackageLocation = extract.to(backupFile,
-                                                       tempDirectory);
+void CRestore::runRestoreScript(const boost::filesystem::path& tempDirectory)
+{
+   static const auto ExecutablePath(BACKUP_RESTORATION_SCRIPT_FILENAME);
 
-            // Start restore script
-            notifyProgress(pFunctor, 95, i18n::CLabels::RestoreSuccess);
-            runRestoreScript(tempDirectory);
+   Poco::Process::Args args;
+   args.push_back(std::to_string(boost::process::current_pid()));
+   args.push_back(tempDirectory.string());
 
-            // Exit Yadoms
-            notifyProgress(pFunctor, 100, i18n::CLabels::RestoreRestarting);
-            restartYadoms();
-         }
-         catch (const std::exception& e)
-         {
-            YADOMS_LOG(error) << "Error restoring backup, " << e.what();
-            shared::tools::CFilesystem::remove(tempDirectory);
-            throw;
-         }
-         catch (...)
-         {
-            YADOMS_LOG(error) << "Unknown error restoring backup";
-            shared::tools::CFilesystem::remove(tempDirectory);
-            throw;
-         }
-      }
+   YADOMS_LOG(debug) << "Launch script \"" << ExecutablePath << "\" with args " << boost::algorithm::join(args, ", ");
+   const auto handle = tools::COperatingSystem::launchNativeScript(ExecutablePath, args);
 
-      bool CRestore::isCancellable() const
-      {
-         return false;
-      }
+   // As script is waiting Yadoms stops, wait for 5 seconds to ensure it doesn't stop prematurely
+   boost::this_thread::sleep(boost::posix_time::seconds(5));
 
-      void CRestore::notifyProgress(const TaskProgressFunc& pFunctor,
-                                    int progressPercentage,
-                                    const std::string& message) const
-      {
-         pFunctor(true, static_cast<float>(progressPercentage / 100.0), message, std::string(), shared::CDataContainer::make());
-      }
+   if (!Poco::Process::isRunning(handle))
+      throw std::runtime_error("The update command script terminated prematurely");
+}
 
-      void CRestore::runRestoreScript(const boost::filesystem::path& tempDirectory) const
-      {
-         static const auto ExecutablePath(BACKUP_RESTORATION_SCRIPT_FILENAME);
+void CRestore::restartYadoms()
+{
+   YADOMS_LOG(information) << "Restarting Yadoms...";
 
-         Poco::Process::Args args;
-         args.push_back(std::to_string(boost::process::current_pid()));
-         args.push_back(tempDirectory.string());
+   // Wait 1 sec to ensure clients receive last notification
+   boost::this_thread::sleep(boost::posix_time::seconds(1));
 
-         YADOMS_LOG(debug) << "Launch script \"" << ExecutablePath << "\" with args " << boost::algorithm::join(args, ", ");
-         const auto handle = tools::COperatingSystem::launchNativeScript(ExecutablePath, args);
-
-         // As script is waiting Yadoms stops, wait for 5 seconds to ensure it doesn't stop prematurely
-         boost::this_thread::sleep(boost::posix_time::seconds(5));
-
-         if (!Poco::Process::isRunning(handle))
-            throw std::runtime_error("The update command script terminated prematurely");
-      }
-
-      void CRestore::restartYadoms() const
-      {
-         YADOMS_LOG(information) << "Restarting Yadoms...";
-
-         // Wait 1 sec to ensure clients receive last notification
-         boost::this_thread::sleep(boost::posix_time::seconds(1));
-
-         // Ask to close application (asynchronously as Yadoms will want to free all resources now and CSoftwareStop::stop blocks)
-         boost::thread asyncStop(&shared::process::CSoftwareStop::stop);
-      }
-   } //namespace backup
-} //namespace task
+   // Ask to close application (asynchronously as Yadoms will want to free all resources now and CSoftwareStop::stop blocks)
+   boost::thread asyncStop(&shared::process::CSoftwareStop::stop);
+}

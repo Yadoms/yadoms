@@ -23,14 +23,23 @@ namespace task
       //    -> param 4 : std::string               : the exception message (should not be i18n messages; only when param1 is false)
       //    -> param 5 : shared::CDataContainer    : Some free data provided by task implementation (specific for each task)
       //---------------------------------
-      typedef std::function<void(bool, boost::optional<float>, std::string, std::string, boost::shared_ptr<shared::CDataContainer>)>
-      TaskProgressFunc;
+      typedef std::function<void(bool,
+                                 boost::optional<float>,
+                                 std::string,
+                                 std::string,
+                                 boost::shared_ptr<shared::CDataContainer>)> TaskProgressFunc;
 
       //------------------------------
       ///\brief Get the task name
       ///\return the task name
       //------------------------------
-      virtual std::string getName() = 0;
+      virtual std::string getName() const = 0;
+
+      //------------------------------
+      ///\brief Get the related component (for example, for a plugin instance task, it will return the plugin instance ID)
+      ///\return the related component
+      //------------------------------
+      virtual std::string relatedComponent() const = 0;
 
       //------------------------------
       ///\brief Method called when task instance is ready to start
@@ -50,4 +59,4 @@ namespace task
       //------------------------------
       virtual bool isCancellable() const = 0;
    };
-} //namespace task
+}

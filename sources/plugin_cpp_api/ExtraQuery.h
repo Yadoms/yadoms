@@ -17,6 +17,11 @@ namespace plugin_cpp_api
                            boost::function2<void, float, const std::string&> progressionCallback);
       ~CExtraQuery() override = default;
 
+      CExtraQuery(const CExtraQuery&) = delete;
+      CExtraQuery(CExtraQuery&&) = delete;
+      CExtraQuery& operator=(const CExtraQuery&) = delete;
+      CExtraQuery& operator=(CExtraQuery&&) = delete;
+
       // IExtraQuery implementation
       boost::shared_ptr<shared::plugin::yPluginApi::IExtraQueryData> getData() const override;
       void sendSuccess(const boost::shared_ptr<shared::CDataContainer>& result) override;
@@ -26,9 +31,9 @@ namespace plugin_cpp_api
       // [END] IExtraQuery implementation
 
    private:
-      boost::shared_ptr<shared::plugin::yPluginApi::IExtraQueryData> m_data;
-      boost::function1<void, const boost::shared_ptr<shared::CDataContainer>&> m_sucessCallback;
-      boost::function1<void, const std::string&> m_errorCallback;
-      boost::function2<void, float, const std::string&> m_progressionCallback;
+      boost::shared_ptr<shared::plugin::yPluginApi::IExtraQueryData> _data;
+      boost::function1<void, const boost::shared_ptr<shared::CDataContainer>&> _sucessCallback;
+      boost::function1<void, const std::string&> _errorCallback;
+      boost::function2<void, float, const std::string&> _progressionCallback;
    };
-} // namespace plugin_cpp_api	
+}

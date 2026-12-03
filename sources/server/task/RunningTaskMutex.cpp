@@ -15,7 +15,7 @@ namespace task
       if (m_inProgressTaskUid.empty())
          return std::string();
 
-      if (m_taskScheduler->getTask(m_inProgressTaskUid)->getStatus() != task::ETaskStatus::kStarted)
+      if (m_taskScheduler->getTask(m_inProgressTaskUid)->status() != task::ETaskStatus::kStarted)
          m_inProgressTaskUid.clear();
 
       return m_inProgressTaskUid;

@@ -61,6 +61,10 @@ namespace i18n
       static const std::string RestoreSuccess;
       static const std::string RestoreRestarting;
 
+      static const std::string ExportDataBackup;
+      static const std::string ExportDataAcquisitions;
+      static const std::string ExportDataLogs;
+
       static const std::string ExportDataPrepare;
       static const std::string ExportDataCopyFiles;
       static const std::string ExportDataCompress;

@@ -85,14 +85,14 @@ boost::shared_ptr<IAnswer> CHelpers::createLongRunningOperationAnswer(const std:
 boost::shared_ptr<IAnswer> CHelpers::getLongRunningOperationAnswer(const boost::shared_ptr<task::IInstance>& task,
                                                                    const boost::shared_ptr<shared::CDataContainer>& taskEntry)
 {
-   if (task->getStatus() != task::ETaskStatus::kStarted)
-      return boost::make_shared<CSeeOtherLocationAnswer>(task->getGuid() + "/result");
+   if (task->status() != task::ETaskStatus::kStarted)
+      return boost::make_shared<CSeeOtherLocationAnswer>(task->guid() + "/result");
 
    if (taskEntry)
       return boost::make_shared<CSuccessAnswer>(*taskEntry);
 
    shared::CDataContainer result;
-   result.set("taskId", task->getGuid());
+   result.set("taskId", task->guid());
    return boost::make_shared<CSuccessAnswer>(result);
 }
 

@@ -77,6 +77,9 @@ void CTranslater::loadDictionnaryEn()
       {CLabels::RestoreSuccess, "Restoration succeeded"},
       {CLabels::RestoreRestarting, "Restarting Yadoms..."},
 
+      {CLabels::ExportDataBackup, "backup"},
+      {CLabels::ExportDataAcquisitions, "acquisitions"},
+      {CLabels::ExportDataLogs, "logs"},
       {CLabels::ExportDataPrepare, "Preparing data to export..."},
       {CLabels::ExportDataCopyFiles, "Copy files..."},
       {CLabels::ExportDataCompress, "Compressing..."},
@@ -162,6 +165,9 @@ void CTranslater::loadDictionnaryFr()
       {CLabels::RestoreSuccess, "Restauration réussie"},
       {CLabels::RestoreRestarting, "Redémarrage de Yadoms..."},
 
+      {CLabels::ExportDataBackup, "sauvegarde"},
+      {CLabels::ExportDataAcquisitions, "acquisitions"},
+      {CLabels::ExportDataLogs, "journaux"},
       {CLabels::ExportDataPrepare, "Préparation des données à exporter..."},
       {CLabels::ExportDataCopyFiles, "Copie des fichiers..."},
       {CLabels::ExportDataCompress, "Compression..."},

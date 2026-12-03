@@ -1,63 +1,57 @@
 #include "stdafx.h"
 #include "InstanceNotificationData.h"
 
-namespace task {
+using namespace task;
 
-   CInstanceNotificationData::CInstanceNotificationData(const IInstance & instance)
-      :m_guid(instance.getGuid()),
-      m_currentProgression(instance.getProgression()),
-      m_currentMessage(instance.getMessage()),
-      m_currentException(instance.getExceptionMessage()),
-      m_currentStatus(instance.getStatus()),
-      m_taskData(instance.getTaskData()),
-      m_name(instance.getName()),
-      m_creationDate(instance.getCreationDate())
-   {
-   }
+CInstanceNotificationData::CInstanceNotificationData(const IInstance& instance)
+   : _guid(instance.guid()),
+     _currentProgression(instance.progression()),
+     _currentMessage(instance.message()),
+     _currentException(instance.exceptionMessage()),
+     _currentStatus(instance.status()),
+     _taskData(instance.taskData()),
+     _name(instance.name()),
+     _creationDate(instance.creationDate()),
+     _endDate(instance.endDate())
+{
+}
 
-   CInstanceNotificationData::~CInstanceNotificationData()
-   {
-   }
+std::string CInstanceNotificationData::getGuid() const
+{
+   return _guid;
+}
 
-   std::string CInstanceNotificationData::getGuid() const
-   {
-      return m_guid;
-   }
+boost::optional<float> CInstanceNotificationData::getProgression() const
+{
+   return _currentProgression;
+}
 
-   boost::optional<float> CInstanceNotificationData::getProgression() const
-   {
-      return m_currentProgression;
-   }
+std::string CInstanceNotificationData::getMessage() const
+{
+   return _currentMessage;
+}
 
-   std::string CInstanceNotificationData::getMessage() const
-   {
-      return m_currentMessage;
-   }
+std::string CInstanceNotificationData::getExceptionMessage() const
+{
+   return _currentException;
+}
 
-   std::string CInstanceNotificationData::getExceptionMessage() const
-   {
-      return m_currentException;
-   }
+ETaskStatus CInstanceNotificationData::getStatus() const
+{
+   return _currentStatus;
+}
 
-   ETaskStatus CInstanceNotificationData::getStatus() const
-   {
-      return m_currentStatus;
-   }
+std::string CInstanceNotificationData::getName() const
+{
+   return _name;
+}
 
-   std::string CInstanceNotificationData::getName() const
-   {
-      return m_name;
-   }
+boost::shared_ptr<shared::CDataContainer> CInstanceNotificationData::getTaskData() const
+{
+   return _taskData;
+}
 
-   boost::shared_ptr<shared::CDataContainer> CInstanceNotificationData::getTaskData() const
-   {
-      return m_taskData;
-   }
-
-   boost::posix_time::ptime CInstanceNotificationData::getCreationDate() const
-   {
-      return m_creationDate;
-   }
-
-
-} //namespace task
+boost::posix_time::ptime CInstanceNotificationData::getCreationDate() const
+{
+   return _creationDate;
+}

@@ -21,10 +21,9 @@ namespace task
       //--------------------------------------------------------------
       ///\brief	   Run a task
       ///\param [in] taskToRun : the task to run
-      ///\param [in] uniqueId : the task id 
       ///\return     true if the task has been created and false if the task has not be created. The uniqueId has the id of the previous task if the expected task was unique
       //--------------------------------------------------------------
-      bool runTask(const boost::shared_ptr<ITask>& taskToRun, std::string& uniqueId);
+      std::pair<bool /*newTaskCreated*/, std::string /*uniqueId*/> runTask(const boost::shared_ptr<ITask>& taskToRun);
 
       //--------------------------------------------------------------
       ///\brief	   Cancel a running task
@@ -32,7 +31,8 @@ namespace task
       ///\param [in] waitForStopSeconds : wait for task stopped (or NoWait, or InfiniteWait)
       ///\return     true if the task has been successfully stopped
       //--------------------------------------------------------------
-      bool cancelTask(const std::string& taskUuid, int waitForStopSeconds);
+      bool cancelTask(const std::string& taskUuid,
+                      int waitForStopSeconds) const;
 
       //--------------------------------------------------------------
       ///\brief	   Delete a stopped task
@@ -75,17 +75,17 @@ namespace task
       //--------------------------------------------------------------
       /// \brief			Map of all tasks (key are task uuid as string)
       //--------------------------------------------------------------
-      std::map<std::string, boost::shared_ptr<CInstance>> m_tasks;
-      mutable boost::mutex m_tasksMutex;
+      std::map<std::string, boost::shared_ptr<CInstance>> _tasks;
+      mutable std::mutex _tasksMutex;
 
       //------------------------------------------
       ///\brief   A reference to the main event logger (to report start and stop status)
       //------------------------------------------
-      boost::shared_ptr<dataAccessLayer::IEventLogger> m_eventLogger;
+      boost::shared_ptr<dataAccessLayer::IEventLogger> _eventLogger;
 
       //------------------------------------------
       ///\brief   A reference to the local task event handler (to report start and stop status of a task)
       //------------------------------------------
-      boost::shared_ptr<shared::event::CEventHandler> m_taskEventHandler;
+      boost::shared_ptr<shared::event::CEventHandler> _taskEventHandler;
    };
 } //namespace task

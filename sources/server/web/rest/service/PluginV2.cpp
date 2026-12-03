@@ -514,7 +514,7 @@ boost::shared_ptr<web::rest::IAnswer> CPlugin::sendExtraQueryToPluginInstanceV2(
    catch (const std::exception&)
    {
       return boost::make_shared<CErrorAnswer>(shared::http::ECodes::kInternalServerError,
-                                              "Fail to get available instances");
+                                              "Fail to send extra query");
    }
 }
 
