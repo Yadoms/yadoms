@@ -56,6 +56,10 @@ std::shared_ptr<oatpp::web::server::HttpRequestHandler::OutgoingResponse> CRestR
       response->putHeader(oatpp::web::protocol::http::Header::CORS_ORIGIN,
                           "*");
 
+      // Allow cross-origin clients to read the Location header (ex : ID of the created task or resource)
+      response->putHeader("Access-Control-Expose-Headers",
+                          "Location");
+
       return response;
    }
    catch (const std::exception& exception)

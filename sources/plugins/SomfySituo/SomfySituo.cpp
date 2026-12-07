@@ -62,7 +62,7 @@ CSomfySituo::~CSomfySituo()
 
 void CSomfySituo::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
 {
-   api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.connecting");
+   api->setPluginState(yApi::historization::EPluginState::kCustom, "customLabels.pluginState.connecting");
 
    YADOMS_LOG(information) << "CSomfySituo is starting...";
 
@@ -119,7 +119,7 @@ void CSomfySituo::manageEvents(const boost::shared_ptr<yApi::IYPluginApi>& api)
    case yApi::IYPluginApi::kEventUpdateConfiguration:
       {
          // Configuration was updated
-         api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.updateConfiguration");
+         api->setPluginState(yApi::historization::EPluginState::kCustom, "customLabels.pluginState.updateConfiguration");
          const auto newConfigurationData = api->getEventHandler().getEventData<boost::shared_ptr<shared::CDataContainer>>();
          YADOMS_LOG(information) << "Update configuration...";
          BOOST_ASSERT(!newConfigurationData->empty());
@@ -249,7 +249,7 @@ void CSomfySituo::manageEvents(const boost::shared_ptr<yApi::IYPluginApi>& api)
 
 void CSomfySituo::createConnection(const boost::shared_ptr<yApi::IYPluginApi>& api)
 {
-   api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.connecting");
+   api->setPluginState(yApi::historization::EPluginState::kCustom, "customLabels.pluginState.connecting");
 
    // Create the port instance
    m_port = CSomfySituoFactory::constructPort(m_configuration,
@@ -375,7 +375,7 @@ void CSomfySituo::processUnConnectionEvent(const boost::shared_ptr<yApi::IYPlugi
                           notification->getErrorMessageI18nParameters());
    else
       api->setPluginState(yApi::historization::EPluginState::kError,
-                          "pluginState.connectionFailed");
+                          "customLabels.pluginState.connectionFailed");
 
    destroyConnection();
 }

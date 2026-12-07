@@ -76,7 +76,7 @@ void CSystemInformation::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
          }
       case yApi::IYPluginApi::kEventUpdateConfiguration:
          {
-            api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.updateConfiguration");
+            api->setPluginState(yApi::historization::EPluginState::kCustom, "customLabels.pluginState.updateConfiguration");
             onUpdateConfiguration(api, api->getEventHandler().getEventData<boost::shared_ptr<shared::CDataContainer>>());
             Factory.OnConfigurationUpdate(api, m_configuration, details);
             api->setPluginState(yApi::historization::EPluginState::kRunning);

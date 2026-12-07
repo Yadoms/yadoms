@@ -35,7 +35,7 @@ CRfxcom::~CRfxcom()
 
 void CRfxcom::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
 {
-   setPluginState(api, yApi::historization::EPluginState::kCustom, "connecting");
+   setPluginState(api, yApi::historization::EPluginState::kCustom, "customLabels.pluginState.connecting");
 
    YADOMS_LOG(information) << "RFXCom is starting...";
 
@@ -109,7 +109,7 @@ void CRfxcom::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
             }
          case yApi::IYPluginApi::kEventUpdateConfiguration:
             {
-               setPluginState(api, yApi::historization::EPluginState::kCustom, "updateConfiguration");
+               setPluginState(api, yApi::historization::EPluginState::kCustom, "customLabels.pluginState.updateConfiguration");
                onUpdateConfiguration(api, api->getEventHandler().getEventData<boost::shared_ptr<shared::CDataContainer>>());
 
                break;
@@ -328,7 +328,7 @@ void CRfxcom::onUpdateConfiguration(boost::shared_ptr<yApi::IYPluginApi> api,
 void CRfxcom::processRfxcomConnectionEvent(boost::shared_ptr<yApi::IYPluginApi> api)
 {
    YADOMS_LOG(information) << "RFXCom port opened";
-   setPluginState(api, yApi::historization::EPluginState::kCustom, "initializing");
+   setPluginState(api, yApi::historization::EPluginState::kCustom, "customLabels.pluginState.initializing");
 
    try
    {
@@ -362,7 +362,7 @@ void CRfxcom::processRfxcomUnConnectionEvent(boost::shared_ptr<yApi::IYPluginApi
    else
       setPluginState(api,
                      yApi::historization::EPluginState::kCustom,
-                     "connectionLost");
+                     "customLabels.pluginState.connectionLost");
 
    errorProcess(api);
 }
@@ -424,7 +424,7 @@ void CRfxcom::processFirmwareUpdate(boost::shared_ptr<yApi::IYPluginApi> api,
 {
    boost::shared_ptr<IRfxcomFirmwareUpdater> updater;
 
-   setPluginState(api, yApi::historization::EPluginState::kCustom, "updateFirmware");
+   setPluginState(api, yApi::historization::EPluginState::kCustom, "customLabels.pluginState.updateFirmware");
 
    // First step : initialization. No connection restart if fail.
    try
@@ -524,7 +524,7 @@ void CRfxcom::processRfxcomStatusMessage(boost::shared_ptr<yApi::IYPluginApi> ap
       if (status.needConfigurationUpdate(m_configuration))
       {
          YADOMS_LOG(error) << "Unable to set configuration as expected, maybe incompatible protocols were selected";
-         setPluginState(api, yApi::historization::EPluginState::kError, "failToConfigure");
+         setPluginState(api, yApi::historization::EPluginState::kError, "customLabels.pluginState.failToConfigure");
          throw boost::thread_interrupted();
       }
 

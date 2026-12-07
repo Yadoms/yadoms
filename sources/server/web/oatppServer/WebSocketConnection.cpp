@@ -27,7 +27,8 @@ enum WebSocketEvent
    kKeywordCreated,
    kKeywordDeleted,
    kReceived,
-   kTimeSynchronization
+   kTimeSynchronization,
+   kTaskProgression
 };
 
 void CWebSocketConnection::onAfterCreate(const oatpp::websocket::WebSocket& socket,
@@ -89,7 +90,6 @@ void CWebSocketConnection::sendMessage(const std::string& message,
 {
    //TODO gérer tous les send :
    // - eventLog ==> A remettre en place lorsque l'EventLogger aura été refactoré
-   // - taskUpdate ==> à supprimer ? Ou à refactorer pour que le reload d'une page permette de réafficher l'état d'une tâche
    try
    {
       socket.sendOneFrameText(message);
@@ -164,6 +164,29 @@ void CWebSocketConnection::sendKeywordDeleted(const boost::shared_ptr<database::
                socket);
 }
 
+void CWebSocketConnection::sendTaskUpdate(const boost::shared_ptr<task::CInstanceNotificationData>& taskProgression,
+                                          const WebSocket& socket)
+{
+   // Same properties as REST API v2 /tasks, plus exception and task data
+   const auto task = shared::CDataContainer::make();
+   task->set("uuid", taskProgression->getGuid());
+   task->set("name", taskProgression->getName());
+   task->set("relatedComponent", taskProgression->getRelatedComponent());
+   task->set("progression", taskProgression->getProgression());
+   task->set("message", taskProgression->getMessage());
+   task->set("exception", taskProgression->getExceptionMessage());
+   task->set("status", taskProgression->getStatus());
+   task->set("creationDate", taskProgression->getCreationDate());
+   if (!taskProgression->getEndDate().is_not_a_date_time())
+      task->set("endDate", taskProgression->getEndDate());
+   task->set("data", taskProgression->getTaskData());
+
+   shared::CDataContainer container;
+   container.set("taskUpdate", task);
+   sendMessage(container.serialize(),
+               socket);
+}
+
 void CWebSocketConnection::handleConnectionThread(const oatpp::websocket::WebSocket& socket)
 {
    YADOMS_LOG_CONFIGURE("New Websocket connection " + shared::tools::CRandom::generateUUID())
@@ -205,6 +228,9 @@ void CWebSocketConnection::handleConnectionThread(const oatpp::websocket::WebSoc
    observers.push_back(notification::CHelpers::subscribeChangeObserver<database::entities::CKeyword>(notification::change::EChangeType::kDelete,
       eventHandler,
       kKeywordDeleted));
+   // - tasks progression
+   observers.push_back(notification::CHelpers::subscribeBasicObserver<task::CInstanceNotificationData>(eventHandler,
+                                                                                                       kTaskProgression));
 
    // Ping timer
    const auto pingTimer = eventHandler.createTimer(kPingTimer,
@@ -298,6 +324,14 @@ void CWebSocketConnection::handleConnectionThread(const oatpp::websocket::WebSoc
                                                     getAcquisitionSummaries();
                sendNewAcquisitionSummary(newSummary,
                                          socket);
+               break;
+            }
+
+         case kTaskProgression:
+            {
+               const auto taskProgression = eventHandler.getEventData<boost::shared_ptr<task::CInstanceNotificationData>>();
+               sendTaskUpdate(taskProgression,
+                              socket);
                break;
             }
 

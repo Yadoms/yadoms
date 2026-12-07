@@ -59,7 +59,7 @@ void CLametricTime::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
          {
             try
             {
-               m_api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.updateConfiguration");
+               m_api->setPluginState(yApi::historization::EPluginState::kCustom, "customLabels.pluginState.updateConfiguration");
                onUpdateConfiguration(
                   m_api->getEventHandler().getEventData<boost::shared_ptr<shared::CDataContainer>>());
 
@@ -143,7 +143,7 @@ void CLametricTime::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
          }
       case kAnswerTimeout:
          {
-            m_api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.failedToConnect");
+            m_api->setPluginState(yApi::historization::EPluginState::kCustom, "customLabels.pluginState.failedToConnect");
             YADOMS_LOG(error) << "No answer received, try to reconnect in a while...";
             retryConnection(30);
             break;
@@ -240,7 +240,7 @@ std::vector<DeviceInformation> CLametricTime::initAutomatically() const
                                                                                std::chrono::seconds(15));
       if (foundDevices.empty())
       {
-         m_api->setPluginState(yApi::historization::EPluginState::kError, "pluginState.initializationError");
+         m_api->setPluginState(yApi::historization::EPluginState::kError, "customLabels.pluginState.initializationError");
          throw std::runtime_error("No response from the device: wrong ip or no device listening on this network");
       }
 
@@ -255,7 +255,7 @@ std::vector<DeviceInformation> CLametricTime::initAutomatically() const
    catch (const std::exception& exception)
    {
       YADOMS_LOG(error) << exception.what();
-      m_api->setPluginState(yApi::historization::EPluginState::kError, "pluginState.initializationError");
+      m_api->setPluginState(yApi::historization::EPluginState::kError, "customLabels.pluginState.initializationError");
       throw;
    }
 }
@@ -276,7 +276,7 @@ void CLametricTime::initManually()
       if (e.code() == shared::http::ECodes::kUnauthorized)
       {
          YADOMS_LOG(error) << e.what();
-         m_api->setPluginState(yApi::historization::EPluginState::kError, "pluginState.initializationError");
+         m_api->setPluginState(yApi::historization::EPluginState::kError, "customLabels.pluginState.initializationError");
          throw;
       }
 
@@ -315,7 +315,7 @@ void CLametricTime::retryInitManually()
    {
       YADOMS_LOG(error) << e.what();
 
-      m_api->setPluginState(yApi::historization::EPluginState::kError, "pluginState.initializationError");
+      m_api->setPluginState(yApi::historization::EPluginState::kError, "customLabels.pluginState.initializationError");
       throw;
    }
 }

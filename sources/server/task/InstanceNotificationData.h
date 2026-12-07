@@ -27,7 +27,9 @@ namespace task
       ETaskStatus getStatus() const;
       boost::shared_ptr<shared::CDataContainer> getTaskData() const;
       std::string getName() const;
+      std::string getRelatedComponent() const;
       boost::posix_time::ptime getCreationDate() const;
+      boost::posix_time::ptime getEndDate() const;
 
    private:
       std::string _guid;
@@ -37,6 +39,7 @@ namespace task
       ETaskStatus _currentStatus;
       boost::shared_ptr<shared::CDataContainer> _taskData;
       std::string _name;
+      std::string _relatedComponent;
       boost::posix_time::ptime _creationDate;
       boost::posix_time::ptime _endDate;
    };

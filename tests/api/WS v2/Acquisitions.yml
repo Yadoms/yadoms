@@ -19,6 +19,13 @@ websocket:
       }
   auth: inherit
 
+runtime:
+  variables:
+    - name: yadoms_ip
+      value: 127.0.0.1
+    - name: yadoms_port_v2
+      value: "8080"
+
 settings:
   timeout: 0
   keepAliveInterval: 0

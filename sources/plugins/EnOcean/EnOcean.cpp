@@ -53,7 +53,7 @@ void CEnOcean::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
    m_api = api;
 
    m_api->setPluginState(yApi::historization::EPluginState::kCustom,
-                         "pluginState.connecting");
+                         "customLabels.pluginState.connecting");
 
    YADOMS_LOG(information) << "EnOcean is starting...";
 
@@ -85,7 +85,7 @@ void CEnOcean::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
             {
                // Configuration was updated
                m_api->setPluginState(yApi::historization::EPluginState::kCustom,
-                                     "pluginState.updateConfiguration");
+                                     "customLabels.pluginState.updateConfiguration");
                const auto newConfigurationData = m_api->getEventHandler().getEventData<boost::shared_ptr<shared::CDataContainer>>();
                YADOMS_LOG(information) << "Update configuration...";
                BOOST_ASSERT(!newConfigurationData->empty());
@@ -438,7 +438,7 @@ void CEnOcean::processUnConnectionEvent(const boost::shared_ptr<shared::communic
                             notification->getErrorMessageI18nParameters());
    else
       m_api->setPluginState(yApi::historization::EPluginState::kCustom,
-                            "pluginState.connectionFailed");
+                            "customLabels.pluginState.connectionFailed");
 
    destroyConnection();
 }

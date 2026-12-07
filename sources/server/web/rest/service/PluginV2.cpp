@@ -678,7 +678,7 @@ std::string CPlugin::translatePluginFullState(const boost::shared_ptr<const shar
       // Find first in the common labels, then in the plugin labels
       auto message = i18n::CTranslater::tryToTranslate(messageId, acceptLanguages);
       if (message.empty())
-         message = pluginLabels->get<std::string>("customLabels." + messageId);
+         message = pluginLabels->get<std::string>(messageId);
 
       if (!fullState->exists("messageData"))
          return message; // NOLINT(clang-diagnostic-nrvo)

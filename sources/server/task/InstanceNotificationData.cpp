@@ -11,6 +11,7 @@ CInstanceNotificationData::CInstanceNotificationData(const IInstance& instance)
      _currentStatus(instance.status()),
      _taskData(instance.taskData()),
      _name(instance.name()),
+     _relatedComponent(instance.relatedComponent()),
      _creationDate(instance.creationDate()),
      _endDate(instance.endDate())
 {
@@ -46,6 +47,11 @@ std::string CInstanceNotificationData::getName() const
    return _name;
 }
 
+std::string CInstanceNotificationData::getRelatedComponent() const
+{
+   return _relatedComponent;
+}
+
 boost::shared_ptr<shared::CDataContainer> CInstanceNotificationData::getTaskData() const
 {
    return _taskData;
@@ -54,4 +60,9 @@ boost::shared_ptr<shared::CDataContainer> CInstanceNotificationData::getTaskData
 boost::posix_time::ptime CInstanceNotificationData::getCreationDate() const
 {
    return _creationDate;
+}
+
+boost::posix_time::ptime CInstanceNotificationData::getEndDate() const
+{
+   return _endDate;
 }

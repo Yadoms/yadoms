@@ -40,7 +40,7 @@ void CEmptyPlugin::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
 {
    // Informs Yadoms about the plugin actual state
    api->setPluginState(yApi::historization::EPluginState::kCustom,
-                       "pluginState.connecting");
+                       "customLabels.pluginState.connecting");
 
    YADOMS_LOG(information) << "CEmptyPlugin is starting...";
 
@@ -74,7 +74,7 @@ void CEmptyPlugin::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
          {
             // Configuration was updated
             api->setPluginState(yApi::historization::EPluginState::kCustom,
-                                "pluginState.updateConfiguration");
+                                "customLabels.pluginState.updateConfiguration");
             const auto newConfiguration = api->getEventHandler().getEventData<boost::shared_ptr<shared::CDataContainer>>();
             YADOMS_LOG(information) << "Update configuration...";
 

@@ -3,6 +3,7 @@
 
 #include "database/entities/Entities.h"
 #include "shared/http/ssdp/Client.h"
+#include "task/InstanceNotificationData.h"
 
 namespace web::oatpp_server
 {
@@ -32,6 +33,8 @@ namespace web::oatpp_server
                                      const WebSocket& socket);
       static void sendKeywordDeleted(const boost::shared_ptr<database::entities::CKeyword>& keyword,
                                      const WebSocket& socket);
+      static void sendTaskUpdate(const boost::shared_ptr<task::CInstanceNotificationData>& taskProgression,
+                                 const WebSocket& socket);
       static void handleConnectionThread(const oatpp::websocket::WebSocket& socket);
 
       static std::atomic_uint m_clientsCount;

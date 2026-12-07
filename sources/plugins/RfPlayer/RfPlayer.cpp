@@ -38,7 +38,7 @@ void CRfPlayer::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
    try
    {
       YADOMS_LOG(information) << "CRfPlayer is initializing" ;
-      api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.Initialization");
+      api->setPluginState(yApi::historization::EPluginState::kCustom, "customLabels.pluginState.Initialization");
 
       // Load configuration values (provided by database)
       m_configuration.initializeWith(api->getConfiguration());
@@ -129,7 +129,7 @@ void CRfPlayer::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
          case yApi::IYPluginApi::kEventUpdateConfiguration:
             {
                // Configuration was updated
-               api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.updateConfiguration");
+               api->setPluginState(yApi::historization::EPluginState::kCustom, "customLabels.pluginState.updateConfiguration");
                auto newConfigurationData = api->getEventHandler().getEventData<boost::shared_ptr<shared::CDataContainer>>();
                YADOMS_LOG(information) << "Update configuration...";
                BOOST_ASSERT(!newConfigurationData->empty()); // newConfigurationData shouldn't be empty, or kEventUpdateConfiguration shouldn't be generated
@@ -227,7 +227,7 @@ void CRfPlayer::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
    catch (...)
    {
       YADOMS_LOG(error) << "The RfPlayer plugin fails. unknown exception" ;
-      api->setPluginState(yApi::historization::EPluginState::kError, "pluginState.UnknownException");
+      api->setPluginState(yApi::historization::EPluginState::kError, "customLabels.pluginState.UnknownException");
    }
 }
 
@@ -265,7 +265,7 @@ bool CRfPlayer::connectionsAreEqual(const CConfiguration& conf1, const CConfigur
 void CRfPlayer::processZiBlueConnectionEvent(boost::shared_ptr<yApi::IYPluginApi> api)
 {
    YADOMS_LOG(information) << "RfPlayer port opened";
-   api->setPluginState(yApi::historization::EPluginState::kCustom, "pluginState.initializing");
+   api->setPluginState(yApi::historization::EPluginState::kCustom, "customLabels.pluginState.initializing");
 
    try
    {
@@ -279,7 +279,7 @@ void CRfPlayer::processZiBlueConnectionEvent(boost::shared_ptr<yApi::IYPluginApi
       // Stop the communication, and try later
       errorProcess(api);
 
-      api->setPluginState(yApi::historization::EPluginState::kError, "pluginState.rfp1000NotFound");
+      api->setPluginState(yApi::historization::EPluginState::kError, "customLabels.pluginState.rfp1000NotFound");
    }
 }
 
