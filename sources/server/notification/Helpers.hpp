@@ -16,6 +16,7 @@
 #include "action/EventAction.hpp"
 
 #include <shared/event/EventHandler.hpp>
+#include <type_traits>
 
 namespace notification
 {
@@ -95,7 +96,10 @@ namespace notification
                   throw shared::exception::CNullReference("Notification center not found");
             }
 
-            boost::shared_ptr<INotification> compatibleNotification = boost::dynamic_pointer_cast<INotification>(n);
+            //dynamic_cast is only allowed on polymorphic types
+            boost::shared_ptr<INotification> compatibleNotification;
+            if constexpr (std::is_polymorphic_v<N>)
+               compatibleNotification = boost::dynamic_pointer_cast<INotification>(n);
 
             //if notification object do not implements INotification,
             //then create a basic notification
@@ -124,7 +128,7 @@ namespace notification
       ///\brief Post a notification
       ///      Manage two cases:
       ///         1. if the parameter is an implementation of INotification, just post the notification
-      ///         1. if the parameter is NOT an implementation of INotification, encapsulate the object into a basic notification and post the notification
+      ///         2. if the parameter is NOT an implementation of INotification, encapsulate the object into a basic notification and post the notification
       ///\param [in] n                    The notification to post (shared_ptr)
       ///\param [in] changeType           The type of change notification to observer (create, update or delete)
       ///\param [in] notificationCenter   The notification center (if not specified, it tries to get the service located NotificationCenter)

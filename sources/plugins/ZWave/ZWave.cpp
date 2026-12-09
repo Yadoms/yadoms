@@ -30,7 +30,7 @@ void CZWave::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
 {
    try
    {
-      api->setPluginState(yApi::historization::EPluginState::kCustom, "initialization");
+      api->setPluginState(yApi::historization::EPluginState::kCustom, "customLabels.pluginState.initialization");
 
       //check for version upgrade (allow to cleanup data folder when a new version run)
       checkVersionUpgrade(api);
@@ -81,16 +81,16 @@ void CZWave::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
             break;
 
          case IZWaveController::kSerialPortError:
-            api->setPluginState(yApi::historization::EPluginState::kError, "failToAccessSerialPort");
+            api->setPluginState(yApi::historization::EPluginState::kError, "customLabels.pluginState.failToAccessSerialPort");
             break;
 
          case IZWaveController::kControllerError:
-            api->setPluginState(yApi::historization::EPluginState::kError, "failToStartController");
+            api->setPluginState(yApi::historization::EPluginState::kError, "customLabels.pluginState.failToStartController");
             break;
 
          default:
          case IZWaveController::kUnknownError:
-            api->setPluginState(yApi::historization::EPluginState::kError, "failToStart");
+            api->setPluginState(yApi::historization::EPluginState::kError, "customLabels.pluginState.failToStart");
             break;
          }
 
@@ -130,7 +130,7 @@ void CZWave::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
    catch (...)
    {
       YADOMS_LOG(error) << "The ZWave plugin fails. unknown exception";
-      api->setPluginState(yApi::historization::EPluginState::kError, "Unknown exception");
+      api->setPluginState(yApi::historization::EPluginState::kError, "customLabels.pluginState.UnknownException");
    }
 
    stopController();
@@ -400,7 +400,7 @@ void CZWave::onExtraQuery(const boost::shared_ptr<yApi::IYPluginApi>& api) const
 void CZWave::onEventUpdateConfiguration(const boost::shared_ptr<yApi::IYPluginApi>& api)
 {
    // Configuration was updated
-   api->setPluginState(yApi::historization::EPluginState::kCustom, "updateConfiguration");
+   api->setPluginState(yApi::historization::EPluginState::kCustom, "customLabels.pluginState.updateConfiguration");
    const auto newConfiguration = api->getEventHandler().getEventData<boost::shared_ptr<shared::CDataContainer>>();
    YADOMS_LOG(information) << "Update configuration...";
    if (!!newConfiguration->empty())

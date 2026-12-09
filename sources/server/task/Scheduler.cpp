@@ -11,184 +11,235 @@
 #include "Scheduler.h"
 #include <Poco/UUIDGenerator.h>
 
-namespace task
+#include <utility>
+
+using namespace task;
+
+CScheduler::CScheduler(boost::shared_ptr<dataAccessLayer::IEventLogger> eventLogger)
+   : CThreadBase("Task_Scheduler"),
+     _eventLogger(std::move(eventLogger)),
+     _taskEventHandler(boost::make_shared<shared::event::CEventHandler>())
 {
-	CScheduler::CScheduler(boost::shared_ptr<dataAccessLayer::IEventLogger> eventLogger)
-		:CThreadBase("Task_Scheduler"),
-		m_eventLogger(eventLogger),
-		m_taskEventHandler(boost::make_shared<shared::event::CEventHandler>())
-	{
-	}
+}
 
-	CScheduler::~CScheduler()
-	{
-		CThreadBase::stop();
-	}
+CScheduler::~CScheduler()
+{
+   CThreadBase::stop();
+}
 
-	void CScheduler::doWork()
-	{
-		YADOMS_LOG_CONFIGURE("taskScheduler");
-		while (!isStopping())
-		{
-			try
-			{
-				switch (m_taskEventHandler->waitForEvents())
-				{
-				case kTaskEvent:
-				{
-					CTaskEvent evt = m_taskEventHandler->getEventData<CTaskEvent>();
-					if (m_runningTasks.find(evt.getGuid()) == m_runningTasks.end())
-					{
-						//we have received an event from a task that is already finished
-						//nothing to do
-					}
-					else
-					{
-						auto i = m_runningTasks[evt.getGuid()];
+void CScheduler::doWork()
+{
+   YADOMS_LOG_CONFIGURE("taskScheduler")
 
-						switch (i->getStatus())
-						{
-						case ETaskStatus::kStartedValue:
-						{
-							//the task has started
-							database::entities::CEventLogger entry;
-							entry.Code = database::entities::ESystemEventCode::kStarted;
-							entry.Who = m_runningTasks[i->getGuid()]->getTask()->getName();
-							m_eventLogger->addEvent(entry);
-							break;
-						}
+   _taskEventHandler->createTimer(kCleanFinishedTasks,
+                                  shared::event::CEventTimer::kPeriodic,
+                                  boost::posix_time::hours(12));
 
-						case ETaskStatus::kSuccessValue:
-						case ETaskStatus::kFailValue:
-						{
-							//we need to take the mutex
-							boost::lock_guard<boost::mutex> lock(m_mapsMutex);
+   while (!isStopping())
+   {
+      try
+      {
+         switch (_taskEventHandler->waitForEvents())
+         {
+         case kTaskEvent:
+            {
+               std::scoped_lock lock(_tasksMutex);
+               if (auto evt = _taskEventHandler->getEventData<CTaskEvent>();
+                  _tasks.find(evt.getGuid()) == _tasks.end())
+               {
+                  //we have received an event from a task that is already finished
+                  //nothing to do
+               }
+               else
+               {
+                  auto task = _tasks[evt.getGuid()];
 
-							//the task has finished
-							//we create a finishedInstance container
-							m_finishedTasks.insert(std::make_pair(i->getGuid(), boost::make_shared<CFinishedInstance>(i->getGuid(), i->getName(), i->getStatus(), i->getProgression(), i->getMessage(), i->getExceptionMessage(), i->getTaskData(), i->getCreationDate())));
+                  if (task->status() == ETaskStatus::kStartedValue)
+                  {
+                     database::entities::CEventLogger entry;
+                     entry.Code = database::entities::ESystemEventCode::kStarted;
+                     entry.Who = task->getTask()->getName();
+                     _eventLogger->addEvent(entry);
+                  }
+               }
+               break;
+            }
+         case kCleanFinishedTasks:
+            {
+               std::scoped_lock lock(_tasksMutex);
+               if (_tasks.empty())
+                  break;
 
-							//we remove the actual instance from the dictionnary
-							m_runningTasks.erase(i->getGuid());
-							//we destroy the evt object
-							i.reset();
-							break;
-						}
+               // Erase obsolete finished tasks
+               for (auto taskIterator = _tasks.begin(); taskIterator != _tasks.end();)
+               {
+                  const auto task = taskIterator->second;
 
-						default:
-							//nothing to do
-							break;
+                  if (shared::currentTime::Provider().now() - task->creationDate() < boost::posix_time::hours(24))
+                  {
+                     ++taskIterator;
+                     continue;
+                  }
 
-						}
-					}
-					break;
-				}
-				default:
-					YADOMS_LOG(error) << "Unknown message id " << m_taskEventHandler->getEventId();
-					BOOST_ASSERT(false);
-					break;
-				}
+                  if (task->status() == ETaskStatus::kStartedValue)
+                  {
+                     YADOMS_LOG(warning) << "Not finished task " << task->name() << ", created at "
+                        << to_simple_string(task->creationDate()) << ", stop it now...";
 
-			}
-			catch (boost::thread_interrupted&)
-			{
-				YADOMS_LOG(information) << "Thread is stopping, stop all tasks...";
-				RunningTaskInstanceMap::iterator it;
-				for (it = m_runningTasks.begin(); it != m_runningTasks.end(); ++it)
-					it->second->stop();
-			}
-			catch (std::exception& e)
-			{
-				YADOMS_LOG(error) << "taskScheduler crashed in doWork with exception : " << e.what();
+                     task->stop();
+                  }
+                  else
+                  {
+                     YADOMS_LOG(debug) << "Clean finished task " << task->name() << ", finished at "
+                        << to_simple_string(task->endDate());
+                  }
 
-				database::entities::CEventLogger entry;
-				entry.Code = database::entities::ESystemEventCode::kThreadFailed;
-				entry.Who = "taskScheduler";
-				entry.What = std::string("Crashed in doWork with exception ") + e.what();
-				m_eventLogger->addEvent(entry);
-			}
-			catch (...)
-			{
-				YADOMS_LOG(error) << "task scheduler unkonwn exception";
+                  taskIterator = _tasks.erase(taskIterator);
+               }
 
-				database::entities::CEventLogger entry;
-				entry.Code = database::entities::ESystemEventCode::kThreadFailed;
-				entry.Who = "taskScheduler";
-				entry.What = "crash with unknown exception.";
-				m_eventLogger->addEvent(entry);
-			}
-		}
-	}
+               YADOMS_LOG(information) << "Finished tasks cleaned";
 
-	bool CScheduler::runTask(boost::shared_ptr<ITask> taskToRun, std::string& uniqueId)
-	{
-		BOOST_ASSERT(taskToRun.get() != NULL);
+               break;
+            }
+         default:
+            YADOMS_LOG(error) << "Unknown message id " << _taskEventHandler->getEventId();
+            BOOST_ASSERT(false);
+            break;
+         }
+      }
+      catch (boost::thread_interrupted&)
+      {
+         YADOMS_LOG(information) << "Thread is stopping, stop all tasks...";
+         std::scoped_lock lock(_tasksMutex);
+         for (const auto& [uuid, instance] : _tasks)
+            instance->stop();
+      }
+      catch (const std::exception& e)
+      {
+         YADOMS_LOG(error) << "taskScheduler crashed in doWork with exception : " << e.what();
 
-		boost::lock_guard<boost::mutex> lock(m_mapsMutex);
+         database::entities::CEventLogger entry;
+         entry.Code = database::entities::ESystemEventCode::kThreadFailed;
+         entry.Who = "taskScheduler";
+         entry.What = std::string("Crashed in doWork with exception ") + e.what();
+         _eventLogger->addEvent(entry);
+      }
+      catch (...)
+      {
+         YADOMS_LOG(error) << "task scheduler unknown exception";
 
-		std::string existingUid = "";
-		//we check if the task is IUnique
-		if (boost::dynamic_pointer_cast<IUnique>(taskToRun) != nullptr)
-		{
-			//the task is unique, we must check if it is not already running
+         database::entities::CEventLogger entry;
+         entry.Code = database::entities::ESystemEventCode::kThreadFailed;
+         entry.Who = "taskScheduler";
+         entry.What = "crash with unknown exception";
+         _eventLogger->addEvent(entry);
+      }
+   }
+}
 
-			RunningTaskInstanceMap::iterator it;
-			for (it = m_runningTasks.begin(); it != m_runningTasks.end(); ++it)
-			{
-				if (boost::iequals(it->second->getName(), taskToRun->getName()))
-				{
-					//we have found the task that have already created
-					existingUid = it->first;
-				}
-			}
-		}
+std::pair<bool, std::string> CScheduler::runTask(const boost::shared_ptr<ITask>& taskToRun)
+{
+   BOOST_ASSERT(taskToRun.get() != nullptr);
 
-		if (existingUid != "")
-		{
-			//the task can't be created because it is unique and it is already running
-			//we return the uid of the older task
-			uniqueId = existingUid;
-			return false;
-		}
+   std::scoped_lock lock(_tasksMutex);
 
-		//the task is not unique or does not exist in the list, so we can create another
-		uniqueId = Poco::UUIDGenerator::defaultGenerator().createRandom().toString();
+   std::string existingUid;
+   //we check if the task is IUnique
+   if (boost::dynamic_pointer_cast<IUnique>(taskToRun) != nullptr)
+   {
+      //the task is unique, we must check if it is not already running
 
-		m_runningTasks.insert(std::make_pair(uniqueId, boost::make_shared<CInstance>(taskToRun, m_taskEventHandler, kTaskEvent, uniqueId)));
-		return true;
-	}
+      const auto foundTask = std::find_if(_tasks.begin(),
+                                          _tasks.end(),
+                                          [&taskToRun](const auto& task)
+                                          {
+                                             return task.second->getName() == taskToRun->getName();
+                                          });
 
-	boost::shared_ptr<IInstance> CScheduler::getTask(std::string uniqueId)
-	{
-		boost::lock_guard<boost::mutex> lock(m_mapsMutex);
+      if (foundTask != _tasks.end())
+         existingUid = foundTask->first; // we have found the task that have already created
+   }
 
-		if (m_runningTasks.find(uniqueId) != m_runningTasks.end())
-			return m_runningTasks[uniqueId];
-		if (m_finishedTasks.find(uniqueId) != m_finishedTasks.end())
-			return m_finishedTasks[uniqueId];
-		return boost::shared_ptr<IInstance>();
-	}
+   if (!existingUid.empty())
+   {
+      //the task can't be created because it is unique and it is already running
+      //we return the uid of the older task
+      return {false, existingUid};
+   }
 
-	std::vector< boost::shared_ptr< IInstance > > CScheduler::getAllTasks()
-	{
-		boost::lock_guard<boost::mutex> lock(m_mapsMutex);
+   //the task is not unique or does not exist in the list, so we can create another
+   const auto uniqueId = Poco::UUIDGenerator::defaultGenerator().createRandom().toString();
 
-		std::vector< boost::shared_ptr< IInstance > > list;
+   const auto instance = boost::make_shared<CInstance>(taskToRun,
+                                                       _taskEventHandler,
+                                                       kTaskEvent,
+                                                       uniqueId);
+   _tasks[uniqueId] = instance;
+   instance->start();
 
-		RunningTaskInstanceMap::iterator it;
-		for (it = m_runningTasks.begin(); it != m_runningTasks.end(); ++it)
-		{
-			list.push_back(it->second);
-		}
+   return {true, uniqueId};
+}
 
-		FinishedTaskInstanceMap::iterator it2;
-		for (it2 = m_finishedTasks.begin(); it2 != m_finishedTasks.end(); ++it2)
-		{
-			list.push_back(it2->second);
-		}
+bool CScheduler::cancelTask(const std::string& taskUuid,
+                            int waitForStopSeconds) const
+{
+   boost::shared_ptr<CInstance> task;
+   {
+      std::scoped_lock lock(_tasksMutex);
+      task = _tasks.at(taskUuid);
+   }
+   return task->cancel(waitForStopSeconds);
+}
 
-		return list;
-	}
+void CScheduler::deleteTask(const std::string& taskUuid)
+{
+   std::scoped_lock lock(_tasksMutex);
 
-} //namespace task
+   const auto task = _tasks.at(taskUuid);
+   if (task->status() == ETaskStatus::kStarted)
+      throw std::invalid_argument("Task is running");
 
+   _tasks.erase(_tasks.find(taskUuid));
+}
+
+boost::shared_ptr<IInstance> CScheduler::getTask(const std::string& uniqueId)
+{
+   std::scoped_lock lock(_tasksMutex);
+
+   if (_tasks.find(uniqueId) != _tasks.end())
+      return _tasks[uniqueId];
+
+   return {};
+}
+
+std::vector<boost::shared_ptr<IInstance>> CScheduler::getTasks(const std::set<std::string>& ids)
+{
+   std::scoped_lock lock(_tasksMutex);
+
+   std::vector<boost::shared_ptr<IInstance>> list;
+
+   for (const auto& id : ids)
+   {
+      if (_tasks.find(id) != _tasks.end())
+         list.emplace_back(_tasks[id]);
+   }
+
+   return list;
+}
+
+std::vector<boost::shared_ptr<IInstance>> CScheduler::getAllTasks()
+{
+   std::scoped_lock lock(_tasksMutex);
+
+   std::vector<boost::shared_ptr<IInstance>> list;
+
+   std::transform(_tasks.begin(),
+                  _tasks.end(),
+                  back_inserter(list),
+                  [](const auto& task)
+                  {
+                     return task.second;
+                  });
+
+   return list;
+}

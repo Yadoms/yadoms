@@ -12,7 +12,7 @@ namespace pluginSystem
       //-----------------------------------------------------
       ///\brief               Destructor
       //-----------------------------------------------------
-      virtual ~IInstanceStateHandler() {}
+      virtual ~IInstanceStateHandler() = default;
 
       //-----------------------------------------------------
       ///\brief Set the plugin instance state

@@ -1,26 +1,37 @@
 #include "stdafx.h"
 #include "GenericTask.h"
 
-namespace task
+#include <utility>
+
+using namespace task;
+
+CGenericTask::CGenericTask(std::string name,
+                           std::function<void(TaskProgressFunc)> taskFct)
+   : _taskName(std::move(name)),
+     _taskFct(std::move(taskFct))
 {
-   CGenericTask::CGenericTask(const std::string& name, TaskFunc pFunctor)
-      : m_taskName(name), m_pFunctor(pFunctor)
-   {
-   }
+}
 
-   CGenericTask::~CGenericTask()
-   {
-   }
+std::string CGenericTask::getName() const
+{
+   return _taskName;
+}
 
-   const std::string& CGenericTask::getName() const
-   {
-      return m_taskName;
-   }
+std::string CGenericTask::relatedComponent() const
+{
+   return "yadoms";
+}
 
-   void CGenericTask::doWork(TaskProgressFunc pFunctor)
-   {
-      m_pFunctor(pFunctor);
-   }
-} //namespace task
+void CGenericTask::doWork(TaskProgressFunc reportProgressFct)
+{
+   _taskFct(reportProgressFct);
+}
 
+void CGenericTask::onSetTaskId(const std::string& taskId)
+{
+}
 
+bool CGenericTask::isCancellable() const
+{
+   return false;
+}

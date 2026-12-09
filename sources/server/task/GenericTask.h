@@ -6,43 +6,35 @@ namespace task
    //------------------------------
    ///\brief Class which handle generic task
    //------------------------------
-   class CGenericTask : public ITask
+   class CGenericTask final : public ITask
    {
    public:
-
-      //------------------------------
-      ///\brief The function pointer for task worker
-      //------------------------------
-      typedef boost::function1<void, TaskProgressFunc> TaskFunc;
-
       //------------------------------
       ///\brief                  Constructor
       ///\param [in] name        The task name (ie: yadoms.update)
-      ///\param [in] pFunctor    The function pointer to use (task real content)
+      ///\param [in] taskFct     The function to use (task real content)
       //------------------------------      
-      CGenericTask(const std::string& name, TaskFunc pFunctor);
+      CGenericTask(std::string name,
+                   std::function<void(TaskProgressFunc)> taskFct);
 
-      //------------------------------
-      ///\brief Destructor
-      //------------------------------        
-      virtual ~CGenericTask();
+      ~CGenericTask() override = default;
+
+      CGenericTask(const CGenericTask&) = delete;
+      CGenericTask(CGenericTask&&) = delete;
+      CGenericTask& operator=(const CGenericTask&) = delete;
+      CGenericTask& operator=(CGenericTask&&) = delete;
 
       // ITask implementation
-      const std::string& getName() const override;
-      void doWork(TaskProgressFunc pFunctor) override;
+      std::string getName() const override;
+      std::string relatedComponent() const override;
+      void doWork(TaskProgressFunc reportProgressFct) override;
+      void onSetTaskId(const std::string& taskId) override;
+      bool isCancellable() const override;
       // ITask implementation
 
    private:
-      //------------------------------
-      ///\brief The task name (ie: yadoms.update)
-      //------------------------------      
-      std::string m_taskName;
+      std::string _taskName;
 
-      //------------------------------
-      ///\brief The function pointer to use (task real content)
-      //------------------------------         
-      TaskFunc m_pFunctor;
+      std::function<void(TaskProgressFunc)> _taskFct;
    };
-} //namespace task
-
-
+}

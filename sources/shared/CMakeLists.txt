@@ -9,6 +9,9 @@ set(SHARED_LIB_SRC
 
    shared/Log.h
    shared/Log.cpp
+
+   shared/i18n/Labels.cpp
+   shared/i18n/Labels.h
    
    shared/ILocation.h
 	
@@ -19,6 +22,7 @@ set(SHARED_LIB_SRC
    shared/ThreadBase.cpp
    shared/ThreadBase.h
 
+   shared/StringExtension.cpp
    shared/StringExtension.h
 	
    shared/Field.hpp
@@ -83,6 +87,8 @@ set(SHARED_LIB_SRC
    shared/dateTime/DateTimeContainer.cpp
    shared/dateTime/Format.h
    shared/dateTime/Format.cpp
+   shared/dateTime/Helper.h
+   shared/dateTime/Helper.cpp
 
    shared/encryption/Xor.h
    shared/encryption/Xor.cpp
@@ -130,6 +136,7 @@ set(SHARED_LIB_SRC
    shared/http/HttpHelpers.cpp
    shared/http/HttpRestHelpers.h
    shared/http/HttpRestHelpers.cpp
+   shared/http/HttpRestVerb.h
    shared/http/IHttpRestRequest.h
    shared/http/Proxy.h
    shared/http/Proxy.cpp
@@ -468,6 +475,7 @@ source_group(event shared/event/*.*)
 source_group(exception shared/exception/*.*)
 source_group(http shared/http/*.*)
 source_group(http\\ssdp shared/http/ssdp/*.*)
+source_group(i18n shared/i18n/*.*)
 source_group(logInternal shared/logInternal/*.*)
 source_group(notification shared/shared/notification/*.* )	
 source_group(plugin shared/shared/plugin/*.* )	
