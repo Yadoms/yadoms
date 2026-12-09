@@ -6,8 +6,10 @@
 
 using namespace pluginSystem;
 
-CExtraQuery::CExtraQuery(boost::shared_ptr<shared::plugin::yPluginApi::IExtraQueryData> data)
-   : _data(std::move(data))
+CExtraQuery::CExtraQuery(boost::shared_ptr<shared::plugin::yPluginApi::IExtraQueryData> data,
+                         std::string pluginType)
+   : _data(std::move(data)),
+     _pluginType(std::move(pluginType))
 {
 }
 
@@ -71,7 +73,10 @@ void CExtraQuery::reportProgress(float progression,
    //use callback directly (if using _eventHandler, there are bad side effects)
    _progressNotifier(true,
                      progression,
-                     message,
+                     (message.find(':') == std::string::npos
+                         ? "plugin." + _pluginType + ":"
+                         : "")
+                     + message,
                      "",
                      shared::CDataContainer::make());
 }

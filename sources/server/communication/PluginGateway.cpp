@@ -45,7 +45,8 @@ void CPluginGateway::sendKeywordCommandAsync(int keywordId,
 std::string CPluginGateway::sendExtraQueryAsync(int pluginInstanceId,
                                                 boost::shared_ptr<shared::plugin::yPluginApi::IExtraQueryData> data)
 {
-   const auto extraQuery(boost::make_shared<pluginSystem::CExtraQuery>(data));
+   const auto extraQuery(boost::make_shared<pluginSystem::CExtraQuery>(data,
+                                                                       _pluginManager->getInstance(pluginInstanceId)->Type()));
 
    return _pluginManager->postExtraQuery(pluginInstanceId,
                                          extraQuery);

@@ -171,4 +171,4 @@ namespace pluginSystem
       //--------------------------------------------------------------
       const shared::versioning::CSemVer _yadomsVersion;
    };
-} // namespace pluginSystem	
+}

@@ -12,11 +12,8 @@ namespace pluginSystem
    class CExtraQuery final : public shared::plugin::yPluginApi::IExtraQuery
    {
    public:
-      //-----------------------------------------------------
-      ///\brief                  Constructor
-      ///\param[in] data         The query data
-      //-----------------------------------------------------
-      explicit CExtraQuery(boost::shared_ptr<shared::plugin::yPluginApi::IExtraQueryData> data);
+      explicit CExtraQuery(boost::shared_ptr<shared::plugin::yPluginApi::IExtraQueryData> data,
+                           std::string pluginType);
 
       ~CExtraQuery() override = default;
 
@@ -44,5 +41,6 @@ namespace pluginSystem
 
       task::ITask::TaskProgressFunc _progressNotifier;
       shared::event::CEventHandler _eventHandler;
+      const std::string _pluginType;
    };
 }
