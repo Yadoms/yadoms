@@ -18,19 +18,19 @@ namespace web
       {
          boost::shared_ptr<std::vector<boost::shared_ptr<IRestEndPoint>>> CRecipient::endPoints()
          {
-            if (m_endPoints != nullptr)
-               return m_endPoints;
+            if (_endPoints != nullptr)
+               return _endPoints;
 
-            m_endPoints = boost::make_shared<std::vector<boost::shared_ptr<IRestEndPoint>>>();
+            _endPoints = boost::make_shared<std::vector<boost::shared_ptr<IRestEndPoint>>>();
 
-            m_endPoints->push_back(MAKE_ENDPOINT(kGet, "recipients", getRecipientsV2));
-            m_endPoints->push_back(MAKE_ENDPOINT(kGet, "recipients/fields", getFieldsV2));
-            m_endPoints->push_back(MAKE_ENDPOINT(kGet, "recipients/{id}", getRecipientsV2));
-            m_endPoints->push_back(MAKE_ENDPOINT(kPost, "recipients", createRecipientV2));
-            m_endPoints->push_back(MAKE_ENDPOINT(kPatch, "recipients/{id}", updateRecipientV2));
-            m_endPoints->push_back(MAKE_ENDPOINT(kDelete, "recipients/{id}", deleteRecipientV2));
+            _endPoints->push_back(MAKE_ENDPOINT(kGet, "recipients", getRecipientsV2));
+            _endPoints->push_back(MAKE_ENDPOINT(kGet, "recipients/fields", getFieldsV2));
+            _endPoints->push_back(MAKE_ENDPOINT(kGet, "recipients/{id}", getRecipientsV2));
+            _endPoints->push_back(MAKE_ENDPOINT(kPost, "recipients", createRecipientV2));
+            _endPoints->push_back(MAKE_ENDPOINT(kPatch, "recipients/{id}", updateRecipientV2));
+            _endPoints->push_back(MAKE_ENDPOINT(kDelete, "recipients/{id}", deleteRecipientV2));
 
-            return m_endPoints;
+            return _endPoints;
          }
 
          boost::shared_ptr<IAnswer> CRecipient::getRecipientsV2(const boost::shared_ptr<IRequest>& request) const
@@ -39,7 +39,7 @@ namespace web
             {
                return CHelpers::transactionalMethodV2(
                   request,
-                  m_dataProvider,
+                  _dataProvider,
                   [this](const auto& req)-> boost::shared_ptr<IAnswer>
                   {
                      // ID
@@ -56,7 +56,7 @@ namespace web
                                                   : boost::optional<std::string>();
 
                      // Process the request
-                     const auto recipients = m_dataProvider->getRecipientRequester()->getRecipients(recipientId,
+                     const auto recipients = _dataProvider->getRecipientRequester()->getRecipients(recipientId,
                         fromFirstName,
                         fromLastName);
 
@@ -82,7 +82,7 @@ namespace web
                            {
                               const auto fieldNamePair = fromFieldName(availableField.first);
 
-                              const auto recipientFields = m_dataProvider->getRecipientRequester()->getFields(recipient->Id(),
+                              const auto recipientFields = _dataProvider->getRecipientRequester()->getFields(recipient->Id(),
                                  fieldNamePair.first,
                                  fieldNamePair.second);
 
@@ -125,7 +125,7 @@ namespace web
             {
                return CHelpers::transactionalMethodV2(
                   request,
-                  m_dataProvider,
+                  _dataProvider,
                   [this](const auto& req)-> boost::shared_ptr<IAnswer>
                   {
                      if (req->body().empty())
@@ -143,7 +143,7 @@ namespace web
                      database::entities::CRecipient recipient;
                      recipient.FirstName = body.get<std::string>("firstName");
                      recipient.LastName = body.get<std::string>("lastName");
-                     const auto newRecipientId = m_dataProvider->getRecipientRequester()->createRecipient(recipient);
+                     const auto newRecipientId = _dataProvider->getRecipientRequester()->createRecipient(recipient);
 
                      // Add fields
                      if (body.exists("fields"))
@@ -157,7 +157,7 @@ namespace web
                            fieldEntry.FieldName = fieldNamePair.second;
 
                            fieldEntry.Value = field.second->get<std::string>("value");
-                           m_dataProvider->getRecipientRequester()->createField(fieldEntry);
+                           _dataProvider->getRecipientRequester()->createField(fieldEntry);
                         }
                      }
 
@@ -177,7 +177,7 @@ namespace web
             {
                return CHelpers::transactionalMethodV2(
                   request,
-                  m_dataProvider,
+                  _dataProvider,
                   [this](const auto& req)-> boost::shared_ptr<IAnswer>
                   {
                      // ID
@@ -204,7 +204,7 @@ namespace web
                         recipient.FirstName = body.get<std::string>("firstName");
                      if (body.exists("lastName"))
                         recipient.LastName = body.get<std::string>("lastName");
-                     m_dataProvider->getRecipientRequester()->updateRecipientV2(recipient);
+                     _dataProvider->getRecipientRequester()->updateRecipientV2(recipient);
 
                      // Update fields
                      if (body.exists("fields"))
@@ -218,7 +218,7 @@ namespace web
                            fieldEntry.FieldName = fieldNamePair.second;
 
                            fieldEntry.Value = field.second->get<std::string>("value");
-                           m_dataProvider->getRecipientRequester()->updateField(fieldEntry);
+                           _dataProvider->getRecipientRequester()->updateField(fieldEntry);
                         }
                      }
 
@@ -238,7 +238,7 @@ namespace web
             {
                return CHelpers::transactionalMethodV2(
                   request,
-                  m_dataProvider,
+                  _dataProvider,
                   [this](const auto& req) -> boost::shared_ptr<IAnswer>
                   {
                      // ID
@@ -248,7 +248,7 @@ namespace web
                                                                 "recipient id was not provided");
                      const auto recipientId = static_cast<int>(std::stol(id));
 
-                     m_dataProvider->getRecipientRequester()->removeRecipient(recipientId);
+                     _dataProvider->getRecipientRequester()->removeRecipient(recipientId);
 
                      return boost::make_shared<CNoContentAnswer>();
                   });
@@ -263,13 +263,13 @@ namespace web
          std::unique_ptr<shared::CDataContainer> CRecipient::getAvailableFields() const
          {
             // List concerned plugins (plugins which have instances)
-            const auto allPlugins = m_pluginManager->getPluginList();
+            const auto allPlugins = _pluginManager->getPluginList();
             std::map<std::string, boost::shared_ptr<const shared::plugin::information::IInformation>> plugins;
-            for (const auto& pluginInstance : m_pluginManager->getInstanceList())
+            for (const auto& pluginInstance : _pluginManager->getInstanceList())
             {
                if (pluginInstance->Category() == database::entities::EPluginCategory::kSystem)
                {
-                  plugins[pluginInstance->Type()] = m_pluginManager->getRunningInstance(pluginInstance->Id())->aboutPlugin();
+                  plugins[pluginInstance->Type()] = _pluginManager->getRunningInstance(pluginInstance->Id())->aboutPlugin();
                }
                else
                {

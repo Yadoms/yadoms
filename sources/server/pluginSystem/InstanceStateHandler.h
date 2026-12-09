@@ -62,7 +62,7 @@ namespace pluginSystem
       // IInstanceStateHandler Implementation
       void setState(const shared::plugin::yPluginApi::historization::EPluginState& state,
                     const std::string& customMessageId = std::string(),
-                    const std::string& customMessageData = std::string()) override;
+                    const std::map<std::string, std::string>& customMessageData = {}) override;
       // [END] IInstanceStateHandler Implementation
 
 

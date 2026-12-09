@@ -45,6 +45,7 @@ void CVersion_6_0_0::updateFrom5_2_0(const boost::shared_ptr<IDatabaseRequester>
       // - Faire un backup de la base actuelle avant tout (copie du fichier)
       // - traiter les configurations des widgets :
       //   - certaines données sont exprimées en string (exemple "checkbox": "false", "deviceId": "65", ...) ==> A remplacer par les types natifs
+      // - migrer les acquisitions des keywords de capacité "pluginStateMessage". La valeur (en JSON) contient un messageId et un messageData. Le messageData était un JSON encodé en string, il devient un json pur.
       // - Convertir les devices virtuels attachés au plugin System en keywords. Mettre à jour ce qui est attaché
       //   - Historiques
       //   - Widgets

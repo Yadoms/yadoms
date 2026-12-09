@@ -12,32 +12,33 @@
 
 using namespace web::oatpp_server;
 
-std::atomic_uint CWebSocketConnection::m_clientsCount(0);
-
-enum WebSocketEvent
+namespace
 {
-   kPingTimer = shared::event::kUserFirstId,
-   kOnPong,
-   kPongTimeout,
-   kOnPing,
-   kNewAcquisition,
-   kNewAcquisitionSummary,
-   kDeviceCreated,
-   kDeviceDeleted,
-   kKeywordCreated,
-   kKeywordDeleted,
-   kReceived,
-   kTimeSynchronization,
-   kTaskProgression
-};
+   enum WebSocketEvent
+   {
+      kPingTimer = shared::event::kUserFirstId,
+      kOnPong,
+      kPongTimeout,
+      kOnPing,
+      kNewAcquisition,
+      kNewAcquisitionSummary,
+      kDeviceCreated,
+      kDeviceDeleted,
+      kKeywordCreated,
+      kKeywordDeleted,
+      kReceived,
+      kTimeSynchronization,
+      kTaskProgression
+   };
+}
 
 void CWebSocketConnection::onAfterCreate(const oatpp::websocket::WebSocket& socket,
                                          const std::shared_ptr<const ParameterMap>& params)
 {
-   ++m_clientsCount;
-   YADOMS_LOG(information) << "New websocket connection (Client count=" << m_clientsCount << ")";
+   ++_clientsCount;
+   YADOMS_LOG(information) << "New websocket connection (Client count=" << _clientsCount << ")";
 
-   m_connectionThreads[&socket] = boost::thread([this, &socket]
+   _connectionThreads[&socket] = boost::thread([this, &socket]
    {
       handleConnectionThread(socket);
    });
@@ -45,36 +46,36 @@ void CWebSocketConnection::onAfterCreate(const oatpp::websocket::WebSocket& sock
 
 void CWebSocketConnection::onBeforeDestroy(const oatpp::websocket::WebSocket& socket)
 {
-   --m_clientsCount;
-   YADOMS_LOG(information) << "Connection closed (Client count=" << m_clientsCount << ")";
+   --_clientsCount;
+   YADOMS_LOG(information) << "Connection closed (Client count=" << _clientsCount << ")";
 
-   std::scoped_lock lock(m_connectionThreadsMutex);
-   if (m_connectionThreads.empty())
+   std::scoped_lock lock(_connectionThreadsMutex);
+   if (_connectionThreads.empty())
       return;
-   if (auto& threadToStop = m_connectionThreads.at(&socket);
+   if (auto& threadToStop = _connectionThreads.at(&socket);
       threadToStop.joinable())
    {
       threadToStop.interrupt();
       if (!threadToStop.try_join_for(boost::chrono::seconds(20)))
          YADOMS_LOG(warning) << "Was unable to stop Websocket connection thread properly";
    }
-   m_connectionThreads.erase(&socket);
+   _connectionThreads.erase(&socket);
 }
 
 void CWebSocketConnection::close()
 {
    YADOMS_LOG(debug) << "Close all websocket connections...";
 
-   std::scoped_lock lock(m_connectionThreadsMutex);
-   for (auto& [ws, thread] : m_connectionThreads)
+   std::scoped_lock lock(_connectionThreadsMutex);
+   for (auto& [ws, thread] : _connectionThreads)
    {
       if (auto& threadToStop = thread; threadToStop.joinable())
          threadToStop.interrupt();
       else
-         m_connectionThreads.erase(ws);
+         _connectionThreads.erase(ws);
    }
 
-   for (auto& [websocket, thread] : m_connectionThreads)
+   for (auto& [websocket, thread] : _connectionThreads)
    {
       auto& threadToStop = thread;
       if (!threadToStop.joinable())
@@ -82,7 +83,7 @@ void CWebSocketConnection::close()
       if (!threadToStop.try_join_for(boost::chrono::seconds(20)))
          YADOMS_LOG(warning) << "Was unable to stop Websocket connection thread properly";
    }
-   m_connectionThreads.clear();
+   _connectionThreads.clear();
 }
 
 void CWebSocketConnection::sendMessage(const std::string& message,
@@ -170,10 +171,10 @@ void CWebSocketConnection::sendTaskUpdate(const boost::shared_ptr<task::CInstanc
    // Same properties as REST API v2 /tasks, plus exception and task data
    const auto task = shared::CDataContainer::make();
    task->set("uuid", taskProgression->getGuid());
-   task->set("name", taskProgression->getName());
+   task->set("name", _translator->translate(taskProgression->getName(), {"todo"}));
    task->set("relatedComponent", taskProgression->getRelatedComponent());
    task->set("progression", taskProgression->getProgression());
-   task->set("message", taskProgression->getMessage());
+   task->set("message", _translator->translate(taskProgression->getMessage(), {"todo"}));
    task->set("exception", taskProgression->getExceptionMessage());
    task->set("status", taskProgression->getStatus());
    task->set("creationDate", taskProgression->getCreationDate());
@@ -230,7 +231,7 @@ void CWebSocketConnection::handleConnectionThread(const oatpp::websocket::WebSoc
       kKeywordDeleted));
    // - tasks progression
    observers.push_back(notification::CHelpers::subscribeBasicObserver<task::CInstanceNotificationData>(eventHandler,
-                                                                                                       kTaskProgression));
+      kTaskProgression));
 
    // Ping timer
    const auto pingTimer = eventHandler.createTimer(kPingTimer,
@@ -343,6 +344,11 @@ void CWebSocketConnection::handleConnectionThread(const oatpp::websocket::WebSoc
                   YADOMS_LOG(debug) << "Receive new acquisition filter : " << frame.getChild("acquisitionFilter.keywords")->serialize();
                   newAcquisitionObserver->resetKeywordIdFilter(frame.get<std::vector<int>>("acquisitionFilter.keywords"));
                   newAcquisitionSummaryObserver->resetKeywordIdFilter(frame.get<std::vector<int>>("acquisitionFilter.keywords"));
+               }
+               else if (frame.exists("AcceptLanguage"))
+               {
+                  YADOMS_LOG(debug) << "Receive new language preference : " << frame.get<std::string>("AcceptLanguage");
+                  _acceptLanguage = frame.get<std::vector<std::string>>("AcceptLanguage");
                }
                else
                {

@@ -30,21 +30,24 @@ namespace pluginSystem
                       const boost::shared_ptr<dataAccessLayer::IDataAccessLayer>& dataAccessLayer,
                       boost::shared_ptr<shared::ILocation> location,
                       boost::shared_ptr<task::CScheduler> taskScheduler,
+                      std::shared_ptr<i18n::ITranslator> translator,
                       bool developperMode)
-      : m_factory(boost::make_shared<CFactory>(pathProvider,
-                                               yadomsVersion,
-                                               location,
-                                               developperMode)),
-        m_dataProvider(dataProvider),
-        m_pluginDbTable(dataProvider->getPluginRequester()),
+      : _factory(boost::make_shared<CFactory>(pathProvider,
+                                              yadomsVersion,
+                                              location,
+                                              developperMode)),
+        _dataProvider(dataProvider),
+        _pluginDbTable(dataProvider->getPluginRequester()),
 #ifdef _DEBUG
-        m_qualifier(boost::make_shared<CBasicQualifier>(dataProvider->getPluginEventLoggerRequester(),
-                                                        dataAccessLayer->getEventLogger())),
+        _qualifier(boost::make_shared<CBasicQualifier>(dataProvider->getPluginEventLoggerRequester(),
+                                                       dataAccessLayer->getEventLogger())),
 #else
-        m_qualifier(boost::make_shared<CIndicatorQualifier>(dataProvider->getPluginEventLoggerRequester(), dataAccessLayer->getEventLogger())),
+        _qualifier(boost::make_shared<CIndicatorQualifier>(dataProvider->getPluginEventLoggerRequester(), dataAccessLayer->getEventLogger())),
 #endif
-        m_dataAccessLayer(dataAccessLayer),
-        m_taskScheduler(std::move(taskScheduler)), _location(std::move(location))
+        _dataAccessLayer(dataAccessLayer),
+        _taskScheduler(std::move(taskScheduler)),
+        _translator(std::move(translator)),
+        _location(std::move(location))
    {
    }
 
@@ -71,7 +74,7 @@ namespace pluginSystem
       // Start all plugin instances
       YADOMS_LOG(information) << "Start all plugin instances...";
       {
-         boost::lock_guard lock(m_runningInstancesMutex);
+         boost::lock_guard lock(_runningInstancesMutex);
 
          // Initialize the plugin list (detect available plugins)
          updatePluginList();
@@ -124,8 +127,8 @@ namespace pluginSystem
 
    void CManager::startAllInstances(std::set<int>& startedInstanceIds)
    {
-      boost::lock_guard lock(m_runningInstancesMutex);
-      if (!m_runningInstances.empty())
+      boost::lock_guard lock(_runningInstancesMutex);
+      if (!_runningInstances.empty())
          throw shared::exception::CException(
             "Some plugins are already started, are you sure that manager was successfully stopped ?");
 
@@ -169,34 +172,34 @@ namespace pluginSystem
    {
       // Plugin directory have changed, so re-build available plugins list
 
-      boost::lock_guard lock(m_runningInstancesMutex);
-      boost::lock_guard lock2(m_availablePluginsMutex);
-      m_availablePlugins = m_factory->findAvailablePlugins();
+      boost::lock_guard lock(_runningInstancesMutex);
+      boost::lock_guard lock2(_availablePluginsMutex);
+      _availablePlugins = _factory->findAvailablePlugins();
    }
 
 
    IFactory::AvailablePluginMap CManager::getPluginList() const
    {
-      boost::lock_guard lock(m_availablePluginsMutex);
-      return m_availablePlugins;
+      boost::lock_guard lock(_availablePluginsMutex);
+      return _availablePlugins;
    }
 
    int CManager::getPluginQualityIndicator(const std::string& pluginName) const
    {
-      boost::lock_guard lock(m_availablePluginsMutex);
+      boost::lock_guard lock(_availablePluginsMutex);
 
-      if (m_availablePlugins.find(pluginName) == m_availablePlugins.end())
+      if (_availablePlugins.find(pluginName) == _availablePlugins.end())
          throw CInvalidPluginException(pluginName); // Invalid plugin
 
-      return m_qualifier->getQualityLevel(m_availablePlugins.at(pluginName));
+      return _qualifier->getQualityLevel(_availablePlugins.at(pluginName));
    }
 
    int CManager::createInstance(const database::entities::CPlugin& data)
    {
-      boost::lock_guard lock(m_runningInstancesMutex);
+      boost::lock_guard lock(_runningInstancesMutex);
 
       // First step, record instance in database, to get its ID
-      const auto instanceId = m_pluginDbTable->addInstance(data);
+      const auto instanceId = _pluginDbTable->addInstance(data);
 
       // Next create instance
       startInstance(instanceId);
@@ -208,7 +211,7 @@ namespace pluginSystem
    {
       try
       {
-         const auto instanceData = m_pluginDbTable->getInstance(instanceId);
+         const auto instanceData = _pluginDbTable->getInstance(instanceId);
          if (instanceData->Category() == database::entities::EPluginCategory::kSystem)
             return;
 
@@ -216,14 +219,14 @@ namespace pluginSystem
          stopInstance(instanceId);
 
          // Remove in database
-         boost::lock_guard lock(m_runningInstancesMutex);
-         m_dataAccessLayer->getDeviceManager()->removeAllDeviceForPlugin(instanceId);
-         m_pluginDbTable->removeInstance(instanceId);
+         boost::lock_guard lock(_runningInstancesMutex);
+         _dataAccessLayer->getDeviceManager()->removeAllDeviceForPlugin(instanceId);
+         _pluginDbTable->removeInstance(instanceId);
 
          // Remove logs
          try
          {
-            remove_all(m_factory->pluginLogFile(instanceId).parent_path());
+            remove_all(_factory->pluginLogFile(instanceId).parent_path());
          }
          catch (boost::filesystem::filesystem_error& ex)
          {
@@ -233,7 +236,7 @@ namespace pluginSystem
          // Remove data path
          try
          {
-            remove_all(m_factory->pluginDataPath(instanceId));
+            remove_all(_factory->pluginDataPath(instanceId));
          }
          catch (boost::filesystem::filesystem_error& ex)
          {
@@ -252,9 +255,9 @@ namespace pluginSystem
       try
       {
          //ensure instance exists
-         auto instanceData = m_pluginDbTable->getInstance(instanceId);
+         auto instanceData = _pluginDbTable->getInstance(instanceId);
 
-         const auto logFile(m_factory->pluginLogFile(instanceId));
+         const auto logFile(_factory->pluginLogFile(instanceId));
 
          if (!exists(logFile))
             throw shared::exception::CInvalidParameter(logFile.string());
@@ -275,22 +278,22 @@ namespace pluginSystem
 
    std::vector<boost::shared_ptr<database::entities::CPlugin>> CManager::getInstanceList(bool systemPluginIncluded) const
    {
-      boost::lock_guard lock(m_runningInstancesMutex);
-      return m_pluginDbTable->getInstances(systemPluginIncluded);
+      boost::lock_guard lock(_runningInstancesMutex);
+      return _pluginDbTable->getInstances(systemPluginIncluded);
    }
 
    boost::shared_ptr<database::entities::CPlugin> CManager::getInstance(int instanceId) const
    {
-      boost::lock_guard lock(m_runningInstancesMutex);
-      return m_pluginDbTable->getInstance(instanceId);
+      boost::lock_guard lock(_runningInstancesMutex);
+      return _pluginDbTable->getInstance(instanceId);
    }
 
    boost::shared_ptr<IInstance> CManager::getRunningInstance(int instanceId) const
    {
-      boost::lock_guard lock(m_runningInstancesMutex);
+      boost::lock_guard lock(_runningInstancesMutex);
 
-      const auto instance = m_runningInstances.find(instanceId);
-      if (instance == m_runningInstances.end())
+      const auto instance = _runningInstances.find(instanceId);
+      if (instance == _runningInstances.end())
          throw CPluginException(std::string("Plugin instance #")
             + std::to_string(instanceId)
             + " is not running");
@@ -300,17 +303,17 @@ namespace pluginSystem
 
    void CManager::updateInstance(const database::entities::CPlugin& newData)
    {
-      boost::lock_guard lock(m_runningInstancesMutex);
+      boost::lock_guard lock(_runningInstancesMutex);
 
       // Check for supported modifications
       if (!newData.Id.isDefined())
          throw shared::exception::CException("Update instance : instance ID was not provided");
 
       // First get old configuration from database
-      const auto previousData = m_pluginDbTable->getInstance(newData.Id());
+      const auto previousData = _pluginDbTable->getInstance(newData.Id());
 
       // Next, update configuration in database
-      m_pluginDbTable->updateInstance(newData);
+      _pluginDbTable->updateInstance(newData);
 
       // Last, apply modifications
       if (newData.Configuration.isDefined()
@@ -318,8 +321,8 @@ namespace pluginSystem
       // No need to notify configuration if instance was just enabled/disabled
       {
          // Configuration was updated, notify the instance if running
-         if (m_runningInstances.find(newData.Id()) != m_runningInstances.end())
-            m_runningInstances[newData.Id()]->updateConfiguration(newData.Configuration());
+         if (_runningInstances.find(newData.Id()) != _runningInstances.end())
+            _runningInstances[newData.Id()]->updateConfiguration(newData.Configuration());
       }
    }
 
@@ -341,11 +344,11 @@ namespace pluginSystem
 
    std::vector<int> CManager::stopAllInstancesOfPlugin(const std::string& pluginName)
    {
-      boost::lock_guard lock(m_runningInstancesMutex);
+      boost::lock_guard lock(_runningInstancesMutex);
 
       // Find instances to stop
       std::vector<int> instancesToStop;
-      for (const auto& instance : m_runningInstances)
+      for (const auto& instance : _runningInstances)
       {
          if (instance.second && boost::iequals(instance.second->aboutPlugin()->getType(), pluginName))
             instancesToStop.push_back(instance.first);
@@ -398,16 +401,16 @@ namespace pluginSystem
    {
       try
       {
-         if (!m_dataProvider->getDeviceRequester()->deviceExists(deviceId))
+         if (!_dataProvider->getDeviceRequester()->deviceExists(deviceId))
             return;
 
-         if (m_dataProvider->getDeviceRequester()->isDeviceBlacklisted(deviceId))
+         if (_dataProvider->getDeviceRequester()->isDeviceBlacklisted(deviceId))
             return;
 
-         const auto device = m_dataProvider->getDeviceRequester()->getDevice(deviceId);
+         const auto device = _dataProvider->getDeviceRequester()->getDevice(deviceId);
          const auto pluginInstanceId = device->PluginId();
 
-         boost::lock_guard lock(m_runningInstancesMutex);
+         boost::lock_guard lock(_runningInstancesMutex);
          const auto instance(getRunningInstance(pluginInstanceId));
 
          YADOMS_LOG(debug) << "Send removed device notification on device " << device->Name() << " to plugin " <<
@@ -423,6 +426,11 @@ namespace pluginSystem
       }
    }
 
+   std::shared_ptr<i18n::ITranslator> CManager::translator() const
+   {
+      return _translator;
+   }
+
    void CManager::startInstance(int instanceId)
    {
       try
@@ -435,15 +443,15 @@ namespace pluginSystem
          YADOMS_LOG(information) << "Start plugin instance " << instanceData->DisplayName();
 
          // Create instance
-         boost::lock_guard lock(m_runningInstancesMutex);
-         m_runningInstances[instanceData->Id()] = m_factory->createInstance(instanceData,
-                                                                            m_dataProvider,
-                                                                            m_dataAccessLayer,
-                                                                            m_qualifier,
-                                                                            [this](int pluginInstanceId)
-                                                                            {
-                                                                               onPluginStopped(pluginInstanceId);
-                                                                            });
+         boost::lock_guard lock(_runningInstancesMutex);
+         _runningInstances[instanceData->Id()] = _factory->createInstance(instanceData,
+                                                                          _dataProvider,
+                                                                          _dataAccessLayer,
+                                                                          _qualifier,
+                                                                          [this](int pluginInstanceId)
+                                                                          {
+                                                                             onPluginStopped(pluginInstanceId);
+                                                                          });
       }
       catch (shared::exception::CEmptyResult& e)
       {
@@ -487,8 +495,8 @@ namespace pluginSystem
       YADOMS_LOG(information) << "pluginSystem::CManager stop plugins...";
 
       {
-         boost::lock_guard lock(m_runningInstancesMutex);
-         for (const auto& runningInstance : m_runningInstances)
+         boost::lock_guard lock(_runningInstancesMutex);
+         for (const auto& runningInstance : _runningInstances)
             requestStopInstance(runningInstance.first);
       }
 
@@ -496,8 +504,8 @@ namespace pluginSystem
       do
       {
          {
-            boost::lock_guard lock(m_runningInstancesMutex);
-            if (m_runningInstances.empty())
+            boost::lock_guard lock(_runningInstancesMutex);
+            if (_runningInstances.empty())
                break;
          }
          boost::this_thread::yield();
@@ -505,10 +513,10 @@ namespace pluginSystem
       while (shared::currentTime::Provider().now() < timeout);
 
       {
-         boost::lock_guard lock(m_runningInstancesMutex);
-         if (!m_runningInstances.empty())
+         boost::lock_guard lock(_runningInstancesMutex);
+         if (!_runningInstances.empty())
          {
-            for (const auto& instance : m_runningInstances)
+            for (const auto& instance : _runningInstances)
                instance.second->kill();
          }
       }
@@ -518,11 +526,11 @@ namespace pluginSystem
 
    void CManager::requestStopInstance(int instanceId)
    {
-      boost::lock_guard lock(m_runningInstancesMutex);
+      boost::lock_guard lock(_runningInstancesMutex);
 
-      const auto instance = m_runningInstances.find(instanceId);
+      const auto instance = _runningInstances.find(instanceId);
 
-      if (instance == m_runningInstances.end())
+      if (instance == _runningInstances.end())
          return; // Already stopped ==> nothing more to do
 
       instance->second->requestStop();
@@ -532,11 +540,11 @@ namespace pluginSystem
    {
       boost::shared_ptr<IInstance> instance;
       {
-         boost::lock_guard lock(m_runningInstancesMutex);
+         boost::lock_guard lock(_runningInstancesMutex);
 
-         const auto instanceIt = m_runningInstances.find(instanceId);
+         const auto instanceIt = _runningInstances.find(instanceId);
 
-         if (instanceIt == m_runningInstances.end())
+         if (instanceIt == _runningInstances.end())
             return; // Already stopped ==> nothing more to do
 
          instance = instanceIt->second;
@@ -557,8 +565,8 @@ namespace pluginSystem
       do
       {
          {
-            boost::lock_guard lock(m_runningInstancesMutex);
-            if (m_runningInstances.find(instanceId) == m_runningInstances.end())
+            boost::lock_guard lock(_runningInstancesMutex);
+            if (_runningInstances.find(instanceId) == _runningInstances.end())
                break;
          }
          boost::this_thread::yield();
@@ -576,8 +584,8 @@ namespace pluginSystem
       do
       {
          {
-            boost::lock_guard lock(m_runningInstancesMutex);
-            if (m_runningInstances.find(instanceId) == m_runningInstances.end())
+            boost::lock_guard lock(_runningInstancesMutex);
+            if (_runningInstances.find(instanceId) == _runningInstances.end())
                break;
          }
          boost::this_thread::yield();
@@ -585,8 +593,8 @@ namespace pluginSystem
       while (shared::currentTime::Provider().now() < timeout);
 
       {
-         boost::lock_guard lock(m_runningInstancesMutex);
-         if (m_runningInstances.find(instanceId) != m_runningInstances.end())
+         boost::lock_guard lock(_runningInstancesMutex);
+         if (_runningInstances.find(instanceId) != _runningInstances.end())
             throw CPluginException(std::string("pluginSystem::CManager, unable to stop instance #") + std::to_string(instanceId));
       }
    }
@@ -595,23 +603,23 @@ namespace pluginSystem
    {
       boost::thread waitForPluginStoppedThread([this, pluginInstanceId]()
       {
-         boost::lock_guard lock(m_runningInstancesMutex);
+         boost::lock_guard lock(_runningInstancesMutex);
 
-         const auto pluginInstance = m_runningInstances.find(pluginInstanceId);
-         if (pluginInstance != m_runningInstances.end())
-            m_runningInstances.erase(pluginInstance);
+         const auto pluginInstance = _runningInstances.find(pluginInstanceId);
+         if (pluginInstance != _runningInstances.end())
+            _runningInstances.erase(pluginInstance);
       });
    }
 
    void CManager::startInternalPlugin()
    {
-      startInstance(m_pluginDbTable->getSystemInstance()->Id());
+      startInstance(_pluginDbTable->getSystemInstance()->Id());
    }
 
    bool CManager::isInstanceRunning(int instanceId) const
    {
-      boost::lock_guard lock(m_runningInstancesMutex);
-      return m_runningInstances.find(instanceId) != m_runningInstances.end();
+      boost::lock_guard lock(_runningInstancesMutex);
+      return _runningInstances.find(instanceId) != _runningInstances.end();
    }
 
    boost::shared_ptr<shared::CDataContainer> CManager::getInstanceFullState(int instanceId) const
@@ -623,7 +631,7 @@ namespace pluginSystem
          try
          {
             // First find the pluginState device associated with the plugin
-            device = m_dataProvider->getDeviceRequester()->getDeviceInPlugin(instanceId, "pluginState");
+            device = _dataProvider->getDeviceRequester()->getDeviceInPlugin(instanceId, "pluginState");
          }
          catch (shared::exception::CEmptyResult&)
          {
@@ -635,14 +643,14 @@ namespace pluginSystem
 
          try
          {
-            const auto stateKw = m_dataProvider->getKeywordRequester()->getKeyword(device->Id, "state");
+            const auto stateKw = _dataProvider->getKeywordRequester()->getKeyword(device->Id, "state");
             const shared::plugin::yPluginApi::historization::EPluginState state(
-               m_dataProvider->getKeywordRequester()->getKeywordLastData(stateKw->Id));
+               _dataProvider->getKeywordRequester()->getKeywordLastData(stateKw->Id));
             if (state == shared::plugin::yPluginApi::historization::EPluginState::kCustom
                || state == shared::plugin::yPluginApi::historization::EPluginState::kError)
             {
                // In error state
-               const auto customMessageIdKw = m_dataProvider
+               const auto customMessageIdKw = _dataProvider
                                               ->getKeywordRequester()->getKeyword(device->Id, "customMessageId");
                const auto defaultState = shared::CDataContainer::make();
                defaultState->set("state", state);
@@ -650,15 +658,16 @@ namespace pluginSystem
                try
                {
                   const auto dc = shared::CDataContainer::make(
-                     m_dataProvider->getKeywordRequester()->getKeywordLastData(customMessageIdKw->Id));
+                     _dataProvider->getKeywordRequester()->getKeywordLastData(customMessageIdKw->Id));
                   defaultState->set("messageId", dc->getWithDefault("messageId", std::string()));
-                  defaultState->set("messageData", dc->getWithDefault("messageData", std::string()));
+                  if (dc->exists("messageData"))
+                     defaultState->set("messageData", dc->getChild("messageData"));
                }
                catch (shared::exception::CJSONParse&)
                {
                   // Last plugin state is not JSON-formatted, probably pure text
                   defaultState->set("messageId",
-                                    m_dataProvider->getKeywordRequester()->getKeywordLastData(customMessageIdKw->Id));
+                                    _dataProvider->getKeywordRequester()->getKeywordLastData(customMessageIdKw->Id));
                }
                return defaultState;
             }
@@ -682,7 +691,7 @@ namespace pluginSystem
       try
       {
          // First find the pluginState device associated with the plugin
-         device = m_dataProvider->getDeviceRequester()->getDeviceInPlugin(instanceId, "pluginState");
+         device = _dataProvider->getDeviceRequester()->getDeviceInPlugin(instanceId, "pluginState");
       }
       catch (shared::exception::CEmptyResult&)
       {
@@ -694,24 +703,25 @@ namespace pluginSystem
 
       try
       {
-         const auto stateKw = m_dataProvider->getKeywordRequester()->getKeyword(device->Id, "state");
-         const auto customMessageIdKw = m_dataProvider
+         const auto stateKw = _dataProvider->getKeywordRequester()->getKeyword(device->Id, "state");
+         const auto customMessageIdKw = _dataProvider
                                         ->getKeywordRequester()->getKeyword(device->Id, "customMessageId");
          const auto defaultState = shared::CDataContainer::make();
-         defaultState->set("state", m_dataProvider->getKeywordRequester()->getKeywordLastData(stateKw->Id));
+         defaultState->set("state", _dataProvider->getKeywordRequester()->getKeywordLastData(stateKw->Id));
 
          try
          {
             const auto dc = shared::CDataContainer::make(
-               m_dataProvider->getKeywordRequester()->getKeywordLastData(customMessageIdKw->Id));
+               _dataProvider->getKeywordRequester()->getKeywordLastData(customMessageIdKw->Id));
             defaultState->set("messageId", dc->getWithDefault("messageId", std::string()));
-            defaultState->set("messageData", dc->getWithDefault("messageData", std::string()));
+            if (dc->exists("messageData"))
+               defaultState->set("messageData", dc->getChild("messageData"));
          }
          catch (shared::exception::CJSONParse&)
          {
             // Last plugin state is not JSON-formatted, probably pure text
             defaultState->set("messageId",
-                              m_dataProvider->getKeywordRequester()->getKeywordLastData(customMessageIdKw->Id));
+                              _dataProvider->getKeywordRequester()->getKeywordLastData(customMessageIdKw->Id));
          }
 
          return defaultState;
@@ -734,7 +744,7 @@ namespace pluginSystem
    void CManager::postCommand(int instanceId,
                               const boost::shared_ptr<const shared::plugin::yPluginApi::IDeviceCommand>& command) const
    {
-      boost::lock_guard lock(m_runningInstancesMutex);
+      boost::lock_guard lock(_runningInstancesMutex);
       const auto instance(getRunningInstance(instanceId));
 
       YADOMS_LOG(debug) << "Send command " << shared::plugin::yPluginApi::IDeviceCommand::toString(command) <<
@@ -746,14 +756,14 @@ namespace pluginSystem
    std::string CManager::postExtraQuery(int instanceId,
                                         const boost::shared_ptr<shared::plugin::yPluginApi::IExtraQuery>& query) const
    {
-      boost::lock_guard lock(m_runningInstancesMutex);
+      boost::lock_guard lock(_runningInstancesMutex);
       const auto instance(getRunningInstance(instanceId));
 
       YADOMS_LOG(debug) << "Send extra query " << query->getData()->query() << " to plugin " << instance->about()->DisplayName();
 
       const auto task(boost::make_shared<task::plugins::CExtraQuery>(instance, query));
 
-      if (const auto [result, taskUid] = m_taskScheduler->runTask(task);
+      if (const auto [result, taskUid] = _taskScheduler->runTask(task);
          result)
          return taskUid;
 
@@ -767,7 +777,7 @@ namespace pluginSystem
    {
       try
       {
-         boost::lock_guard lock(m_runningInstancesMutex);
+         boost::lock_guard lock(_runningInstancesMutex);
          const auto instance = getRunningInstance(instanceId);
 
          YADOMS_LOG(debug) << "Send manually device (" << request->getData().getDeviceName() << ") creation request " <<
@@ -787,7 +797,7 @@ namespace pluginSystem
    {
       try
       {
-         boost::lock_guard lock(m_runningInstancesMutex);
+         boost::lock_guard lock(_runningInstancesMutex);
          const auto instance = getRunningInstance(instanceId);
 
          YADOMS_LOG(debug) << "Send binding query " << request->getData().getQuery() << " to plugin " << instance
@@ -806,7 +816,7 @@ namespace pluginSystem
                                                        communication::callback::ISynchronousCallback<boost::shared_ptr<
                                                           shared::CDataContainer>>& callback) const
    {
-      const auto device = m_dataAccessLayer->getDeviceManager()->getDevice(deviceId);
+      const auto device = _dataAccessLayer->getDeviceManager()->getDevice(deviceId);
 
       const boost::shared_ptr<shared::plugin::yPluginApi::IDeviceConfigurationSchemaRequest> request(
          boost::make_shared<CDeviceConfigurationSchemaRequest>(device->Name(),
@@ -814,7 +824,7 @@ namespace pluginSystem
 
       try
       {
-         boost::lock_guard lock(m_runningInstancesMutex);
+         boost::lock_guard lock(_runningInstancesMutex);
          const boost::shared_ptr<IInstance> instance = getRunningInstance(device->PluginId);
 
          YADOMS_LOG(debug) << "Send DeviceConfigurationSchema request on device \"" << device->Name() << "\" to plugin "
@@ -834,12 +844,12 @@ namespace pluginSystem
    void CManager::postSetDeviceConfiguration(int deviceId,
                                              const boost::shared_ptr<shared::CDataContainer>& configuration) const
    {
-      const auto device = m_dataAccessLayer->getDeviceManager()->getDevice(deviceId);
+      const auto device = _dataAccessLayer->getDeviceManager()->getDevice(deviceId);
 
       const auto command(boost::make_shared<CSetDeviceConfiguration>(device->Name(),
                                                                      configuration));
 
-      boost::lock_guard lock(m_runningInstancesMutex);
+      boost::lock_guard lock(_runningInstancesMutex);
       const auto instance(getRunningInstance(device->PluginId()));
 
       YADOMS_LOG(debug) << "Set configuration to device \"" << device->Name() << "\" to plugin " <<

@@ -4,219 +4,219 @@
 #include "InvalidPluginException.hpp"
 #include "shared/Log.h"
 
-namespace pluginSystem
+using namespace pluginSystem;
+
+CInformation::CInformation(const boost::filesystem::path& pluginPath)
+   : _path(pluginPath),
+     _isSupportedOnThisPlatform(true),
+     _package(shared::CDataContainer::make())
 {
-   CInformation::CInformation(const boost::filesystem::path& pluginPath)
-      : m_path(pluginPath),
-        m_isSupportedOnThisPlatform(true),
-        m_package(shared::CDataContainer::make())
+   try
    {
+      const auto packageFile = _path / "package.json";
+      _package->deserializeFromFile(packageFile.string());
+   }
+   catch (shared::exception::CException& e)
+   {
+      throw shared::exception::CInvalidParameter(pluginPath.stem().string() + std::string(" : Error reading package.json : ") + e.what());
+   }
+
+   try
+   {
+      // Get and check data
+
+      _type = _package->get<std::string>("type");
+      if (_type.empty())
+         throw shared::exception::CInvalidParameter("Error reading package.json : plugin type can not be empty");
+
       try
       {
-         const auto packageFile = m_path / "package.json";
-         m_package->deserializeFromFile(packageFile.string());
+         _version = shared::versioning::CSemVer(_package->get<std::string>("version"));
       }
-      catch (shared::exception::CException& e)
+      catch (std::exception&)
       {
-         throw shared::exception::CInvalidParameter(pluginPath.stem().string() + std::string(" : Error reading package.json : ") + e.what());
+         throw shared::exception::CInvalidParameter("Error reading package.json : plugin version doesn't match expected SEMVER format (x.x.x)");
       }
 
-      try
-      {
-         // Get and check data
+      _author = _package->get<std::string>("author");
+      if (_author.empty())
+         throw shared::exception::CInvalidParameter("Error reading package.json : plugin author can not be empty");
 
-         m_type = m_package->get<std::string>("type");
-         if (m_type.empty())
-            throw shared::exception::CInvalidParameter("Error reading package.json : plugin type can not be empty");
+      if (_package->containsValue("url"))
+         _url = _package->get<std::string>("url"); // No check on URL
+      else
+         _url = std::string();
 
-         try
-         {
-            m_version = shared::versioning::CSemVer(m_package->get<std::string>("version"));
-         }
-         catch (std::exception&)
-         {
-            throw shared::exception::CInvalidParameter("Error reading package.json : plugin version doesn't match expected SEMVER format (x.x.x)");
-         }
+      if (_package->containsValue("supportedPlatforms") || _package->containsChild("supportedPlatforms"))
+         _isSupportedOnThisPlatform =
+            tools::CSupportedPlatformsChecker::isSupported(_package->get<shared::CDataContainer>("supportedPlatforms"));
+      else
+         _isSupportedOnThisPlatform = true;
 
-         m_author = m_package->get<std::string>("author");
-         if (m_author.empty())
-            throw shared::exception::CInvalidParameter("Error reading package.json : plugin author can not be empty");
+      if (_package->containsValue("supportManuallyDeviceCreation"))
+         _supportManuallyCreatedDevice = _package->get<bool>("supportManuallyDeviceCreation");
+      else
+         _supportManuallyCreatedDevice = false;
 
-         if (m_package->containsValue("url"))
-            m_url = m_package->get<std::string>("url"); // No check on URL
-         else
-            m_url = std::string();
+      if (_package->containsValue("supportDeviceRemovedNotification"))
+         _supportDeviceRemovedNotification = _package->get<bool>("supportDeviceRemovedNotification");
+      else
+         _supportDeviceRemovedNotification = false;
 
-         if (m_package->containsValue("supportedPlatforms") || m_package->containsChild("supportedPlatforms"))
-            m_isSupportedOnThisPlatform =
-               tools::CSupportedPlatformsChecker::isSupported(m_package->get<shared::CDataContainer>("supportedPlatforms"));
-         else
-            m_isSupportedOnThisPlatform = true;
+      if (_package->containsChild("configurationSchema"))
+         _configurationSchema = _package->getChild("configurationSchema");
+      else
+         _configurationSchema = shared::CDataContainer::EmptyContainerSharedPtr;
 
-         if (m_package->containsValue("supportManuallyDeviceCreation"))
-            m_supportManuallyCreatedDevice = m_package->get<bool>("supportManuallyDeviceCreation");
-         else
-            m_supportManuallyCreatedDevice = false;
+      if (_package->containsChild("deviceConfiguration.staticConfigurationSchema"))
+         _deviceStaticConfigurationSchema = _package->getChild("deviceConfiguration.staticConfigurationSchema");
+      else
+         _deviceStaticConfigurationSchema = nullptr;
 
-         if (m_package->containsValue("supportDeviceRemovedNotification"))
-            m_supportDeviceRemovedNotification = m_package->get<bool>("supportDeviceRemovedNotification");
-         else
-            m_supportDeviceRemovedNotification = false;
-
-         if (m_package->containsChild("configurationSchema"))
-            m_configurationSchema = m_package->getChild("configurationSchema");
-         else
-            m_configurationSchema = shared::CDataContainer::EmptyContainerSharedPtr;
-
-         if (m_package->containsChild("deviceConfiguration.staticConfigurationSchema"))
-            m_deviceStaticConfigurationSchema = m_package->getChild("deviceConfiguration.staticConfigurationSchema");
-         else
-            m_deviceStaticConfigurationSchema = nullptr;
-
-         if (m_package->containsChild("deviceConfiguration.dynamicConfigurationSchema"))
-            m_deviceDynamicConfigurationSchema = m_package->getChild("deviceConfiguration.dynamicConfigurationSchema");
-         else
-            m_deviceDynamicConfigurationSchema = nullptr;
-      }
-      catch (shared::exception::CException& e)
-      {
-         // Set plugin as not supported
-         m_isSupportedOnThisPlatform = false;
-         throw shared::exception::CInvalidParameter(
-            pluginPath.stem().string() + std::string(" : Error reading package.json : data not found : ") + e.what());
-      }
-
-      const auto pluginFolder = m_path.filename().string();
-      if (!boost::equal(pluginFolder, m_type))
-      {
-         // Set plugin as not supported
-         m_isSupportedOnThisPlatform = false;
-         throw CInvalidPluginException(m_type,
-                                       std::string("The plugin folder '")
-                                       + pluginFolder
-                                       + "' does not match plugin type '"
-                                       + m_type
-                                       + "'");
-      }
+      if (_package->containsChild("deviceConfiguration.dynamicConfigurationSchema"))
+         _deviceDynamicConfigurationSchema = _package->getChild("deviceConfiguration.dynamicConfigurationSchema");
+      else
+         _deviceDynamicConfigurationSchema = nullptr;
+   }
+   catch (shared::exception::CException& e)
+   {
+      // Set plugin as not supported
+      _isSupportedOnThisPlatform = false;
+      throw shared::exception::CInvalidParameter(
+         pluginPath.stem().string() + std::string(" : Error reading package.json : data not found : ") + e.what());
    }
 
-   const std::string& CInformation::getType() const
+   const auto pluginFolder = _path.filename().string();
+   if (!boost::equal(pluginFolder, _type))
    {
-      return m_type;
+      // Set plugin as not supported
+      _isSupportedOnThisPlatform = false;
+      throw CInvalidPluginException(_type,
+                                    std::string("The plugin folder '")
+                                    + pluginFolder
+                                    + "' does not match plugin type '"
+                                    + _type
+                                    + "'");
    }
+}
 
-   const shared::versioning::CSemVer& CInformation::getVersion() const
+const std::string& CInformation::getType() const
+{
+   return _type;
+}
+
+const shared::versioning::CSemVer& CInformation::getVersion() const
+{
+   return _version;
+}
+
+
+const std::string& CInformation::getAuthor() const
+{
+   return _author;
+}
+
+const std::string& CInformation::getUrl() const
+{
+   return _url;
+}
+
+std::string CInformation::getIdentity() const
+{
+   std::ostringstream formatedInformations;
+   formatedInformations << _type;
+   formatedInformations << " v" << _version.toString();
+   return formatedInformations.str();
+}
+
+
+std::string CInformation::toString() const
+{
+   // Full information = identity + author name + url
+   std::ostringstream formatedInformation;
+
+   formatedInformation << getIdentity();
+   formatedInformation << " by " << _author;
+   formatedInformation << " (" << _url << ")";
+
+   return formatedInformation.str();
+}
+
+bool CInformation::isSupportedOnThisPlatform() const
+{
+   return _isSupportedOnThisPlatform;
+}
+
+bool CInformation::getSupportManuallyCreatedDevice() const
+{
+   return _supportManuallyCreatedDevice;
+}
+
+bool CInformation::getSupportDeviceRemovedNotification() const
+{
+   return _supportDeviceRemovedNotification;
+}
+
+boost::shared_ptr<const shared::CDataContainer> CInformation::getConfigurationSchema() const
+{
+   return _configurationSchema;
+}
+
+boost::shared_ptr<const shared::CDataContainer> CInformation::getDeviceStaticConfigurationSchema() const
+{
+   return _deviceStaticConfigurationSchema;
+}
+
+boost::shared_ptr<const shared::CDataContainer> CInformation::getDeviceDynamicConfigurationSchema() const
+{
+   return _deviceDynamicConfigurationSchema;
+}
+
+boost::shared_ptr<const shared::CDataContainer> CInformation::getLabels(const std::vector<std::string>& locales) const
+{
+   if (!locales.empty())
    {
-      return m_version;
-   }
-
-
-   const std::string& CInformation::getAuthor() const
-   {
-      return m_author;
-   }
-
-   const std::string& CInformation::getUrl() const
-   {
-      return m_url;
-   }
-
-   std::string CInformation::getIdentity() const
-   {
-      std::ostringstream formatedInformations;
-      formatedInformations << m_type;
-      formatedInformations << " v" << m_version.toString();
-      return formatedInformations.str();
-   }
-
-
-   std::string CInformation::toString() const
-   {
-      // Full information = identity + author name + url
-      std::ostringstream formatedInformation;
-
-      formatedInformation << getIdentity();
-      formatedInformation << " by " << m_author;
-      formatedInformation << " (" << m_url << ")";
-
-      return formatedInformation.str();
-   }
-
-   bool CInformation::isSupportedOnThisPlatform() const
-   {
-      return m_isSupportedOnThisPlatform;
-   }
-
-   bool CInformation::getSupportManuallyCreatedDevice() const
-   {
-      return m_supportManuallyCreatedDevice;
-   }
-
-   bool CInformation::getSupportDeviceRemovedNotification() const
-   {
-      return m_supportDeviceRemovedNotification;
-   }
-
-   boost::shared_ptr<const shared::CDataContainer> CInformation::getConfigurationSchema() const
-   {
-      return m_configurationSchema;
-   }
-
-   boost::shared_ptr<const shared::CDataContainer> CInformation::getDeviceStaticConfigurationSchema() const
-   {
-      return m_deviceStaticConfigurationSchema;
-   }
-
-   boost::shared_ptr<const shared::CDataContainer> CInformation::getDeviceDynamicConfigurationSchema() const
-   {
-      return m_deviceDynamicConfigurationSchema;
-   }
-
-   boost::shared_ptr<const shared::CDataContainer> CInformation::getLabels(const std::vector<std::string>& locales) const
-   {
-      if (locales.empty())
-         return shared::CDataContainer::make();
-
       for (const auto& locale : locales)
       {
-         if (const auto labels = m_labels.find(locale);
-            labels != m_labels.end())
+         const auto shortLocale = locale.substr(0, 2);
+         if (const auto labels = _labelsCache.find(shortLocale);
+            labels != _labelsCache.end())
             return labels->second;
 
          try
          {
-            const auto labelFilePath = getPath() / std::string("locales/" + locale + ".json");
+            const auto labelFilePath = getPath() / std::string("locales/" + shortLocale + ".json");
             if (!boost::filesystem::exists(labelFilePath))
                continue;
 
-            m_labels[locale] = shared::CDataContainer::make(labelFilePath);
-            return m_labels[locale];
+            _labelsCache[shortLocale] = shared::CDataContainer::make(labelFilePath);
+            return _labelsCache[shortLocale];
          }
          catch (const std::exception&)
          {
-            YADOMS_LOG(warning) << "Failed to load label file for locale: " << locale;
+            YADOMS_LOG(warning) << "Failed to load label file for locale: " << shortLocale;
          }
       }
-
-      try
-      {
-         return shared::CDataContainer::make(getPath() / std::string("locales/en.json"));
-      }
-      catch (const std::exception&)
-      {
-         throw std::invalid_argument(
-            "Unable to find valid locale file for plugin " + getType() +
-            ". Tried requested locales, and 'en' as default");
-      }
    }
 
-   boost::shared_ptr<const shared::CDataContainer> CInformation::getPackage() const
+   try
    {
-      return m_package;
+      return shared::CDataContainer::make(getPath() / std::string("locales/en.json"));
    }
-
-   const boost::filesystem::path& CInformation::getPath() const
+   catch (const std::exception&)
    {
-      return m_path;
+      throw std::invalid_argument(
+         "Unable to find valid locale file for plugin " + getType() +
+         ". Tried requested locales, and 'en' as default");
    }
-} // namespace pluginSystem
+}
+
+boost::shared_ptr<const shared::CDataContainer> CInformation::getPackage() const
+{
+   return _package;
+}
+
+const boost::filesystem::path& CInformation::getPath() const
+{
+   return _path;
+}

@@ -1,7 +1,9 @@
 // ReSharper disable CppClangTidyClangDiagnosticInvalidSourceEncoding
 // ReSharper disable CppClangTidyBugproneThrowingStaticInitialization
 #include "stdafx.h"
-#include "Translater.h"
+#include "Translator.h"
+
+#include <regex>
 #include <shared/i18n/Labels.h>
 #include "Labels.h"
 #include "shared/Log.h"
@@ -9,7 +11,7 @@
 using namespace i18n;
 
 
-void CTranslater::loadDictionnaryEn()
+void CTranslator::loadCommonDictionnaryEn()
 {
    _dictionaryEn =
    {
@@ -97,7 +99,7 @@ void CTranslater::loadDictionnaryEn()
    };
 }
 
-void CTranslater::loadDictionnaryFr()
+void CTranslator::loadCommonDictionnaryFr()
 {
    _dictionaryFr =
    {
@@ -185,14 +187,13 @@ void CTranslater::loadDictionnaryFr()
    };
 }
 
-void CTranslater::loadDictionnaries()
+void CTranslator::loadCommonDictionnaries()
 {
-   std::scoped_lock lock(_initDictionnariesMutex);
    if (!_dictionnaries.empty())
       return;
 
-   loadDictionnaryEn();
-   loadDictionnaryFr();
+   loadCommonDictionnaryEn();
+   loadCommonDictionnaryFr();
 
    _dictionnaries =
    {
@@ -201,29 +202,9 @@ void CTranslater::loadDictionnaries()
    };
 }
 
-const std::string& CTranslater::tryToTranslate(const std::string& key,
-                                               const std::string& locale)
+const std::string& CTranslator::translateCommonLabel(const std::string& key,
+                                                     const std::vector<std::string>& locales) const
 {
-   loadDictionnaries();
-
-   static const std::string Empty{};
-
-   const auto& dictionaryIt = _dictionnaries.find(locale.substr(0, 2));
-   if (dictionaryIt == _dictionnaries.end())
-      return Empty;
-
-   const auto translationIt = dictionaryIt->second.find(key);
-   if (translationIt == dictionaryIt->second.end())
-      return Empty;
-
-   return translationIt->second;
-}
-
-const std::string& CTranslater::tryToTranslate(const std::string& key,
-                                               const std::vector<std::string>& locales)
-{
-   loadDictionnaries();
-
    for (const auto& locale : locales)
    {
       if (const auto& dictionaryIt = _dictionnaries.find(locale.substr(0, 2)); dictionaryIt !=
@@ -235,35 +216,145 @@ const std::string& CTranslater::tryToTranslate(const std::string& key,
       }
    }
 
-   static const std::string Empty{};
-   return Empty; // NOLINT(bugprone-return-const-ref-from-parameter)
-}
-
-const std::string& CTranslater::translate(const std::string& key,
-                                          const std::string& locale)
-{
-   loadDictionnaries();
-
-   const auto shortLocale = locale.substr(0, 2);
-
-   const auto& dictionaryIt = _dictionnaries.find(shortLocale);
-   assert(dictionaryIt != _dictionnaries.end()); // Fail to find dictionary for locale
-   const auto& dictionary = dictionaryIt != _dictionnaries.end() ? dictionaryIt->second : _dictionaryEn;
-
-   const auto translationIt = dictionary.find(key);
-   assert(translationIt != dictionary.end()); // Fail to find translation for key
-
-   if (translationIt != dictionary.end())
-      return translationIt->second;
-
-   YADOMS_LOG(warning) << "Fail to translate key " << key << " for locale " << shortLocale;
+   YADOMS_LOG(warning) << "Fail to translate key " << key << " for locales {" << boost::algorithm::join(locales, ", ") << "}";
 
    // Try english
-   if (shortLocale != "en")
+   if (std::find_if(locales.begin(),
+                    locales.end(),
+                    [](const std::string& l) { return l.substr(0, 2) == "en"; }) == locales.end())
    {
       if (const auto fallback = _dictionaryEn.find(key); fallback != _dictionaryEn.end())
          return fallback->second;
    }
 
    return key; // NOLINT(bugprone-return-const-ref-from-parameter)
+}
+
+CTranslator::CTranslator()
+{
+   loadCommonDictionnaries();
+}
+
+void CTranslator::setPluginManager(const std::shared_ptr<pluginSystem::CManager>& pluginManager)
+{
+   std::atomic_store(&_pluginManager, pluginManager);
+}
+
+const std::string CTranslator::translate(const std::string& labelId,
+                                         const std::vector<std::string>& locales) const
+{
+   return translate(labelId,
+                    {},
+                    locales);
+}
+
+std::string CTranslator::translate(const std::string& labelId,
+                                   const std::map<std::string, std::string>& labelData,
+                                   const std::vector<std::string>& locales) const
+{
+   auto translatedLabelId = translateLabelId(labelId,
+                                             locales);
+
+   if (labelData.empty())
+      return translatedLabelId; // NOLINT(clang-diagnostic-nrvo)
+
+   return applyData(translatedLabelId,
+                    labelData);
+}
+
+
+std::string CTranslator::translateLabelId(const std::string& labelId,
+                                          const std::vector<std::string>& locales) const
+{
+   try
+   {
+      std::smatch matches;
+      if (!std::regex_match(labelId,
+                            matches,
+                            std::regex(R"(^([^:.]+(?:\.[^:.]+)*):(.+)$)")))
+      {
+         YADOMS_LOG(error) << "CTask::translateLabelId : Invalid label ID : " << labelId;
+         return labelId;
+      }
+      std::string domainPath = matches[1].str();
+      std::string labelPath = matches[2].str();
+
+      if (domainPath.empty() || labelPath.empty())
+      {
+         YADOMS_LOG(error) << "CTask::translateLabelId : Invalid label ID : " << labelId;
+         return labelId;
+      }
+
+      // Common/shared domains
+      if (domainPath == "common" || domainPath == "shared")
+         return translateCommonLabel(labelId,
+                                     locales);
+
+      // Other domains
+      std::vector<std::string> domain;
+      static const std::regex DomainRegex(R"([^.]+)");
+      auto begin = std::sregex_iterator(domainPath.begin(),
+                                        domainPath.end(),
+                                        DomainRegex);
+      auto end = std::sregex_iterator();
+      for (auto it = begin; it != end; ++it)
+         domain.push_back(it->str());
+
+      if (domain.size() == 2 && domain.at(0) == "plugin")
+      {
+         if (!std::atomic_load(&_pluginManager))
+         {
+            YADOMS_LOG(error) << "CTask::translate : Plugin manager not set";
+            return labelId;
+         }
+
+         const auto& pluginType = domain.at(1);
+         const auto pluginLabels = std::atomic_load(&_pluginManager)->getPluginList().at(pluginType)->getLabels(locales);
+
+         return pluginLabels->get(labelPath);
+      }
+      else
+      {
+         YADOMS_LOG(error) << "CTask::translateLabelId : Invalid label ID : " << labelId;
+         return labelId;
+      }
+   }
+   catch (const std::exception& e)
+   {
+      YADOMS_LOG(error) << "CTask::translateLabelId : Invalid label ID : " << labelId;
+      YADOMS_LOG(error) << "CTask::translateLabelId : Exception occurred : " << e.what();
+      return labelId;
+   }
+}
+
+std::string CTranslator::applyData(const std::string& label,
+                                   const std::map<std::string, std::string>& data,
+                                   const std::string& keyEncapsulationStartToken,
+                                   const std::string& keyEncapsulationendToken)
+{
+   std::string result = label;
+   for (const auto& [replaceKey, replaceValue] : data)
+   {
+      std::string fullKey = keyEncapsulationStartToken;
+      fullKey.append(replaceKey);
+      fullKey.append(keyEncapsulationendToken);
+
+      while (true)
+      {
+         const auto foundIt = result.find(fullKey);
+         if (foundIt == std::string::npos)
+            break;
+
+         result.replace(foundIt,
+                        fullKey.size(),
+                        replaceValue);
+      }
+   }
+
+   boost::smatch m;
+   if (const boost::regex r(keyEncapsulationStartToken + "([^}]*)" + keyEncapsulationendToken);
+      boost::regex_search(result, m, r))
+      throw std::invalid_argument(std::string("Key \"") + std::string(m[1].first, m[1].second) + "\" not defined in \"" + label + "\"");
+
+   return result;
 }

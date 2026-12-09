@@ -3,7 +3,8 @@
 #include "EventAction.hpp"
 #include <shared/event/EventHandler.hpp>
 
-namespace notification { namespace action {
+namespace notification::action
+{
    
    //-----------------------------
    ///\brief Provide a notification action using self contained event handler
@@ -17,14 +18,11 @@ namespace notification { namespace action {
       ///\brief Constructor
       //-----------------------------
       CWaitAction()
-         :CEventAction< T >(m_eventHandler, shared::event::kUserFirstId)
+         :CEventAction< T >(_eventHandler, shared::event::kUserFirstId)
       {
       }
 
-      //-----------------------------
-      ///\brief Destructor
-      //-----------------------------
-      virtual ~CWaitAction()
+      ~CWaitAction() override
       {
       }
 
@@ -38,10 +36,10 @@ namespace notification { namespace action {
       //-----------------------------------------------------
       virtual boost::shared_ptr< T > wait(const boost::posix_time::time_duration& timeout = boost::date_time::pos_infin)
       {
-         if (m_eventHandler.waitForEvents(timeout) == shared::event::kTimeout)
+         if (_eventHandler.waitForEvents(timeout) == shared::event::kTimeout)
             return boost::shared_ptr< T >();
 
-         return m_eventHandler.getEventData<boost::shared_ptr< T > >();
+         return _eventHandler.getEventData<boost::shared_ptr< T > >();
       }
 
 
@@ -49,8 +47,7 @@ namespace notification { namespace action {
       //-----------------------------
       ///\brief Event handler
       //-----------------------------
-      shared::event::CEventHandler m_eventHandler;
+      shared::event::CEventHandler _eventHandler;
    };
 
-} // namespace action
-} // namespace notification
+}

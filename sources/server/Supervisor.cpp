@@ -14,6 +14,7 @@
 #include "dateTime/TimeZoneDatabase.h"
 #include "dateTime/TimeZoneProvider.h"
 #include "hardware/usb/DevicesListerFactory.h"
+#include "i18n/Translator.h"
 #include "location/IpApiAutoLocation.h"
 #include "location/Location.h"
 #include "notification/NotificationCenter.h"
@@ -44,7 +45,7 @@
 CSupervisor::CSupervisor(boost::shared_ptr<const IPathProvider> pathProvider,
                          const shared::versioning::CSemVer& yadomsVersion)
    : m_pathProvider(std::move(pathProvider)),
-   m_yadomsVersion(yadomsVersion)
+     m_yadomsVersion(yadomsVersion)
 {
 }
 
@@ -52,11 +53,14 @@ CSupervisor::CSupervisor(boost::shared_ptr<const IPathProvider> pathProvider,
 void CSupervisor::run()
 {
    YADOMS_LOG_CONFIGURE("Supervisor")
-      YADOMS_LOG(debug) << "Supervisor is starting";
+   YADOMS_LOG(debug) << "Supervisor is starting";
 
    boost::shared_ptr<dataAccessLayer::IDataAccessLayer> dataAccessLayer;
    try
    {
+      // Create the translator
+      const auto translator = std::make_shared<i18n::CTranslator>();
+
       //create the notification center
       const auto notificationCenter(boost::make_shared<notification::CNotificationCenter>());
       shared::CServiceLocator::instance().push<notification::CNotificationCenter>(notificationCenter);
@@ -86,16 +90,19 @@ void CSupervisor::run()
       const auto usbDeviceListener = hardware::usb::CDevicesListerFactory::createDeviceLister();
 
       // Create Task manager
-      auto taskManager(boost::make_shared<task::CScheduler>(dataAccessLayer->getEventLogger()));
+      auto taskManager(boost::make_shared<task::CScheduler>(dataAccessLayer->getEventLogger(),
+                                                            translator));
 
       // Create the Plugin manager
-      auto pluginManager(boost::make_shared<pluginSystem::CManager>(m_pathProvider,
-                                                                    m_yadomsVersion,
-                                                                    dataProvider,
-                                                                    dataAccessLayer,
-                                                                    location,
-                                                                    taskManager,
-                                                                    startupOptions->getDeveloperMode()));
+      auto pluginManager(std::make_shared<pluginSystem::CManager>(m_pathProvider,
+                                                                  m_yadomsVersion,
+                                                                  dataProvider,
+                                                                  dataAccessLayer,
+                                                                  location,
+                                                                  taskManager,
+                                                                  translator,
+                                                                  startupOptions->getDeveloperMode()));
+      translator->setPluginManager(pluginManager);
 
       // Start Task manager
       taskManager->start();
@@ -171,15 +178,16 @@ void CSupervisor::run()
                                                                                    taskManager,
                                                                                    boost::make_shared<web::rest::service::CUploadFileManager>()));
 
-      auto pocoBasedWebServer = createPocoBasedWebServer(startupOptions->getWebServerIpAddress(),
-                                                         startupOptions->getWebServerPortNumber() + 1, //TODO virer le +1 (pour test...)
-                                                         startupOptions->getIsWebServerUseHttps(),
-                                                         startupOptions->getSslWebServerPortNumber() + 1, //TODO virer le +1 (pour test...)
-                                                         true,
-                                                         m_pathProvider->webServerPath(),
-                                                         restServices,
-                                                         dataAccessLayer->getConfigurationManager(),
-                                                         startupOptions->getNoPasswordFlag());
+      //TODO ménage
+      //auto pocoBasedWebServer = createPocoBasedWebServer(startupOptions->getWebServerIpAddress(),
+      //                                                   startupOptions->getWebServerPortNumber() + 1, //TODO virer le +1 (pour test...)
+      //                                                   startupOptions->getIsWebServerUseHttps(),
+      //                                                   startupOptions->getSslWebServerPortNumber() + 1, //TODO virer le +1 (pour test...)
+      //                                                   true,
+      //                                                   m_pathProvider->webServerPath(),
+      //                                                   restServices,
+      //                                                   dataAccessLayer->getConfigurationManager(),
+      //                                                   startupOptions->getNoPasswordFlag());
 
       auto oatppBasedWebServer = createOatppBasedWebServer(startupOptions->getWebServerIpAddress(),
                                                            startupOptions->getWebServerPortNumber(),
@@ -209,7 +217,7 @@ void CSupervisor::run()
       shared::CServiceLocator::instance().get<IRunningInformation>()->setServerFullyLoaded();
 
       // Main loop
-      YADOMS_LOG(information) << "Supervisor is running";
+      YADOMS_LOG(information) << "############ Supervisor is running ############";
       while (m_eventHandler.waitForEvents() != kStopRequested)
       {
       }
@@ -220,7 +228,7 @@ void CSupervisor::run()
       dateTimeNotificationService.stop();
 
       //stop web server
-      pocoBasedWebServer.reset();
+      //TODO ménage pocoBasedWebServer.reset();
       oatppBasedWebServer.reset();
 
       //stop the automation rules
@@ -336,16 +344,16 @@ std::unique_ptr<web::IWebServer> CSupervisor::createOatppBasedWebServer(
    bool skipPasswordCheck)
 {
    return std::make_unique<web::oatpp_server::CWebServer>(address,
-                                                         port,
-                                                         useHttps,
-                                                         httpsPort,
-                                                         webServerPath,
-                                                         httpsLocalCertificateFile,
-                                                         httpsPrivateKeyFile,
-                                                         "rest",
-                                                         restServices,
-                                                         "ws",
-                                                         boost::make_shared<web::oatpp_server::CAuthentication>(
-                                                            configurationManager,
-                                                            skipPasswordCheck));
+                                                          port,
+                                                          useHttps,
+                                                          httpsPort,
+                                                          webServerPath,
+                                                          httpsLocalCertificateFile,
+                                                          httpsPrivateKeyFile,
+                                                          "rest",
+                                                          restServices,
+                                                          "ws",
+                                                          boost::make_shared<web::oatpp_server::CAuthentication>(
+                                                             configurationManager,
+                                                             skipPasswordCheck));
 }

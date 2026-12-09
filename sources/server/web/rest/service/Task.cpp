@@ -1,5 +1,7 @@
 ﻿#include "stdafx.h"
 #include "Task.h"
+
+#include <regex>
 #include <utility>
 #include "RestEndPoint.h"
 #include "task/IInstance.h"
@@ -20,13 +22,13 @@ CTask::CTask(boost::shared_ptr<task::CScheduler> taskManager)
 
 const std::string& CTask::getRestKeyword()
 {
-   return _restKeyword;
+   return RestKeyword;
 }
 
 void CTask::configurePocoDispatcher(poco::CRestDispatcher& dispatcher)
 {
-   REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (_restKeyword), CTask::getAllTasks)
-   REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (_restKeyword)("*"), CTask::getOneTask)
+   REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (RestKeyword), CTask::getAllTasks)
+   REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (RestKeyword)("*"), CTask::getOneTask)
 }
 
 boost::shared_ptr<std::vector<boost::shared_ptr<IRestEndPoint>>> CTask::endPoints()
@@ -130,13 +132,15 @@ boost::shared_ptr<web::rest::IAnswer> CTask::getTasksV2(const boost::shared_ptr<
          if (props->empty() || props->find("uuid") != props->end())
             taskEntry->set("uuid", task->guid());
          if (props->empty() || props->find("name") != props->end())
-            taskEntry->set("name", task->name());
+            taskEntry->set("name", _taskManager->translator()->translate(task->name(),
+                                                                         request->acceptLanguages()));
          if (props->empty() || props->find("relatedComponent") != props->end())
             taskEntry->set("relatedComponent", task->relatedComponent());
          if (props->empty() || props->find("progression") != props->end())
             taskEntry->set("progression", task->progression());
          if (props->empty() || props->find("message") != props->end())
-            taskEntry->set("message", task->message());
+            taskEntry->set("message", _taskManager->translator()->translate(task->message(),
+                                                                            request->acceptLanguages()));
          if (props->empty() || props->find("status") != props->end())
             taskEntry->set("status", task->status());
          if (props->empty() || props->find("creationDate") != props->end())

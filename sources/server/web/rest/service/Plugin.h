@@ -6,7 +6,6 @@
 #include "communication/ISendMessageAsync.h"
 #include "dateTime/TimeZoneDatabase.h"
 #include "hardware/usb/IDevicesLister.h"
-#include "i18n/Labels.h"
 
 namespace web::rest::service
 {
@@ -14,7 +13,7 @@ namespace web::rest::service
    {
    public:
       explicit CPlugin(boost::shared_ptr<database::IDataProvider> dataProvider,
-                       boost::shared_ptr<pluginSystem::CManager> pluginManager,
+                       std::shared_ptr<pluginSystem::CManager> pluginManager,
                        boost::shared_ptr<dataAccessLayer::IDeviceManager> deviceManager,
                        boost::shared_ptr<hardware::usb::IDevicesLister> usbDevicesLister,
                        boost::shared_ptr<dateTime::CTimeZoneDatabase> timezoneDatabase,
@@ -111,14 +110,14 @@ namespace web::rest::service
       void applySystemBindings(
          const boost::shared_ptr<shared::CDataContainer>& schema,
          const boost::shared_ptr<const shared::plugin::information::IInformation>& pluginInformation) const;
-      static std::string translatePluginFullState(const boost::shared_ptr<const shared::CDataContainer>& pluginLabels,
-                                                  const std::vector<std::string>& acceptLanguages,
-                                                  const boost::shared_ptr<const shared::CDataContainer>& fullState);
+      std::string translatePluginFullState(const boost::shared_ptr<const shared::CDataContainer>& pluginLabels,
+                                           const std::vector<std::string>& acceptLanguages,
+                                           const boost::shared_ptr<const shared::CDataContainer>& fullState) const;
 
       boost::shared_ptr<const shared::plugin::information::IInformation> findPlugin(const std::string& pluginType) const;
 
       boost::shared_ptr<database::IDataProvider> _dataProvider;
-      boost::shared_ptr<pluginSystem::CManager> _pluginManager;
+      std::shared_ptr<pluginSystem::CManager> _pluginManager;
       boost::shared_ptr<dataAccessLayer::IDeviceManager> _deviceManager;
       boost::shared_ptr<hardware::usb::IDevicesLister> _usbDevicesLister;
       boost::shared_ptr<dateTime::CTimeZoneDatabase> _timezoneDatabase;

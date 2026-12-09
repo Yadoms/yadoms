@@ -20,6 +20,6 @@ namespace web::oatpp_server
       // [END] oatpp::web::server::HttpRequestHandler Implementation
 
    private:
-      std::shared_ptr<oatpp::websocket::ConnectionHandler> m_websocketConnectionHandler;
+      std::shared_ptr<oatpp::websocket::ConnectionHandler> _websocketConnectionHandler;
    };
 }

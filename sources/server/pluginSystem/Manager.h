@@ -37,6 +37,7 @@ namespace pluginSystem
       /// \param [in]   dataAccessLayer         The database access layer
       /// \param [in]   location                The location
       /// \param [in]   taskScheduler           The task scheduler
+      /// \param [in]   translator              The translator
       /// \param [in]   developperMode          Developper mode
       //--------------------------------------------------------------
       explicit CManager(const boost::shared_ptr<const IPathProvider>& pathProvider,
@@ -45,6 +46,7 @@ namespace pluginSystem
                         const boost::shared_ptr<dataAccessLayer::IDataAccessLayer>& dataAccessLayer,
                         boost::shared_ptr<shared::ILocation> location,
                         boost::shared_ptr<task::CScheduler> taskScheduler,
+                        std::shared_ptr<i18n::ITranslator> translator,
                         bool developperMode);
 
       CManager(const CManager&) = delete;
@@ -270,6 +272,8 @@ namespace pluginSystem
       //--------------------------------------------------------------
       void notifyDeviceRemoved(int deviceId) const;
 
+      std::shared_ptr<i18n::ITranslator> translator() const;
+
    private:
       //-----------------------------------------------------
       ///\brief               Start all instances
@@ -299,49 +303,50 @@ namespace pluginSystem
       //--------------------------------------------------------------
       /// \brief			The plugin system factory
       //--------------------------------------------------------------
-      boost::shared_ptr<IFactory> m_factory;
+      boost::shared_ptr<IFactory> _factory;
 
       //--------------------------------------------------------------
       /// \brief			The available plugin map
       //--------------------------------------------------------------
-      IFactory::AvailablePluginMap m_availablePlugins;
-      mutable boost::recursive_mutex m_availablePluginsMutex;
+      IFactory::AvailablePluginMap _availablePlugins;
+      mutable boost::recursive_mutex _availablePluginsMutex;
 
       //--------------------------------------------------------------
       /// \brief			Global database accessor
       //--------------------------------------------------------------
-      boost::shared_ptr<database::IDataProvider> m_dataProvider;
+      boost::shared_ptr<database::IDataProvider> _dataProvider;
 
       //--------------------------------------------------------------
       /// \brief			Shortcut to plugins in database
       //--------------------------------------------------------------
-      boost::shared_ptr<database::IPluginRequester> m_pluginDbTable;
+      boost::shared_ptr<database::IPluginRequester> _pluginDbTable;
 
       //--------------------------------------------------------------
       /// \brief			Plugin qualifier
       //--------------------------------------------------------------
-      const boost::shared_ptr<IQualifier> m_qualifier;
+      const boost::shared_ptr<IQualifier> _qualifier;
 
       //--------------------------------------------------------------
       /// \brief			Supervisor event handler
       //--------------------------------------------------------------
-      boost::shared_ptr<shared::event::CEventHandler> m_supervisor;
+      boost::shared_ptr<shared::event::CEventHandler> _supervisor;
 
       //--------------------------------------------------------------
       /// \brief			Data access layer
       //--------------------------------------------------------------
-      boost::shared_ptr<dataAccessLayer::IDataAccessLayer> m_dataAccessLayer;
+      boost::shared_ptr<dataAccessLayer::IDataAccessLayer> _dataAccessLayer;
 
       //--------------------------------------------------------------
       /// \brief			Task scheduler
       //--------------------------------------------------------------
-      boost::shared_ptr<task::CScheduler> m_taskScheduler;
+      boost::shared_ptr<task::CScheduler> _taskScheduler;
+      std::shared_ptr<i18n::ITranslator> _translator;
 
       //--------------------------------------------------------------
       /// \brief			Map of all running instances, and its mutex (key are plugin instance id)
       //--------------------------------------------------------------
-      std::map<int, boost::shared_ptr<IInstance>> m_runningInstances;
-      mutable boost::recursive_mutex m_runningInstancesMutex;
+      std::map<int, boost::shared_ptr<IInstance>> _runningInstances;
+      mutable boost::recursive_mutex _runningInstancesMutex;
       boost::shared_ptr<shared::ILocation> _location;
    };
-} // namespace pluginSystem
+}

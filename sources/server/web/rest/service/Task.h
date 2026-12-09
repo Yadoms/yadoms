@@ -30,7 +30,7 @@ namespace web::rest::service
    private:
       boost::shared_ptr<task::CScheduler> _taskManager;
       boost::shared_ptr<std::vector<boost::shared_ptr<IRestEndPoint>>> _endPoints;
-      static inline const std::string _restKeyword = "task";
+      static inline const std::string RestKeyword = "task";
 
       static boost::shared_ptr<shared::CDataContainer> serialize(const boost::shared_ptr<const task::IInstance>& instance);
       boost::shared_ptr<IAnswer> getTasksV2(const boost::shared_ptr<IRequest>& request) const;

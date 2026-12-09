@@ -4,7 +4,8 @@
 #include "../action/IAction.h"
 #include "Notification.hpp"
 
-namespace notification { namespace basic {
+namespace notification::basic
+{
       
    //-----------------------------
    ///\brief Basic observer, just expect a matching notification type
@@ -19,25 +20,23 @@ namespace notification { namespace basic {
       ///\param [in] action The action (what to do when the good notification appears)
       //-----------------------------
       explicit CObserver(boost::shared_ptr< action::IAction<T> > action)
-         :m_action(action)
+         :_action(action)
       {
       }
 
-      //-----------------------------
-      ///\brief Destructor
-      //-----------------------------
-      virtual ~CObserver() {
+      ~CObserver() override
+      {
       }
 
       //IObserver implementation
-      void observe(const boost::shared_ptr< INotification > n)
+      void observe(const boost::shared_ptr< INotification > n) override
       {
          //check notification is good type
          boost::shared_ptr< CNotification<T> > notif = boost::dynamic_pointer_cast< CNotification<T> >(n);
-         if (notif && m_action)
+         if (notif && _action)
          {
             //do notification
-            m_action->sendNotification(notif->getObject());
+            _action->sendNotification(notif->getObject());
          }
       }
       // [END] - IObserver implementation
@@ -46,9 +45,8 @@ namespace notification { namespace basic {
       //-----------------------------
       ///\brief The action to process when notification is posted
       //-----------------------------
-      boost::shared_ptr< action::IAction<T> > m_action;
+      boost::shared_ptr< action::IAction<T> > _action;
    };
 
 
-} // namespace observer
-} // namespace notification
+}

@@ -120,21 +120,6 @@ namespace shared
       static std::vector<std::string> splitAnyOfAndCompress(std::string_view input,
                                                             std::string_view seps);
 
-
-      /// @brief Trim string at beginning and end (in place)
-      /// @param input Input string containing keys to replace
-      /// @param replacements Map containing replacement strings
-      /// @param keyEncapsulationStartToken Token starting the key in input string
-      /// @param keyEncapsulationendToken Token ending the key in input string
-      /// @example :
-      /// input = "Replace {{first}} and {{second}} in my string"
-      /// replacement = { { "first": "value1" }, { "second": "value2" } }
-      /// ==> returns "Replace value1 and value2 in my string"
-      static std::string replaceValues(const std::string& input,
-                                       const std::map<std::string, std::string>& replacements,
-                                       const std::string& keyEncapsulationStartToken = "{{",
-                                       const std::string& keyEncapsulationendToken = "}}");
-
       //
       /// \brief        Replace all occurences of subtring in a string
       /// \param [in]   input : the main string

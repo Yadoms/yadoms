@@ -2340,19 +2340,16 @@ namespace shared
    template <typename Type>
    std::map<std::string, Type> CDataContainer::getAsMap(const std::string& parameterName, const char pathChar) const
    {
-      std::map<std::string, Type> result;
-
       const auto found = findValue(parameterName, pathChar);
       if (!found || !found->IsObject())
-         return result;
+         return {};
 
       const auto path = !parameterName.empty() ? (parameterName + pathChar) : "";
 
+      std::map<std::string, Type> result;
       for (rapidjson::Value::ConstMemberIterator i = found->MemberBegin(); i != found->MemberEnd(); ++i)
-      {
          result[i->name.GetString()] = get<Type>(path + i->name.GetString(), pathChar);
-      }
 
       return result;
    }
-} // namespace shared
+}

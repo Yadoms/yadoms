@@ -21,7 +21,7 @@ namespace communication
       //----------------------------------------------
       CPluginGateway(boost::shared_ptr<database::IDataProvider> dataProvider,
                      boost::shared_ptr<dataAccessLayer::IAcquisitionHistorizer> acquisitionHistorizer,
-                     boost::shared_ptr<pluginSystem::CManager> pluginManager);
+                     std::shared_ptr<pluginSystem::CManager> pluginManager);
 
       CPluginGateway(const CPluginGateway&) = delete;
       CPluginGateway(CPluginGateway&&) = delete;
@@ -49,7 +49,7 @@ namespace communication
 
    private:
       boost::shared_ptr<database::IDataProvider> _dataProvider;
-      boost::shared_ptr<pluginSystem::CManager> _pluginManager;
+      std::shared_ptr<pluginSystem::CManager> _pluginManager;
       boost::shared_ptr<dataAccessLayer::IAcquisitionHistorizer> _acquisitionHistorizer;
    };
 }

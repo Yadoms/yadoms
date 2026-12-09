@@ -18,8 +18,8 @@ CExtraQuery::CExtraQuery(const boost::shared_ptr<pluginSystem::IInstance>& plugi
    if (!query->getData()->device().empty())
       mainKeyword = ":deviceExtraQueries.";
 
-   _taskName = "plugins." + _pluginInstance->aboutPlugin()->getType() + mainKeyword + query->getData()->query() + ".name";
-   _relatedComponent = "plugins." + std::to_string(_pluginInstance->about()->Id());
+   _taskName = "plugin." + _pluginInstance->aboutPlugin()->getType() + mainKeyword + query->getData()->query() + ".name";
+   _relatedComponent = "plugin." + std::to_string(_pluginInstance->about()->Id());
 }
 
 std::string CExtraQuery::getName() const

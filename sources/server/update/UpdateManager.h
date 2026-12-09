@@ -15,7 +15,7 @@ namespace update
    {
    public:
       CUpdateManager(boost::shared_ptr<task::CScheduler> taskScheduler,
-                     boost::shared_ptr<pluginSystem::CManager> pluginManager,
+         std::shared_ptr<pluginSystem::CManager> pluginManager,
                      boost::shared_ptr<automation::interpreter::IManager> interpreterManager,
                      boost::shared_ptr<dataAccessLayer::IEventLogger> eventLogger,
                      bool developerMode,
@@ -117,7 +117,7 @@ namespace update
       const boost::shared_ptr<task::CScheduler> _taskScheduler;
 
 
-      boost::shared_ptr<pluginSystem::CManager> _pluginManager;
+      std::shared_ptr<pluginSystem::CManager> _pluginManager;
       boost::shared_ptr<automation::interpreter::IManager> _interpreterManager;
 
       boost::shared_ptr<dataAccessLayer::IEventLogger> _eventLogger;

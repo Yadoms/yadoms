@@ -6,7 +6,7 @@
 #include "RestEndPoint.h"
 #include "stdafx.h"
 #include "communication/callback/SynchronousCallback.h"
-#include "i18n/Translater.h"
+#include "i18n/ITranslator.h"
 #include "pluginSystem/BindingQueryData.h"
 #include "pluginSystem/ExtraQueryData.h"
 #include "shared/exception/EmptyResult.hpp"
@@ -658,7 +658,7 @@ void CPlugin::applySystemBindings(
 
 std::string CPlugin::translatePluginFullState(const boost::shared_ptr<const shared::CDataContainer>& pluginLabels,
                                               const std::vector<std::string>& acceptLanguages,
-                                              const boost::shared_ptr<const shared::CDataContainer>& fullState)
+                                              const boost::shared_ptr<const shared::CDataContainer>& fullState) const
 {
    if (pluginLabels->empty() || fullState->empty())
       return {};
@@ -668,33 +668,16 @@ std::string CPlugin::translatePluginFullState(const boost::shared_ptr<const shar
       && state != shared::plugin::yPluginApi::historization::EPluginState::kCustom)
       return {};
 
-   auto messageId = fullState->get<std::string>("messageId");
+   const auto messageId = fullState->get<std::string>("messageId");
 
    if (messageId.empty())
       return {};
 
-   try
-   {
-      // Find first in the common labels, then in the plugin labels
-      auto message = i18n::CTranslater::tryToTranslate(messageId, acceptLanguages);
-      if (message.empty())
-         message = pluginLabels->get<std::string>(messageId);
+   const auto messageData = fullState->getAsMap<std::string>("messageData");
 
-      if (!fullState->exists("messageData"))
-         return message; // NOLINT(clang-diagnostic-nrvo)
-
-      const auto messageData = fullState->get<std::string>("messageData");
-      if (messageData.empty())
-         return message; // NOLINT(clang-diagnostic-nrvo)
-
-      return shared::CStringExtension::replaceValues(message,
-                                                     shared::CDataContainer(messageData).getAsMap<std::string>({}));
-   }
-   catch (const std::exception& e)
-   {
-      YADOMS_LOG(warning) << "Fail to translate plugin full state, message " << messageId << " : " << e.what();
-      return messageId; // NOLINT(clang-diagnostic-nrvo)
-   }
+   return _pluginManager->translator()->translate(messageId,
+                                                  messageData,
+                                                  acceptLanguages);
 }
 
 boost::shared_ptr<const shared::plugin::information::IInformation> CPlugin::findPlugin(const std::string& pluginType) const

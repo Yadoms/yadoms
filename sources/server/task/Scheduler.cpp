@@ -15,10 +15,12 @@
 
 using namespace task;
 
-CScheduler::CScheduler(boost::shared_ptr<dataAccessLayer::IEventLogger> eventLogger)
+CScheduler::CScheduler(boost::shared_ptr<dataAccessLayer::IEventLogger> eventLogger,
+                       std::shared_ptr<i18n::ITranslator> translator)
    : CThreadBase("Task_Scheduler"),
      _eventLogger(std::move(eventLogger)),
-     _taskEventHandler(boost::make_shared<shared::event::CEventHandler>())
+     _taskEventHandler(boost::make_shared<shared::event::CEventHandler>()),
+     _translator(std::move(translator))
 {
 }
 
@@ -242,4 +244,9 @@ std::vector<boost::shared_ptr<IInstance>> CScheduler::getAllTasks()
                   });
 
    return list;
+}
+
+std::shared_ptr<i18n::ITranslator> CScheduler::translator()
+{
+   return _translator;
 }

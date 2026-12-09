@@ -21,22 +21,22 @@ using namespace web::rest::service;
 
 boost::shared_ptr<std::vector<boost::shared_ptr<IRestEndPoint>>> CDevice::endPoints()
 {
-   if (m_endPoints != nullptr)
-      return m_endPoints;
+   if (_endPoints != nullptr)
+      return _endPoints;
 
-   m_endPoints = boost::make_shared<std::vector<boost::shared_ptr<IRestEndPoint>>>();
+   _endPoints = boost::make_shared<std::vector<boost::shared_ptr<IRestEndPoint>>>();
 
-   m_endPoints->push_back(MAKE_ENDPOINT(kGet, "devices/", getDevicesV2));
-   m_endPoints->push_back(MAKE_ENDPOINT(kGet, "devices/{id}/", getDevicesV2));
-   m_endPoints->push_back(MAKE_ENDPOINT(kPost, "devices/{id}/extra-query/{query}", sendExtraQueryToDeviceV2));
+   _endPoints->push_back(MAKE_ENDPOINT(kGet, "devices/", getDevicesV2));
+   _endPoints->push_back(MAKE_ENDPOINT(kGet, "devices/{id}/", getDevicesV2));
+   _endPoints->push_back(MAKE_ENDPOINT(kPost, "devices/{id}/extra-query/{query}", sendExtraQueryToDeviceV2));
    //TODO RAF REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (m_restKeyword)("*")("compatibleForMergeDevice"), getCompatibleForMergeDeviceV1)
    //TODO RAF REGISTER_DISPATCHER_HANDLER_WITH_INDIRECTOR(dispatcher, "PUT", (m_restKeyword)("merge"), mergeDevicesV1, transactionalMethodV1)
 
-   m_endPoints->push_back(MAKE_ENDPOINT(kPost, "devices", createDeviceV2));
-   m_endPoints->push_back(MAKE_ENDPOINT(kPatch, "devices/{id}", updateDeviceV2));
-   m_endPoints->push_back(MAKE_ENDPOINT(kDelete, "devices/{id}", deleteDeviceV2));
+   _endPoints->push_back(MAKE_ENDPOINT(kPost, "devices", createDeviceV2));
+   _endPoints->push_back(MAKE_ENDPOINT(kPatch, "devices/{id}", updateDeviceV2));
+   _endPoints->push_back(MAKE_ENDPOINT(kDelete, "devices/{id}", deleteDeviceV2));
 
-   return m_endPoints;
+   return _endPoints;
 }
 
 bool CDevice::isPluginStateDevice(const database::entities::CDevice& device)
@@ -96,7 +96,7 @@ boost::shared_ptr<web::rest::IAnswer> CDevice::getDevicesV2(const boost::shared_
       auto withPluginState = request->queryParamExists("withPluginState");
       const auto onlyDeletable = request->queryParamExists("deletable");
 
-      const auto systemPluginId = m_dataProvider->getPluginRequester()->getSystemInstance()->Id();
+      const auto systemPluginId = _dataProvider->getPluginRequester()->getSystemInstance()->Id();
 
       if (onlyDeletable)
       {
@@ -117,7 +117,7 @@ boost::shared_ptr<web::rest::IAnswer> CDevice::getDevicesV2(const boost::shared_
       boost::shared_ptr<IAnswer> answer;
 
       // Process the request
-      m_deviceRequester->getDevices(
+      _deviceRequester->getDevices(
          deviceId,
          fromPluginInstanceId,
          fromFriendlyName,
@@ -249,8 +249,8 @@ boost::shared_ptr<shared::CDataContainer> CDevice::getDeviceConfigurationSchema(
 boost::shared_ptr<const shared::plugin::information::IInformation> CDevice::findPluginInformation(
    const boost::shared_ptr<database::entities::CDevice>& device) const
 {
-   const auto pluginType = m_dataProvider->getPluginRequester()->getInstance(device->PluginId())->Type();
-   const auto plugins = m_pluginManager->getPluginList();
+   const auto pluginType = _dataProvider->getPluginRequester()->getInstance(device->PluginId())->Type();
+   const auto plugins = _pluginManager->getPluginList();
    const auto pluginInformation = std::find_if(
       plugins.begin(),
       plugins.end(),
@@ -312,12 +312,12 @@ boost::shared_ptr<shared::CDataContainer> CDevice::getDeviceDynamicConfiguration
    if (!pluginInformation->getDeviceDynamicConfigurationSchema())
       return shared::CDataContainer::EmptyContainerSharedPtr;
 
-   if (!m_pluginManager->isInstanceRunning(device->PluginId()))
+   if (!_pluginManager->isInstanceRunning(device->PluginId()))
       return shared::CDataContainer::make(std::map<std::string, std::string>(
          {{"error", "Fail to get device configuration schema, plugin is not running"}}));
 
    communication::callback::CSynchronousCallback<boost::shared_ptr<shared::CDataContainer>> cb;
-   m_messageSender.sendDeviceConfigurationSchemaRequest(device->Id(), cb);
+   _messageSender.sendDeviceConfigurationSchemaRequest(device->Id(), cb);
 
    switch (cb.waitForResult())
    {
@@ -378,16 +378,16 @@ boost::shared_ptr<web::rest::IAnswer> CDevice::sendExtraQueryToDeviceV2(const bo
 
       return CHelpers::transactionalMethodV2(
          request,
-         m_dataProvider,
+         _dataProvider,
          [this, &deviceId, &query](const auto& req) -> boost::shared_ptr<IAnswer>
          {
-            const auto device = m_deviceRequester->getDevice(deviceId);
+            const auto device = _deviceRequester->getDevice(deviceId);
 
             if (isPluginStateDevice(*device))
                return boost::make_shared<CErrorAnswer>(shared::http::ECodes::kForbidden,
                                                        "extra query is not supported by pluginState device");
 
-            const auto taskId = m_messageSender.sendExtraQueryAsync(device->PluginId(),
+            const auto taskId = _messageSender.sendExtraQueryAsync(device->PluginId(),
                                                                     boost::make_shared<pluginSystem::CExtraQueryData>(query,
                                                                        req->body().empty()
                                                                           ? shared::CDataContainer::make()
@@ -412,7 +412,7 @@ boost::shared_ptr<web::rest::IAnswer> CDevice::sendExtraQueryToDeviceV2(const bo
 std::string CDevice::generateUniqueDeviceName(const int pluginId) const
 {
    static const std::regex DeviceNamePattern("^manuallyCreatedDevice_([[:digit:]]*)$");
-   const auto& devices = m_dataProvider->getDeviceRequester()->getDevices(pluginId,
+   const auto& devices = _dataProvider->getDeviceRequester()->getDevices(pluginId,
                                                                           true);
    unsigned int lastNumber = 0;
    for (const auto& device : devices)
@@ -434,7 +434,7 @@ boost::shared_ptr<web::rest::IAnswer> CDevice::createDeviceV2(const boost::share
    {
       return CHelpers::transactionalMethodV2(
          request,
-         m_dataProvider,
+         _dataProvider,
          [this](const auto& req) -> boost::shared_ptr<IAnswer>
          {
             shared::CDataContainer deviceData(req->body());
@@ -480,14 +480,14 @@ boost::shared_ptr<web::rest::IAnswer> CDevice::createDeviceV2(const boost::share
             try
             {
                // Declare device
-               const auto device = m_deviceManager->createDevice(deviceToCreate);
+               const auto device = _deviceManager->createDevice(deviceToCreate);
 
                // Send request to plugin
                communication::callback::CSynchronousCallback<std::string> cb;
                const pluginSystem::CManuallyDeviceCreationData data(device->Name(),
                                                                     device->Type(),
                                                                     device->Configuration());
-               m_messageSender.sendManuallyDeviceCreationRequest(device->PluginId(),
+               _messageSender.sendManuallyDeviceCreationRequest(device->PluginId(),
                                                                  data,
                                                                  cb);
 
@@ -519,9 +519,9 @@ boost::shared_ptr<web::rest::IAnswer> CDevice::createDeviceV2(const boost::share
             {
                YADOMS_LOG(error) << "Error creating device : " << ex.what() << ", will rollback...";
 
-               if (m_dataProvider->getDeviceRequester()->deviceExists(deviceToCreate->PluginId(),
+               if (_dataProvider->getDeviceRequester()->deviceExists(deviceToCreate->PluginId(),
                                                                       deviceToCreate->Name()))
-                  m_dataProvider->getDeviceRequester()->removeDevice(deviceToCreate->PluginId(),
+                  _dataProvider->getDeviceRequester()->removeDevice(deviceToCreate->PluginId(),
                                                                      deviceToCreate->Name());
                throw;
             }
@@ -555,7 +555,7 @@ boost::shared_ptr<web::rest::IAnswer> CDevice::updateDeviceV2(const boost::share
          return boost::make_shared<CErrorAnswer>(shared::http::ECodes::kBadRequest,
                                                  "body was not provided");
 
-      if (isPluginStateDevice(*m_deviceRequester->getDevice(deviceId, true)))
+      if (isPluginStateDevice(*_deviceRequester->getDevice(deviceId, true)))
          return boost::make_shared<CErrorAnswer>(shared::http::ECodes::kForbidden,
                                                  "pluginState device can not be modified");
 
@@ -582,10 +582,10 @@ boost::shared_ptr<web::rest::IAnswer> CDevice::updateDeviceV2(const boost::share
       if (body->exists("blacklist"))
          deviceToUpdate.Blacklist = body->get<bool>("blacklist");
 
-      m_deviceManager->updateDevice(deviceToUpdate);
+      _deviceManager->updateDevice(deviceToUpdate);
 
       if (deviceToUpdate.Blacklist.isDefined() && deviceToUpdate.Blacklist())
-         m_deviceManager->cleanupDevice(deviceId);
+         _deviceManager->cleanupDevice(deviceId);
 
       return boost::make_shared<CNoContentAnswer>();
    }
@@ -602,7 +602,7 @@ boost::shared_ptr<web::rest::IAnswer> CDevice::deleteDeviceV2(const boost::share
    {
       return CHelpers::transactionalMethodV2(
          request,
-         m_dataProvider,
+         _dataProvider,
          [this](const auto& req) -> boost::shared_ptr<IAnswer>
          {
             // ID
@@ -612,13 +612,13 @@ boost::shared_ptr<web::rest::IAnswer> CDevice::deleteDeviceV2(const boost::share
                                                        "device id was not provided");
             const auto deviceId = static_cast<int>(std::stol(id));
 
-            if (m_deviceRequester->deviceExists(deviceId)
-               && isPluginStateDevice(*m_deviceRequester->getDevice(deviceId, true)))
+            if (_deviceRequester->deviceExists(deviceId)
+               && isPluginStateDevice(*_deviceRequester->getDevice(deviceId, true)))
                return boost::make_shared<CErrorAnswer>(shared::http::ECodes::kForbidden,
                                                        "pluginState device can not be deleted");
 
-            m_pluginManager->notifyDeviceRemoved(deviceId);
-            m_deviceManager->removeDevice(deviceId);
+            _pluginManager->notifyDeviceRemoved(deviceId);
+            _deviceManager->removeDevice(deviceId);
 
             return boost::make_shared<CNoContentAnswer>();
          });

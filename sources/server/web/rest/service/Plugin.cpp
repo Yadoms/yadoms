@@ -15,7 +15,7 @@ using namespace web::rest::service;
 
 
 CPlugin::CPlugin(boost::shared_ptr<database::IDataProvider> dataProvider,
-                 boost::shared_ptr<pluginSystem::CManager> pluginManager,
+                 std::shared_ptr<pluginSystem::CManager> pluginManager,
                  boost::shared_ptr<dataAccessLayer::IDeviceManager> deviceManager,
                  boost::shared_ptr<hardware::usb::IDevicesLister> usbDevicesLister,
                  boost::shared_ptr<dateTime::CTimeZoneDatabase> timezoneDatabase,
@@ -535,7 +535,7 @@ boost::shared_ptr<shared::serialization::IDataSerializable> CPlugin::getPluginDe
 
          shared::CDataContainer t;
          t.set("devices", _dataProvider->getDeviceRequester()->getDevices(instanceId,
-                                                                           true));
+                                                                          true));
          return poco::CRestResult::GenerateSuccess(t);
       }
 
@@ -644,7 +644,7 @@ std::string CPlugin::generateUniqueDeviceName(int pluginId) const
 {
    static const boost::regex DeviceNamePattern("^manuallyCreatedDevice_([[:digit:]]*)$");
    const auto& devices = _dataProvider->getDeviceRequester()->getDevices(pluginId,
-                                                                          true);
+                                                                         true);
    unsigned int lastNumber = 0;
    for (const auto& device : devices)
    {
@@ -684,14 +684,14 @@ boost::shared_ptr<shared::serialization::IDataSerializable> CPlugin::createDevic
          {
             // Declare device
             const auto& device = _deviceManager->createDevice(pluginId,
-                                                               deviceName,
-                                                               content.get<std::string>("name"),
-                                                               content.get<std::string>("type"),
-                                                               content.exists("model") ? content.get<std::string>("model") : "",
-                                                               shared::CDataContainer::make());
+                                                              deviceName,
+                                                              content.get<std::string>("name"),
+                                                              content.get<std::string>("type"),
+                                                              content.exists("model") ? content.get<std::string>("model") : "",
+                                                              shared::CDataContainer::make());
             _dataProvider->getDeviceRequester()->updateDeviceConfiguration(device->Id(),
-                                                                            content.get<boost::shared_ptr<shared::CDataContainer>>(
-                                                                               "configuration"));
+                                                                           content.get<boost::shared_ptr<shared::CDataContainer>>(
+                                                                              "configuration"));
 
             // Send request to plugin
             communication::callback::CSynchronousCallback<std::string> cb;
@@ -699,8 +699,8 @@ boost::shared_ptr<shared::serialization::IDataSerializable> CPlugin::createDevic
                                                                  content.get<std::string>("type"),
                                                                  content.get<boost::shared_ptr<shared::CDataContainer>>("configuration"));
             _messageSender.sendManuallyDeviceCreationRequest(pluginId,
-                                                              data,
-                                                              cb);
+                                                             data,
+                                                             cb);
 
             // Wait for result
             switch (cb.waitForResult())
@@ -734,9 +734,9 @@ boost::shared_ptr<shared::serialization::IDataSerializable> CPlugin::createDevic
          catch (shared::exception::CException& ex)
          {
             if (_dataProvider->getDeviceRequester()->deviceExists(pluginId,
-                                                                   deviceName))
+                                                                  deviceName))
                _dataProvider->getDeviceRequester()->removeDevice(pluginId,
-                                                                  deviceName);
+                                                                 deviceName);
             return poco::CRestResult::GenerateError(ex);
          }
       }

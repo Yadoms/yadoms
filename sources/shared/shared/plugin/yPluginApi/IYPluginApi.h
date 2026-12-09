@@ -172,7 +172,7 @@ namespace shared::plugin::yPluginApi
             ///\note In case of setting states kError or kStopped, plugin must be effectively stopped within 10 seconds or it will be killed.
             ///\details Example of a call with custom message containing a parameter :
             /// api->setPluginState(yApi::historization::EPluginState::kCustom,
-            ///                     "lastRequestFailed",
+            ///                     "customLabels.pluginState.lastRequestFailed",
             ///                     {{"error", exception.what()}});
             /// with "lastRequestFailed" declared in your locale file (ie en.json), like :
             ///  "customLabels": {

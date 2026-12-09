@@ -57,13 +57,13 @@ namespace web::oatpp_server
                              const boost::shared_ptr<IAuthentication>& authentication) const;
 
 
-      std::shared_ptr<oatpp::web::server::HttpConnectionHandler> m_httpConnectionHandler;
-      std::shared_ptr<oatpp::network::ServerConnectionProvider> m_tcpConnectionProvider;
-      std::shared_ptr<CWebSocketConnection> m_websocketConnection;
-      std::shared_ptr<oatpp::websocket::ConnectionHandler> m_websocketConnectionHandler;
-      std::shared_ptr<oatpp::network::Server> m_server;
-      std::thread m_serverThread;
+      std::shared_ptr<oatpp::web::server::HttpConnectionHandler> _httpConnectionHandler;
+      std::shared_ptr<oatpp::network::ServerConnectionProvider> _tcpConnectionProvider;
+      std::shared_ptr<CWebSocketConnection> _websocketConnection;
+      std::shared_ptr<oatpp::websocket::ConnectionHandler> _websocketConnectionHandler;
+      std::shared_ptr<oatpp::network::Server> _server;
+      std::thread _serverThread;
 
-      boost::shared_ptr<std::vector<boost::shared_ptr<rest::service::IRestService>>> m_restServices;
+      boost::shared_ptr<std::vector<boost::shared_ptr<rest::service::IRestService>>> _restServices;
    };
 }

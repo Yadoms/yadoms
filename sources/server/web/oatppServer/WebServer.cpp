@@ -29,7 +29,7 @@ CWebServer::CWebServer(const std::string& address,
                        boost::shared_ptr<std::vector<boost::shared_ptr<rest::service::IRestService>>> restServices,
                        const std::string& webSocketKeywordBase,
                        const boost::shared_ptr<IAuthentication>& authentication)
-   : m_restServices(std::move(restServices))
+   : _restServices(std::move(restServices))
 {
    oatpp::Environment::init();
 
@@ -42,13 +42,13 @@ CWebServer::CWebServer(const std::string& address,
                      restKeywordBase,
                      authentication);
 
-   m_httpConnectionHandler = oatpp::web::server::HttpConnectionHandler::createShared(httpRouter);
+   _httpConnectionHandler = oatpp::web::server::HttpConnectionHandler::createShared(httpRouter);
 
-   m_httpConnectionHandler->setErrorHandler(std::make_shared<CErrorHandler>());
+   _httpConnectionHandler->setErrorHandler(std::make_shared<CErrorHandler>());
 
    // Add CORS-enabling interceptors
-   m_httpConnectionHandler->addRequestInterceptor(std::make_shared<oatpp::web::server::interceptor::AllowOptionsGlobal>());
-   m_httpConnectionHandler->addResponseInterceptor(std::make_shared<oatpp::web::server::interceptor::AllowCorsGlobal>(
+   _httpConnectionHandler->addRequestInterceptor(std::make_shared<oatpp::web::server::interceptor::AllowOptionsGlobal>());
+   _httpConnectionHandler->addResponseInterceptor(std::make_shared<oatpp::web::server::interceptor::AllowCorsGlobal>(
       "*",
       "GET, POST, OPTIONS, PATCH, PUT, DELETE",
       "DNT, User-Agent, X-Requested-With, If-Modified-Since, Cache-Control, Content-Type, Range, Authorization",
@@ -59,7 +59,7 @@ CWebServer::CWebServer(const std::string& address,
       // HTTPS
       const auto config = oatpp::openssl::Config::createDefaultServerConfigShared(httpsLocalCertificateFile.string(),
                                                                                   httpsPrivateKeyFile.string());
-      m_tcpConnectionProvider = oatpp::openssl::server::ConnectionProvider::createShared(
+      _tcpConnectionProvider = oatpp::openssl::server::ConnectionProvider::createShared(
          config,
          {
             (address.empty() ? "0.0.0.0" : address).c_str(),
@@ -70,23 +70,23 @@ CWebServer::CWebServer(const std::string& address,
    else
    {
       // HTTP
-      m_tcpConnectionProvider = oatpp::network::tcp::server::ConnectionProvider::createShared(
+      _tcpConnectionProvider = oatpp::network::tcp::server::ConnectionProvider::createShared(
          {
             (address.empty() ? "0.0.0.0" : address).c_str(),
             port
          });
    }
 
-   m_server = std::make_shared<oatpp::network::Server>(m_tcpConnectionProvider,
-                                                       m_httpConnectionHandler);
+   _server = std::make_shared<oatpp::network::Server>(_tcpConnectionProvider,
+                                                       _httpConnectionHandler);
 
    // Websocket
-   m_websocketConnection = std::make_shared<CWebSocketConnection>();
-   m_websocketConnectionHandler = oatpp::websocket::ConnectionHandler::createShared();
-   m_websocketConnectionHandler->setSocketInstanceListener(m_websocketConnection);
+   _websocketConnection = std::make_shared<CWebSocketConnection>();
+   _websocketConnectionHandler = oatpp::websocket::ConnectionHandler::createShared();
+   _websocketConnectionHandler->setSocketInstanceListener(_websocketConnection);
    httpRouter->route("GET",
                      std::string("/" + webSocketKeywordBase + "/v2").c_str(),
-                     std::make_shared<CWebsocketRequestHandler>(m_websocketConnectionHandler));
+                     std::make_shared<CWebsocketRequestHandler>(_websocketConnectionHandler));
 
    start();
 }
@@ -99,34 +99,34 @@ CWebServer::~CWebServer()
 
 void CWebServer::start()
 {
-   m_serverThread = std::thread([this]
+   _serverThread = std::thread([this]
    {
-      m_server->run();
+      _server->run();
    });
 }
 
 void CWebServer::stop()
 {
-   if (!m_serverThread.joinable())
+   if (!_serverThread.joinable())
       return;
 
    // Close websocket
-   m_websocketConnection->close();
-   m_websocketConnectionHandler->stop();
+   _websocketConnection->close();
+   _websocketConnectionHandler->stop();
 
    // First, stop the ServerConnectionProvider so we don't accept any new connections
-   m_tcpConnectionProvider->stop();
+   _tcpConnectionProvider->stop();
 
    // Stop server if still running
-   if (m_server->getStatus() == oatpp::network::Server::STATUS_RUNNING)
-      m_server->stop();
+   if (_server->getStatus() == oatpp::network::Server::STATUS_RUNNING)
+      _server->stop();
 
    // Finally, stop the ConnectionHandler and wait until all running connections are closed
-   m_httpConnectionHandler->stop();
+   _httpConnectionHandler->stop();
 
    // Wait for thread stopped
-   if (m_serverThread.joinable())
-      m_serverThread.join();
+   if (_serverThread.joinable())
+      _serverThread.join();
 }
 
 void CWebServer::refreshWebPagesRoutes(const std::shared_ptr<oatpp::web::server::HttpRouter>& httpRouter,
@@ -161,7 +161,7 @@ void CWebServer::refreshRestRoutes(const std::shared_ptr<oatpp::web::server::Htt
                                    const std::string& restKeywordBase,
                                    const boost::shared_ptr<IAuthentication>& authentication) const
 {
-   for (const auto& service : *m_restServices)
+   for (const auto& service : *_restServices)
    {
       for (const auto& endPoint : *service->endPoints())
       {

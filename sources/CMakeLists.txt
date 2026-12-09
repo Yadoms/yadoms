@@ -437,8 +437,9 @@ set(YADOMS_SRC
   
    server/i18n/Labels.h
    server/i18n/Labels.cpp
-   server/i18n/Translater.h
-   server/i18n/Translater.cpp
+   server/i18n/ITranslator.h
+   server/i18n/Translator.h
+   server/i18n/Translator.cpp
   
    server/hardware/usb/DevicesListerFactory.h
    server/hardware/usb/IDevice.h

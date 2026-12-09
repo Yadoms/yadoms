@@ -11,7 +11,7 @@ using namespace communication;
 
 CPluginGateway::CPluginGateway(boost::shared_ptr<database::IDataProvider> dataProvider,
                                boost::shared_ptr<dataAccessLayer::IAcquisitionHistorizer> acquisitionHistorizer,
-                               boost::shared_ptr<pluginSystem::CManager> pluginManager)
+                               std::shared_ptr<pluginSystem::CManager> pluginManager)
    : _dataProvider(std::move(dataProvider)),
      _pluginManager(std::move(pluginManager)),
      _acquisitionHistorizer(std::move(acquisitionHistorizer))

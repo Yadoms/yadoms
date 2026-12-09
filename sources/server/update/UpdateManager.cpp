@@ -21,7 +21,7 @@ using namespace update;
 static constexpr auto NextScanTimerEventId = shared::event::kUserFirstId;
 
 CUpdateManager::CUpdateManager(boost::shared_ptr<task::CScheduler> taskScheduler,
-                               boost::shared_ptr<pluginSystem::CManager> pluginManager,
+                               std::shared_ptr<pluginSystem::CManager> pluginManager,
                                boost::shared_ptr<automation::interpreter::IManager> interpreterManager,
                                boost::shared_ptr<dataAccessLayer::IEventLogger> eventLogger,
                                bool developerMode,

@@ -34,13 +34,7 @@ namespace pluginSystem
                                                   const std::string& customMessageId,
                                                   const std::map<std::string, std::string>& customMessageDataParams)
    {
-      //convert map to dataContainer
-      shared::CDataContainer dc;
-      for (const auto& [key, value] : customMessageDataParams)
-         dc.set(key, value);
-
-      const auto customMessageDataSerialized = dc.serialize(); //use variable to allow use of reference parameter
-      _instanceStateHandler->setState(state, customMessageId, customMessageDataSerialized);
+      _instanceStateHandler->setState(state, customMessageId, customMessageDataParams);
    }
 
    void CYPluginApiImplementation::declareDevice(const std::string& device,

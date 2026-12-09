@@ -2,6 +2,7 @@
 #include "Instance.h"
 #include "ITask.h"
 #include "dataAccessLayer/IEventLogger.h"
+#include "i18n/ITranslator.h"
 
 namespace task
 {
@@ -11,10 +12,13 @@ namespace task
    class CScheduler final : public shared::CThreadBase
    {
    public:
-      //------------------------------
-      ///\brief Constructor
-      //------------------------------
-      explicit CScheduler(boost::shared_ptr<dataAccessLayer::IEventLogger> eventLogger);
+      explicit CScheduler(boost::shared_ptr<dataAccessLayer::IEventLogger> eventLogger,
+                          std::shared_ptr<i18n::ITranslator> translator);
+
+      CScheduler(const CScheduler&) = delete;
+      CScheduler(CScheduler&&) = delete;
+      CScheduler& operator=(const CScheduler&) = delete;
+      CScheduler& operator=(CScheduler&&) = delete;
 
       ~CScheduler() override;
 
@@ -55,6 +59,8 @@ namespace task
       //--------------------------------------------------------------
       std::vector<boost::shared_ptr<IInstance>> getAllTasks();
 
+      std::shared_ptr<i18n::ITranslator> translator();
+
    protected:
       //--------------------------------------------------------------
       /// \brief			The main scheduler work
@@ -87,5 +93,7 @@ namespace task
       ///\brief   A reference to the local task event handler (to report start and stop status of a task)
       //------------------------------------------
       boost::shared_ptr<shared::event::CEventHandler> _taskEventHandler;
+
+      std::shared_ptr<i18n::ITranslator> _translator;
    };
-} //namespace task
+}

@@ -3,52 +3,43 @@
 #include "IObserver.h"
 #include "INotification.h"
 
-namespace notification {
-
+namespace notification
+{
    //-----------------------------
    ///\brief Notification center
    //-----------------------------
    class CNotificationCenter
    {
    public:
-      //-----------------------------
-      ///\brief Constructor
-      //-----------------------------
-      CNotificationCenter();
+      CNotificationCenter() = default;
 
-      //-----------------------------
-      ///\brief Destructor
-      //-----------------------------
-      virtual ~CNotificationCenter();
+      CNotificationCenter(const CNotificationCenter&) = delete;
+      CNotificationCenter(CNotificationCenter&&) = delete;
+      CNotificationCenter& operator=(const CNotificationCenter&) = delete;
+      CNotificationCenter& operator=(CNotificationCenter&&) = delete;
+
+      virtual ~CNotificationCenter() = default;
 
       //-----------------------------
       ///\brief Post a notification
       ///\param [in] notification  The notification to post
       //-----------------------------
-      void postNotification(const boost::shared_ptr<INotification> notification);
+      void postNotification(const boost::shared_ptr<INotification>& notification) const;
 
       //-----------------------------
       ///\brief Subscribe an observer
       ///\param [in] observer  The observer to register
       //-----------------------------
-      void subscribeObserver(boost::shared_ptr< IObserver > observer);
+      void subscribeObserver(const boost::shared_ptr<IObserver>& observer);
 
       //-----------------------------
       ///\brief Unsubscribe an observer
       ///\param [in] observer  The observer to unregister
       //-----------------------------
-      void unsubscribeObserver(boost::shared_ptr< IObserver > observer);
-   
+      void unsubscribeObserver(const boost::shared_ptr<IObserver>& observer);
+
    private:
-      //-----------------------------
-      ///\brief The observers container
-      //-----------------------------
-      std::vector< boost::shared_ptr< IObserver > > m_observers;
-
-      //-----------------------------
-      ///\brief The observers container mutex
-      //-----------------------------
-      mutable boost::mutex m_mutex;
+      std::vector<boost::shared_ptr<IObserver>> _observers;
+      mutable boost::mutex _mutex;
    };
-
-} // namespace notification
+}

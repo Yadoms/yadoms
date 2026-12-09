@@ -77,7 +77,7 @@ namespace pluginSystem
 
    void CInstanceStateHandler::setState(const shared::plugin::yPluginApi::historization::EPluginState& state,
                                         const std::string& customMessageId,
-                                        const std::string& customMessageData)
+                                        const std::map<std::string, std::string>& customMessageData)
    {
       if (!customMessageId.empty() &&
          state != shared::plugin::yPluginApi::historization::EPluginState::kCustom &&

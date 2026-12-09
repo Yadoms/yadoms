@@ -3,7 +3,8 @@
 #include <shared/enumeration/EnumHelpers.hpp>
 
 
-namespace notification { namespace change {
+namespace notification::change
+{
 
    //-----------------------------------------------------
    ///\brief   The type of change notification
@@ -12,11 +13,10 @@ namespace notification { namespace change {
    ///<         - kDelete : This is a delete notification
    //-----------------------------------------------------
    DECLARE_ENUM_HEADER(EChangeType,
-      ((Create)(0))
-      ((Update)(1))
-      ((Delete)(2))
-      ((Blacklist)(3))
+                       ((Create)(0))
+                       ((Update)(1))
+                       ((Delete)(2))
+                       ((Blacklist)(3))
    )      
    
-} // namespace change
-} // namespace notification
+}
