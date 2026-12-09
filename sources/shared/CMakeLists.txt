@@ -10,7 +10,6 @@ set(SHARED_LIB_SRC
    shared/Log.h
    shared/Log.cpp
 
-   shared/i18n/Labels.cpp
    shared/i18n/Labels.h
    
    shared/ILocation.h

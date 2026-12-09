@@ -1,5 +1,4 @@
 #pragma once
-#include "shared/DataContainer.h"
 
 namespace i18n
 {
@@ -9,75 +8,67 @@ namespace i18n
    class CLabels
    {
    public:
-      static const std::string UpdatePluginInstall;
-      static const std::string UpdatePluginUpdate;
-      static const std::string UpdatePluginRemove;
-      static const std::string UpdatePluginRemoveFailed;
-      static const std::string UpdatePluginDownload;
-      static const std::string UpdatePluginDownloadFailed;
-      static const std::string UpdatePluginDeploy;
-      static const std::string UpdatePluginDeployFailed;
-      static const std::string UpdatePluginFinalize;
-      static const std::string UpdatePluginSuccess;
+      static inline const std::string UpdatePluginInstall = "common:plugin.install";
+      static inline const std::string UpdatePluginUpdate = "common:plugin.update";
+      static inline const std::string UpdatePluginRemove = "common:plugin.remove";
+      static inline const std::string UpdatePluginRemoveFailed = "common:plugin.removeFailed";
+      static inline const std::string UpdatePluginDownload = "common:plugin.download";
+      static inline const std::string UpdatePluginDownloadFailed = "common:plugin.downloadFailed";
+      static inline const std::string UpdatePluginDeploy = "common:plugin.deploy";
+      static inline const std::string UpdatePluginDeployFailed = "common:plugin.deployFailed";
+      static inline const std::string UpdatePluginFinalize = "common:plugin.finalize";
+      static inline const std::string UpdatePluginSuccess = "common:plugin.success";
 
-      static const std::string UpdateWidgetInstall;
-      static const std::string UpdateWidgetUpdate;
-      static const std::string UpdateWidgetRemove;
-      static const std::string UpdateWidgetRemoveFailed;
-      static const std::string UpdateWidgetDownload;
-      static const std::string UpdateWidgetDownloadFailed;
-      static const std::string UpdateWidgetDeploy;
-      static const std::string UpdateWidgetDeployFailed;
-      static const std::string UpdateWidgetSuccess;
-
-      static const std::string UpdateScriptInterpreterInstall;
-      static const std::string UpdateScriptInterpreterUpdate;
-      static const std::string UpdateScriptInterpreterRemove;
-      static const std::string UpdateScriptInterpreterRemoveFailed;
-      static const std::string UpdateScriptInterpreterDownload;
-      static const std::string UpdateScriptInterpreterDownloadFailed;
-      static const std::string UpdateScriptInterpreterDeploy;
-      static const std::string UpdateScriptInterpreterDeployFailed;
-      static const std::string UpdateScriptInterpreterSuccess;
-      static const std::string UpdateScriptInterpreterFinalize;
-
-      static const std::string UpdateYadomsUpdate;
-      static const std::string UpdateYadomsUpdateFailed;
-      static const std::string UpdateYadomsUpdateAvailable;
-      static const std::string UpdateYadomsUpToDate;
-      static const std::string UpdateYadomsDownload;
-      static const std::string UpdateYadomsDownloadFailed;
-      static const std::string UpdateYadomsExtract;
-      static const std::string UpdateYadomsExtractFailed;
-      static const std::string UpdateYadomsDeploy;
-      static const std::string UpdateYadomsDeployFailed;
-      static const std::string UpdateYadomsExit;
-
-      static const std::string DatabaseBackupSuccess;
-      static const std::string DatabaseBackupFail;
-
-      static const std::string RestorePrepare;
-      static const std::string RestoreDecompress;
-      static const std::string RestoreSuccess;
-      static const std::string RestoreRestarting;
-
-      static const std::string ExportDataBackup;
-      static const std::string ExportDataAcquisitions;
-      static const std::string ExportDataLogs;
-
-      static const std::string ExportDataPrepare;
-      static const std::string ExportDataCopyFiles;
-      static const std::string ExportDataCompress;
-      static const std::string ExportDataClean;
-      static const std::string ExportDataSuccess;
-
-      static const std::string ExtraQuerySuccess;
-      static const std::string ExtraQueryFail;
-
-      static const std::string TaskInterrupted;
-      static const std::string TaskCrashed;
-      static const std::string TaskUnkownError;
-      static const std::string TaskEnd;
-      static const std::string TaskStarted;
+      static inline const std::string UpdateWidgetInstall = "common:widget.install";
+      static inline const std::string UpdateWidgetUpdate = "common:widget.update";
+      static inline const std::string UpdateWidgetRemove = "common:widget.remove";
+      static inline const std::string UpdateWidgetRemoveFailed = "common:widget.removeFailed";
+      static inline const std::string UpdateWidgetDownload = "common:widget.download";
+      static inline const std::string UpdateWidgetDownloadFailed = "common:widget.downloadFailed";
+      static inline const std::string UpdateWidgetDeploy = "common:widget.deploy";
+      static inline const std::string UpdateWidgetDeployFailed = "common:widget.deployFailed";
+      static inline const std::string UpdateWidgetSuccess = "common:widget.success";
+      static inline const std::string UpdateScriptInterpreterInstall = "common:scriptInterpreter.install";
+      static inline const std::string UpdateScriptInterpreterUpdate = "common:scriptInterpreter.update";
+      static inline const std::string UpdateScriptInterpreterRemove = "common:scriptInterpreter.remove";
+      static inline const std::string UpdateScriptInterpreterRemoveFailed = "common:scriptInterpreter.removeFailed";
+      static inline const std::string UpdateScriptInterpreterDownload = "common:scriptInterpreter.download";
+      static inline const std::string UpdateScriptInterpreterDownloadFailed = "common:scriptInterpreter.downloadFailed";
+      static inline const std::string UpdateScriptInterpreterDeploy = "common:scriptInterpreter.deploy";
+      static inline const std::string UpdateScriptInterpreterDeployFailed = "common:scriptInterpreter.deployFailed";
+      static inline const std::string UpdateScriptInterpreterSuccess = "common:scriptInterpreter.success";
+      static inline const std::string UpdateScriptInterpreterFinalize = "common:scriptInterpreter.finalize";
+      static inline const std::string UpdateYadomsUpdate = "common:yadoms.update";
+      static inline const std::string UpdateYadomsUpdateFailed = "common:yadoms.updateFailed";
+      static inline const std::string UpdateYadomsUpdateAvailable = "common:yadoms.updateAvailable";
+      static inline const std::string UpdateYadomsUpToDate = "common:yadoms.upToDate";
+      static inline const std::string UpdateYadomsDownload = "common:yadoms.download";
+      static inline const std::string UpdateYadomsDownloadFailed = "common:yadoms.downloadFailed";
+      static inline const std::string UpdateYadomsExtract = "common:yadoms.extract";
+      static inline const std::string UpdateYadomsExtractFailed = "common:yadoms.extractFailed";
+      static inline const std::string UpdateYadomsDeploy = "common:yadoms.deploy";
+      static inline const std::string UpdateYadomsDeployFailed = "common:yadoms.deployFailed";
+      static inline const std::string UpdateYadomsExit = "common:yadoms.exit";
+      static inline const std::string DatabaseBackupSuccess = "common:database.backup.success";
+      static inline const std::string DatabaseBackupFail = "common:database.backup.fail";
+      static inline const std::string RestorePrepare = "common:task.restore.prepare";
+      static inline const std::string RestoreDecompress = "common:task.restore.decompress";
+      static inline const std::string RestoreSuccess = "common:task.restore.success";
+      static inline const std::string RestoreRestarting = "common:task.restore.restarting";
+      static inline const std::string ExportDataBackup = "common:task.exportData.backup";
+      static inline const std::string ExportDataAcquisitions = "common:task.exportData.acquisitions";
+      static inline const std::string ExportDataLogs = "common:task.exportData.logs";
+      static inline const std::string ExportDataPrepare = "common:task.exportData.prepare";
+      static inline const std::string ExportDataCopyFiles = "common:task.exportData.copyfiles";
+      static inline const std::string ExportDataCompress = "common:task.exportData.compress";
+      static inline const std::string ExportDataClean = "common:task.exportData.clean";
+      static inline const std::string ExportDataSuccess = "common:task.exportData.success";
+      static inline const std::string ExtraQuerySuccess = "common:plugins.extraquery.success";
+      static inline const std::string ExtraQueryFail = "common:plugins.extraquery.fail";
+      static inline const std::string TaskInterrupted = "common:task.interrupted";
+      static inline const std::string TaskCrashed = "common:task.crash";
+      static inline const std::string TaskUnkownError = "common:task.unknownError";
+      static inline const std::string TaskEnd = "common:task.end";
+      static inline const std::string TaskStarted = "common:task.started";
    };
 }

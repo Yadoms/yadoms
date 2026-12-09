@@ -1,5 +1,4 @@
 #pragma once
-#include "shared/DataContainer.h"
 
 namespace shared::i18n
 {
@@ -9,14 +8,13 @@ namespace shared::i18n
    class CLabels final
    {
    public:
-      static const std::string SerialPortFailToOpen;
-
-      static const std::string SerialPortConnectionClosed;
-      static const std::string SerialPortConnectionError;
-      static const std::string SerialPortFailToCommunicateWithHardware;
-      static const std::string SerialPortError;
-      static const std::string TcpConnectionClosed;
-      static const std::string TcpConnectionError;
-      static const std::string TcpOperationAborted;
+      static inline const std::string SerialPortFailToOpen = "shared:asyncPort.serial.failToOpen";
+      static inline const std::string SerialPortConnectionClosed = "shared:asyncPort.serial.connectionClosed";
+      static inline const std::string SerialPortConnectionError = "shared:asyncPort.serial.connectionError";
+      static inline const std::string SerialPortFailToCommunicateWithHardware = "shared:asyncPort.serial.failToCommunicateWithHardware";
+      static inline const std::string SerialPortError = "shared:asyncPort.serial.error";
+      static inline const std::string TcpConnectionClosed = "shared:asyncPort.tcp.connectionClosed";
+      static inline const std::string TcpConnectionError = "shared:asyncPort.tcp.connectionError";
+      static inline const std::string TcpOperationAborted = "shared:asyncPort.tcp.operationAborted";
    };
 }

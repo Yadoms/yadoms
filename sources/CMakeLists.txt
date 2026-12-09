@@ -436,7 +436,6 @@ set(YADOMS_SRC
    server/database/entities/EntityHelpers.hpp
   
    server/i18n/Labels.h
-   server/i18n/Labels.cpp
    server/i18n/ITranslator.h
    server/i18n/Translator.h
    server/i18n/Translator.cpp
