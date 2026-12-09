@@ -198,7 +198,8 @@ void CSupervisor::run()
                                                            startupOptions->getWebServerHttpsPrivateKeyFile(),
                                                            restServices,
                                                            dataAccessLayer->getConfigurationManager(),
-                                                           startupOptions->getNoPasswordFlag());
+                                                           startupOptions->getNoPasswordFlag(),
+                                                           translator);
 
       // Start the plugin manager (start all plugin instances)
       pluginManager->start(boost::posix_time::minutes(2));
@@ -341,7 +342,8 @@ std::unique_ptr<web::IWebServer> CSupervisor::createOatppBasedWebServer(
    const boost::filesystem::path& httpsPrivateKeyFile,
    const boost::shared_ptr<std::vector<boost::shared_ptr<web::rest::service::IRestService>>>& restServices,
    const boost::shared_ptr<dataAccessLayer::IConfigurationManager>& configurationManager,
-   bool skipPasswordCheck)
+   bool skipPasswordCheck,
+   std::shared_ptr<i18n::ITranslator> translator)
 {
    return std::make_unique<web::oatpp_server::CWebServer>(address,
                                                           port,
@@ -355,5 +357,6 @@ std::unique_ptr<web::IWebServer> CSupervisor::createOatppBasedWebServer(
                                                           "ws",
                                                           boost::make_shared<web::oatpp_server::CAuthentication>(
                                                              configurationManager,
-                                                             skipPasswordCheck));
+                                                             skipPasswordCheck),
+                                                          translator);
 }

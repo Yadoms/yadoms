@@ -13,7 +13,6 @@
 #include <oatpp-openssl/Config.hpp>
 #include "ErrorHandler.h"
 #include "RestRequestHandler.h"
-#include "WebSocketConnection.h"
 #include "WebsocketRequestHandler.h"
 
 using namespace web::oatpp_server;
@@ -28,7 +27,8 @@ CWebServer::CWebServer(const std::string& address,
                        const std::string& restKeywordBase,
                        boost::shared_ptr<std::vector<boost::shared_ptr<rest::service::IRestService>>> restServices,
                        const std::string& webSocketKeywordBase,
-                       const boost::shared_ptr<IAuthentication>& authentication)
+                       const boost::shared_ptr<IAuthentication>& authentication,
+                       std::shared_ptr<i18n::ITranslator> translator)
    : _restServices(std::move(restServices))
 {
    oatpp::Environment::init();
@@ -78,10 +78,10 @@ CWebServer::CWebServer(const std::string& address,
    }
 
    _server = std::make_shared<oatpp::network::Server>(_tcpConnectionProvider,
-                                                       _httpConnectionHandler);
+                                                      _httpConnectionHandler);
 
    // Websocket
-   _websocketConnection = std::make_shared<CWebSocketConnection>();
+   _websocketConnection = std::make_shared<CWebSocketInstanceListener>(translator);
    _websocketConnectionHandler = oatpp::websocket::ConnectionHandler::createShared();
    _websocketConnectionHandler->setSocketInstanceListener(_websocketConnection);
    httpRouter->route("GET",

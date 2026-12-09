@@ -88,8 +88,8 @@ void CTranslator::loadCommonDictionnaryEn()
       {CLabels::ExportDataClean, "Cleaning..."},
       {CLabels::ExportDataSuccess, "Data export succeeded"},
 
-      {CLabels::ExtraQuerySuccess, "{{extraquery}} succeeded"},
-      {CLabels::ExtraQueryFail, "{{extraquery}} failed"},
+      {CLabels::ExtraQuerySuccess, "Success"},
+      {CLabels::ExtraQueryFail, "Failed"},
 
       {CLabels::TaskInterrupted, "Task interrupted"},
       {CLabels::TaskCrashed, "Task crashed"},
@@ -176,8 +176,8 @@ void CTranslator::loadCommonDictionnaryFr()
       {CLabels::ExportDataClean, "Nettoyage..."},
       {CLabels::ExportDataSuccess, "Export des données réussi"},
 
-      {CLabels::ExtraQuerySuccess, "{{extraquery}} a réussi"},
-      {CLabels::ExtraQueryFail, "Echec de {{extraquery}}"},
+      {CLabels::ExtraQuerySuccess, "Succès"},
+      {CLabels::ExtraQueryFail, "Echec"},
 
       {CLabels::TaskInterrupted, "Tâche interrompue"},
       {CLabels::TaskCrashed, "Tâche en erreur"},

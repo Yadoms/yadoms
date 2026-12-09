@@ -48,6 +48,9 @@ namespace database
                throw CDatabaseException(error);
             }
 
+            //wait for locks owned by other connections to be released instead of failing immediately with SQLITE_BUSY
+            sqlite3_busy_timeout(m_pDatabaseHandler, m_busyTimeoutMs);
+
             //extended sql engine
             registerExtendedFunctions();
          }

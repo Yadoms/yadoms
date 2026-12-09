@@ -34,7 +34,12 @@ namespace pluginSystem
                                                   const std::string& customMessageId,
                                                   const std::map<std::string, std::string>& customMessageDataParams)
    {
-      _instanceStateHandler->setState(state, customMessageId, customMessageDataParams);
+      _instanceStateHandler->setState(state,
+                                      (customMessageId.find(':') == std::string::npos
+                                          ? "plugin." + getInformation()->getType() + ":"
+                                          : "")
+                                      + customMessageId,
+                                      customMessageDataParams);
    }
 
    void CYPluginApiImplementation::declareDevice(const std::string& device,
@@ -54,18 +59,17 @@ namespace pluginSystem
    void CYPluginApiImplementation::declareDevice(const std::string& device,
                                                  const std::string& type,
                                                  const std::string& model,
-                                                 const std::vector<boost::shared_ptr<const shared::plugin::yPluginApi::
-                                                    historization::IHistorizable>>&
+                                                 const std::vector<boost::shared_ptr<const shared::plugin::yPluginApi::historization::IHistorizable>>&
                                                  keywords,
                                                  boost::shared_ptr<shared::CDataContainer> details)
    {
       if (!deviceExists(device))
          _deviceManager->createDevice(getPluginId(),
-                                       device,
-                                       device,
-                                       type,
-                                       model,
-                                       details);
+                                      device,
+                                      device,
+                                      type,
+                                      model,
+                                      details);
 
       declareKeywords(device, keywords);
    }
@@ -92,7 +96,7 @@ namespace pluginSystem
          throw shared::exception::CEmptyResult("Fail to update device configuration : device doesn't exist.");
 
       _deviceManager->updateDeviceConfiguration(_deviceManager->getDeviceInPlugin(getPluginId(), device, false)->Id(),
-                                                 configuration);
+                                                configuration);
    }
 
    boost::shared_ptr<shared::CDataContainer> CYPluginApiImplementation::getDeviceDetails(const std::string& device) const
@@ -107,7 +111,7 @@ namespace pluginSystem
          throw shared::exception::CEmptyResult("Fail to update device details : device doesn't exist.");
 
       _deviceManager->updateDeviceDetails(_deviceManager->getDeviceInPlugin(getPluginId(), device, false)->Id(),
-                                           details);
+                                          details);
    }
 
    std::string CYPluginApiImplementation::getDeviceModel(const std::string& device) const
@@ -154,7 +158,7 @@ namespace pluginSystem
          dc->set(customMessageDataParam.first, customMessageDataParam.second);
 
       _deviceManager->updateDeviceState(_deviceManager->getDeviceInPlugin(getPluginId(), device, false)->Id(), state,
-                                         customMessageId, dc);
+                                        customMessageId, dc);
    }
 
    void CYPluginApiImplementation::removeDevice(const std::string& device)
@@ -176,7 +180,7 @@ namespace pluginSystem
             + " keyword : keyword already exists");
 
       _keywordDataAccessLayer->addKeyword(_deviceManager->getDeviceInPlugin(getPluginId(), device, true)->Id(),
-                                           *keyword, details);
+                                          *keyword, details);
    }
 
    void CYPluginApiImplementation::declareKeywords(const std::string& device,
@@ -196,7 +200,7 @@ namespace pluginSystem
          return;
 
       _keywordDataAccessLayer->addKeywords(_deviceManager->getDeviceInPlugin(getPluginId(), device, true)->Id(),
-                                            keywordsToDeclare);
+                                           keywordsToDeclare);
    }
 
    bool CYPluginApiImplementation::keywordExists(const std::string& device,
@@ -235,7 +239,7 @@ namespace pluginSystem
             + " keyword : keyword doesn't exists");
 
       _keywordDataAccessLayer->removeKeyword(_deviceManager->getDeviceInPlugin(getPluginId(), device, true)->Id(),
-                                              keyword);
+                                             keyword);
    }
 
    std::string CYPluginApiImplementation::getRecipientValue(int recipientId,
@@ -370,8 +374,7 @@ namespace pluginSystem
       return evtHandler;
    }
 
-   boost::shared_ptr<const shared::plugin::information::IYadomsInformation> CYPluginApiImplementation::
-   getYadomsInformation() const
+   boost::shared_ptr<const shared::plugin::information::IYadomsInformation> CYPluginApiImplementation::getYadomsInformation() const
    {
       return boost::make_shared<CYadomsInformation>(_location,
                                                     _yadomsVersion);

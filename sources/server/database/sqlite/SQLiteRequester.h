@@ -85,6 +85,11 @@ namespace database
          /// \Brief		In case of some errors, (database locked,...) the query may be retried
          //--------------------------------------------------------------
          static int m_maxTries;
+
+         //--------------------------------------------------------------
+         /// \Brief		Time to wait for a lock owned by another connection to be released
+         //--------------------------------------------------------------
+         static constexpr int m_busyTimeoutMs = 5000;
       };
    } //namespace sqlite
 } //namespace database 

@@ -1081,9 +1081,11 @@ set(YADOMS_SRC ${YADOMS_SRC}
    server/web/oatppServer/RestRequestHandler.h
    server/web/oatppServer/RestRequestHandler.cpp
    server/web/oatppServer/WebServer.h
-   server/web/oatppServer/WebServer.cpp    
-   server/web/oatppServer/WebSocketConnection.h
-   server/web/oatppServer/WebSocketConnection.cpp    
+   server/web/oatppServer/WebServer.cpp
+   server/web/oatppServer/WebSocketClient.h
+   server/web/oatppServer/WebSocketClient.cpp  
+   server/web/oatppServer/WebSocketInstanceListener.h
+   server/web/oatppServer/WebSocketInstanceListener.cpp    
    server/web/oatppServer/WebsocketListener.h
    server/web/oatppServer/WebsocketListener.cpp    
 )

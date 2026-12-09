@@ -7,7 +7,7 @@
 
 #include "IAuthentication.h"
 #include "HttpPages.h"
-#include "WebSocketConnection.h"
+#include "WebSocketInstanceListener.h"
 #include "web/IWebServer.h"
 #include "web/rest/service/IRestService.h"
 
@@ -29,6 +29,7 @@ namespace web::oatpp_server
       //\param[in] restKeywordBase     The string which identifies a rest url ex: /rest/
       //\param[in] restServices        Vector of rest services
       //\param[in] authentication      Authentication handling
+      //\param[in] translator          Translator for internationalization
       CWebServer(const std::string& address,
                  unsigned short port,
                  bool useHttps,
@@ -39,7 +40,14 @@ namespace web::oatpp_server
                  const std::string& restKeywordBase,
                  boost::shared_ptr<std::vector<boost::shared_ptr<rest::service::IRestService>>> restServices,
                  const std::string& webSocketKeywordBase,
-                 const boost::shared_ptr<IAuthentication>& authentication);
+                 const boost::shared_ptr<IAuthentication>& authentication,
+                 std::shared_ptr<i18n::ITranslator> translator);
+
+      CWebServer(const CWebServer&) = delete;
+      CWebServer(CWebServer&&) = delete;
+      CWebServer& operator=(const CWebServer&) = delete;
+      CWebServer& operator=(CWebServer&&) = delete;
+
       ~CWebServer() override;
 
    private:
@@ -59,7 +67,7 @@ namespace web::oatpp_server
 
       std::shared_ptr<oatpp::web::server::HttpConnectionHandler> _httpConnectionHandler;
       std::shared_ptr<oatpp::network::ServerConnectionProvider> _tcpConnectionProvider;
-      std::shared_ptr<CWebSocketConnection> _websocketConnection;
+      std::shared_ptr<CWebSocketInstanceListener> _websocketConnection;
       std::shared_ptr<oatpp::websocket::ConnectionHandler> _websocketConnectionHandler;
       std::shared_ptr<oatpp::network::Server> _server;
       std::thread _serverThread;

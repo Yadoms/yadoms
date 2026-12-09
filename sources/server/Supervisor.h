@@ -6,6 +6,7 @@
 #include "dataAccessLayer/IDataAccessLayer.h"
 #include "dateTime/TimeZoneDatabase.h"
 #include "dateTime/TimeZoneProvider.h"
+#include "i18n/ITranslator.h"
 #include "web/IWebServer.h"
 #include "web/rest/service/IRestService.h"
 
@@ -67,7 +68,8 @@ private:
       const boost::filesystem::path& httpsPrivateKeyFile,
       const boost::shared_ptr<std::vector<boost::shared_ptr<web::rest::service::IRestService>>>& restServices,
       const boost::shared_ptr<dataAccessLayer::IConfigurationManager>& configurationManager,
-      bool skipPasswordCheck);
+      bool skipPasswordCheck,
+      std::shared_ptr<i18n::ITranslator> translator);
 
 
    //-----------------------------------------------------------------------------

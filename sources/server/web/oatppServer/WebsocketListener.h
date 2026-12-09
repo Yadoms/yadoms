@@ -32,10 +32,10 @@ namespace web::oatpp_server
                        oatpp::v_io_size size) override;
 
    private:
-      oatpp::data::stream::BufferOutputStream m_messageBuffer;
-      shared::event::CEventHandler& m_eventHandler; // NOLINT(cppcoreguidelines-avoid-const-or-ref-data-members)
-      int m_onPongEventId;
-      int m_onPingEventId;
-      int m_onReceiveEventId;
+      oatpp::data::stream::BufferOutputStream _messageBuffer;
+      shared::event::CEventHandler& _eventHandler; // NOLINT(cppcoreguidelines-avoid-const-or-ref-data-members)
+      int _onPongEventId;
+      int _onPingEventId;
+      int _onReceiveEventId;
    };
 }

@@ -9,10 +9,10 @@ CWebsocketListener::CWebsocketListener(shared::event::CEventHandler& eventHandle
                                        int onPongEventId,
                                        int onPingEventId,
                                        int onReceiveEventId)
-   : m_eventHandler(eventHandler),
-     m_onPongEventId(onPongEventId),
-     m_onPingEventId(onPingEventId),
-     m_onReceiveEventId(onReceiveEventId)
+   : _eventHandler(eventHandler),
+     _onPongEventId(onPongEventId),
+     _onPingEventId(onPingEventId),
+     _onReceiveEventId(onReceiveEventId)
 {
    YADOMS_LOG_CONFIGURE("Websocket listener")
 }
@@ -20,13 +20,13 @@ CWebsocketListener::CWebsocketListener(shared::event::CEventHandler& eventHandle
 void CWebsocketListener::onPing(const WebSocket& socket,
                                 const oatpp::String& message)
 {
-   m_eventHandler.postEvent(m_onPingEventId);
+   _eventHandler.postEvent(_onPingEventId);
 }
 
 void CWebsocketListener::onPong(const WebSocket& socket,
                                 const oatpp::String& message)
 {
-   m_eventHandler.postEvent(m_onPongEventId);
+   _eventHandler.postEvent(_onPongEventId);
 }
 
 void CWebsocketListener::onClose(const WebSocket& socket,
@@ -45,7 +45,7 @@ void CWebsocketListener::readMessage(const WebSocket& socket,
    {
       // message frame received
 
-      m_messageBuffer.writeSimple(data, static_cast<v_buff_size>(size));
+      _messageBuffer.writeSimple(data, static_cast<v_buff_size>(size));
       return;
    }
 
@@ -53,13 +53,13 @@ void CWebsocketListener::readMessage(const WebSocket& socket,
    {
       // message transfer finished
 
-      const auto wholeMessage(*m_messageBuffer.toString());
-      m_messageBuffer.setCurrentPosition(0);
+      const auto wholeMessage(*_messageBuffer.toString());
+      _messageBuffer.setCurrentPosition(0);
 
       try
       {
-         m_eventHandler.postEvent<const std::string>(m_onReceiveEventId,
-                                                     wholeMessage);
+         _eventHandler.postEvent<const std::string>(_onReceiveEventId,
+                                                    wholeMessage);
       }
       catch (const std::exception&)
       {
