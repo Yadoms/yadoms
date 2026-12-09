@@ -200,9 +200,7 @@ SET(POCO_COMPONENTS
    NetSSL
    Crypto
    Zip
-   XML
    Net
-   JSON
    Foundation
 )
 

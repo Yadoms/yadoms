@@ -51,3 +51,4 @@ sources/www/.vs
 /builds/
 /bin*/
 /tests/unit/projects/
+/.vs/
