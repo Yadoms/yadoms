@@ -1,9 +1,8 @@
 #pragma once
-#include <oatpp-websocket/ConnectionHandler.hpp>
+#include <oatpp-websocket/WebSocket.hpp>
 
 #include "database/entities/Entities.h"
 #include "i18n/ITranslator.h"
-#include "shared/http/ssdp/Client.h"
 #include "task/InstanceNotificationData.h"
 
 namespace web::oatpp_server
@@ -37,7 +36,7 @@ namespace web::oatpp_server
 
       const oatpp::websocket::WebSocket& _socket;
 
-      boost::thread _thread; //TODo std::thread ?
+      boost::thread _thread;
       std::recursive_mutex _connectionThreadsMutex;
 
       std::vector<std::string> _acceptLanguage = {"en-EN"};
