@@ -198,7 +198,6 @@ message("-- Found OpenSSL ${OPENSSL_VERSION}")
 SET(POCO_COMPONENTS
    Util
    NetSSL
-   Crypto
    Zip
    Net
    Foundation
