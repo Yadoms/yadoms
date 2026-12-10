@@ -1,7 +1,6 @@
 #include "stdafx.h"
 #include "ExportData.h"
 #include <Poco/Zip/Compress.h>
-#include <Poco/Zip/ZipException.h>
 #include <Poco/Delegate.h>
 
 #include <utility>

@@ -2,7 +2,6 @@
 #include <Poco/Zip/ZipLocalFileHeader.h>
 #include "IExportDataHandler.h"
 #include "IPathProvider.h"
-#include "database/IKeywordRequester.h"
 #include "task/ITask.h"
 
 namespace task::exportData
