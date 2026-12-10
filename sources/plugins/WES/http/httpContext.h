@@ -1,7 +1,4 @@
 #pragma once
-#include <shared/DataContainer.h>
-#include <Poco/Net/HTTPClientSession.h>
-#include <Poco/Net/HTTPResponse.h>
 
 namespace http
 {

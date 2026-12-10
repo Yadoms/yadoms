@@ -4,10 +4,10 @@
 #include "XplMessage.h"
 #include "XplMessageFilter.h"
 #include <shared/event/EventHandler.hpp>
+#include <shared/NetworkHelper.h>
 #include <Poco/Net/DatagramSocket.h>
 #include <Poco/Task.h>
 #include <Poco/Net/SocketAddress.h>
-#include <Poco/Net/NetworkInterface.h>
 
 namespace xplcore
 {
@@ -26,7 +26,7 @@ namespace xplcore
       /// \param [in]   pHubFoundEventHandler   The event handler to notify when a hub is found
       /// \param [in]   hubFoundEventCode       The event id to use in "hub found" notification
       //--------------------------------------------------------------
-      CXplServiceTask(Poco::Net::NetworkInterface& networkInterface,
+      CXplServiceTask(const shared::CNetworkInterface& networkInterface,
                       const std::string& vendorId,
                       const std::string& deviceId,
                       const std::string& instanceId,
@@ -119,7 +119,7 @@ namespace xplcore
       /// \brief			Initialize the service
       /// \param [in]   networkInterface  The network interface to use
       //--------------------------------------------------------------
-      void initializeConnector(Poco::Net::NetworkInterface& networkInterface);
+      void initializeConnector(const shared::CNetworkInterface& networkInterface);
 
       //--------------------------------------------------------------
       /// \brief			Start a heartbeat sequence

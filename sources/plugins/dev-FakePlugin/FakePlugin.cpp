@@ -7,7 +7,7 @@
 #include "FakeController.h"
 #include "FakeConfigurableDevice.h"
 #include "FakeCurtain.h"
-#include <Poco/Net/NetworkInterface.h>
+#include <shared/NetworkHelper.h>
 #include <shared/Log.h>
 #include <shared/plugin/yPluginApi/configuration/File.h>
 #include "FakeNoHistorySensor.h"
@@ -175,8 +175,16 @@ void CFakePlugin::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
                else if (queryName == "dataBindingCommand")
                {
                   const auto value = queryData->get<std::string>("networkInterface.value");
-                  YADOMS_LOG(information) << "Command with binded data received : value=" << value << " text=" <<
-                     Poco::Net::NetworkInterface::forName(value).displayName();
+                  const auto interfaces = shared::CNetworkHelper::getNetworkInterfaces();
+                  const auto selectedInterface = std::find_if(interfaces.begin(), interfaces.end(),
+                                                              [&value](const auto& networkInterface)
+                                                              {
+                                                                 return networkInterface.name == value;
+                                                              });
+                  if (selectedInterface == interfaces.end())
+                     throw std::runtime_error("Network interface not found: " + value);
+                  YADOMS_LOG(information) << "Command with binded data received : value=" << value << " text="
+                                          << selectedInterface->displayName;
                }
                else if (queryName == "dataBindingPluginCommand")
                {

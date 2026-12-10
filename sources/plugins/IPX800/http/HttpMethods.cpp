@@ -1,11 +1,9 @@
 #include "stdafx.h"
 #include "HttpMethods.h"
-#include <Poco/Net/HTTPSession.h>
-#include <Poco/Net/HTTPClientSession.h>
-#include <Poco/Net/HTTPRequest.h>
-#include <Poco/Net/HTTPResponse.h>
-#include <Poco/StreamCopier.h>
-#include <Poco/URI.h>
+#include <curlpp/Easy.hpp>
+#include <curlpp/Infos.hpp>
+#include <curlpp/Options.hpp>
+#include <shared/http/curlppHelpers.h>
 #include <shared/Log.h>
 
 #include "failedSendingException.hpp"
@@ -17,29 +15,23 @@ namespace http
    {
       try
       {
-         std::map<std::string, std::string> mapParameters = parameters->getAsMap<std::string>();
-         Poco::URI uri(url);
+			const auto requestUrl = url + shared::http::CCurlppHelpers::stringifyParameters(parameters->getAsMap<std::string>());
+			std::string responseBody;
+			curlpp::Easy request;
+			request.setOpt<curlpp::options::Url>(requestUrl);
+			request.setOpt<curlpp::options::Timeout>(2L);
+			shared::http::CCurlppHelpers::setProxy(request, requestUrl);
+			request.setOpt<curlpp::options::WriteFunction>([&responseBody](char* data, const size_t size, const size_t count)
+			{
+				const auto bytes = size * count;
+				responseBody.append(data, bytes);
+				return bytes;
+			});
+			request.perform();
 
-         if (!parameters->empty())
-         {
-            for (std::map<std::string, std::string>::iterator parametersIterator = mapParameters.begin(); parametersIterator != mapParameters.end(); ++parametersIterator)
-               uri.addQueryParameter(parametersIterator->first, parametersIterator->second);
-         }
-
-         Poco::Net::HTTPClientSession session(uri.getHost(), uri.getPort());
-         Poco::Net::HTTPRequest request(Poco::Net::HTTPRequest::HTTP_GET, uri.getPathAndQuery(), Poco::Net::HTTPMessage::HTTP_1_1);
-
-         // The time out is drastically lowered. The module is considered in the same network.
-		   session.setTimeout(Poco::Timespan(2, 0));
-         session.sendRequest(request);
-
-         Poco::Net::HTTPResponse response;
-         auto& rs = session.receiveResponse(response);
-
-         if (response.getStatus() == Poco::Net::HTTPResponse::HTTP_OK)
-         {
-            std::ostringstream oss;
-            Poco::StreamCopier::copyStream(rs, oss);
+			const auto statusCode = curlpp::infos::ResponseCode::get(request);
+			if (statusCode == 200)
+			{
 
 /*       The structure of this return when a command is properly executed is not JSON compliant
             {
@@ -50,11 +42,11 @@ namespace http
          This part add a value to this parameter, to be JSON compliant
 */       
 
-            std::string buff = oss.str();
+            std::string buff = responseBody;
             size_t successFind = buff.find("Success");
 
             if (successFind == std::string::npos)
-               return shared::CDataContainer::make(oss.str());
+               return shared::CDataContainer::make(responseBody);
             else
             {
                buff.insert(successFind + 8, ": \"0\"");
@@ -64,14 +56,14 @@ namespace http
          }
          else
          {
-            auto message = (boost::format("Invalid HTTP result : %1%") % response.getReason()).str();
+            auto message = (boost::format("Invalid HTTP result : %1%") % statusCode).str();
             YADOMS_LOG(error) << message ;
             throw CInvalidHTTPResultException(message);
          }
       }
-      catch (Poco::Exception& e) 
+      catch (const curlpp::LibcurlRuntimeError& e)
       {
-         auto message = (boost::format("Fail to send get http request \"%1%\" : %2%") % url % e.message()).str();
+         auto message = (boost::format("Fail to send get http request \"%1%\" : %2%") % url % e.what()).str();
          YADOMS_LOG(error) << message ;
          throw CFailedSendingException(message);
       }

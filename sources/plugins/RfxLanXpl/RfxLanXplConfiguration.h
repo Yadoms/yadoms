@@ -1,7 +1,7 @@
 #pragma once
 
 #include <shared/DataContainer.h>
-#include <Poco/Net/NetworkInterface.h>
+#include <shared/NetworkHelper.h>
 
 
 //--------------------------------------------------------------
@@ -23,7 +23,7 @@ public:
    //--------------------------------------------------------------
    /// \brief	    Get the xpl network interface to use
    //--------------------------------------------------------------
-   Poco::Net::NetworkInterface getXplNetworkInterface() const;
+   shared::CNetworkInterface getXplNetworkInterface() const;
 
 private:
    shared::CDataContainer m_contener;

@@ -3,10 +3,11 @@
 #include <plugin_cpp_api/ImplementationHelper.h>
 #include "SmsKeyword.h"
 
-#include <Poco/URI.h>
-#include <Poco/Net/HTTPRequest.h>
-#include <Poco/Net/HTTPResponse.h>
-#include <Poco/Net/HTTPSClientSession.h>
+#include <curlpp/Easy.hpp>
+#include <curlpp/Infos.hpp>
+#include <curlpp/cURLpp.hpp>
+#include <curlpp/Options.hpp>
+#include <shared/http/curlppHelpers.h>
 #include <shared/plugin/yPluginApi/historization/MessageFormatter.h>
 #include <shared/Log.h>
 
@@ -102,49 +103,29 @@ void CFreeMobileSms::sendSms(boost::shared_ptr<yApi::IYPluginApi> api,
       auto userId = api->getRecipientValue(recipientId, "userId");
       auto key = api->getRecipientValue(recipientId, "apiKey");
 
-      //format url
-      auto uriStr = std::string("https://smsapi.free-mobile.fr/sendmsg?user="
-                                + userId
-                                + "&pass="
-                                + key
-                                + "&msg="
-                                + smsContent);
-
-      //parse url
-      Poco::URI uri(uriStr);
-      auto path(uri.getPathAndQuery());
-      if (path.empty())
-         path = "/";
-
-      //prepare SSL session
-      const Poco::Net::Context::Ptr netcontext(new Poco::Net::Context(Poco::Net::Context::CLIENT_USE, "", "", "", Poco::Net::Context::VERIFY_NONE));
-      Poco::Net::HTTPSClientSession session(uri.getHost(), uri.getPort(), netcontext);
-
-      //prepare request
-      Poco::Net::HTTPRequest request(Poco::Net::HTTPRequest::HTTP_GET, path, Poco::Net::HTTPMessage::HTTP_1_1);
-      request.setKeepAlive(true);
-
-      //send request
-      Poco::Net::HTTPResponse response;
-      session.sendRequest(request);
-
-      //read answer
-      session.receiveResponse(response);
-      YADOMS_LOG(information) << response.getStatus() << " " << response.getReason();
-      if (response.getStatus() == Poco::Net::HTTPResponse::HTTP_OK)
+      const auto uri = std::string("https://smsapi.free-mobile.fr/sendmsg?user=") + curlpp::escape(userId) +
+                       "&pass=" + curlpp::escape(key) + "&msg=" + curlpp::escape(smsContent);
+      curlpp::Easy request;
+      request.setOpt<curlpp::options::Url>(uri);
+      request.setOpt<curlpp::options::Timeout>(30L);
+      request.setOpt<curlpp::options::FollowLocation>(true);
+      shared::http::CCurlppHelpers::setProxy(request, uri);
+      request.setOpt<curlpp::options::WriteFunction>([](char*, const size_t size, const size_t count)
       {
-         //return true;
+         return size * count;
+      });
+      request.perform();
+
+      const auto statusCode = curlpp::infos::ResponseCode::get(request);
+      YADOMS_LOG(information) << "HTTP " << statusCode;
+      if (statusCode == 200)
+      {
          YADOMS_LOG(information) << "SMS sent";
       }
       else
       {
-         //it went wrong ?
-         YADOMS_LOG(error) << "Fail to send SMS : " << response.getStatus() << " " << response.getReason();
+         YADOMS_LOG(error) << "Fail to send SMS : HTTP " << statusCode;
       }
-   }
-   catch (Poco::Exception& ex)
-   {
-      YADOMS_LOG(error) << "Error " << ex.displayText();
    }
    catch (std::exception& ex)
    {

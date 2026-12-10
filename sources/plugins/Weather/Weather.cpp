@@ -3,7 +3,6 @@
 #include <plugin_cpp_api/ImplementationHelper.h>
 #include "OpenWeatherService.h"
 #include <shared/Log.h>
-#include <Poco/Net/HTTPClientSession.h>
 
 IMPLEMENT_PLUGIN(CWeather)
 

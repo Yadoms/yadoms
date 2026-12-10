@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "Helpers.h"
 
-#include <Poco/Net/NetworkInterface.h>
+#include <shared/NetworkHelper.h>
 
 #include "AcceptedAnswer.h"
 #include "ErrorAnswer.h"
@@ -159,17 +159,16 @@ boost::shared_ptr<shared::CDataContainer> CHelpers::getUsbDevicesV2(const std::v
 
 boost::shared_ptr<shared::CDataContainer> CHelpers::getNetworkInterfacesV2(bool includeLoopback)
 {
-   const auto networkInterfaces = Poco::Net::NetworkInterface::list();
+   const auto networkInterfaces = shared::CNetworkHelper::getNetworkInterfaces();
 
    auto result = shared::CDataContainer::make();
-   for (const auto& nit : networkInterfaces)
+   for (const auto& networkInterface : networkInterfaces)
    {
-      if (nit.address().isLoopback() && !includeLoopback)
+      if (networkInterface.address.is_loopback() && !includeLoopback)
          continue;
 
-      //in case of key contains a dot, just ensure the full key is taken into account
-      result->set(nit.name(),
-                  (boost::format("%1% (%2%)") % nit.displayName() % nit.address().toString()).str(),
+      result->set(networkInterface.name,
+                  (boost::format("%1% (%2%)") % networkInterface.displayName % networkInterface.address.to_string()).str(),
                   0x00);
    }
 

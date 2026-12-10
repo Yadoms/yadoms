@@ -62,7 +62,7 @@ void CRfxLanXpl::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
       xplService.subscribeForAllMessages(&api->getEventHandler(), kXplMessageReceived);
 
       //manage xpl hub
-      xplcore::CXplHub hub(m_configuration.getXplNetworkInterface().address().toString());
+      xplcore::CXplHub hub(interface.address.to_string());
       if (m_configuration.getStartXplhub())
       {
          startHub(hub);

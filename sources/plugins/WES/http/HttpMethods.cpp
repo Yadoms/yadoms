@@ -1,13 +1,15 @@
 #include "stdafx.h"
 #include "HttpMethods.h"
-#include <Poco/Net/HTTPRequest.h>
-#include <Poco/Net/HTTPBasicCredentials.h>
-#include <Poco/URI.h>
+#include <curlpp/Easy.hpp>
+#include <curlpp/Infos.hpp>
+#include <curlpp/Options.hpp>
 #include <shared/exception/Exception.hpp>
 #include <shared/Log.h>
-#include <Poco/StreamCopier.h>
+#include <shared/http/curlppHelpers.h>
+#include <boost/algorithm/string.hpp>
 #include <boost/property_tree/ptree.hpp>
 #include <boost/property_tree/xml_parser.hpp>
+#include <cstdint>
 
 namespace http
 {
@@ -21,80 +23,93 @@ namespace http
       http::httpContext& context,
       const boost::posix_time::time_duration& timeout)
    {
-      try {
-         auto mapParameters = parameters->getAsMap<std::string>();
-         Poco::URI uri(url);
+      const auto requestUrl = url + shared::http::CCurlppHelpers::stringifyParameters(parameters->getAsMap<std::string>());
+      std::string body;
+      std::string responseHeaders;
 
-         if (!parameters->empty()) {
-            for (const auto& parametersIterator : mapParameters)
-               uri.addQueryParameter(parametersIterator.first, parametersIterator.second);
-         }
-
-         Poco::Net::HTTPClientSession session(uri.getHost(), uri.getPort());
-         session.setTimeout(Poco::Timespan(timeout.seconds(), 0));
-
-         Poco::Net::HTTPRequest request(Poco::Net::HTTPRequest::HTTP_GET,
-            uri.getPathAndQuery(),
-            Poco::Net::HTTPMessage::HTTP_1_1);
-
-         Poco::Net::HTTPResponse response;
-
-         if (!context.basicCredential()) {
-            session.sendRequest(request);
-            session.receiveResponse(response);
-         }
-
-         // Retry for protected equipements
-         if ((response.getStatus() == Poco::Net::HTTPResponse::HTTP_UNAUTHORIZED && !context.basicCredential())) {
-            context.setBasicCredential(true);
-         }
-
-         std::string buffer;
-         if (context.basicCredential()) 
-         {
-            Poco::Net::HTTPBasicCredentials creds(credentials->get<std::string>("user"), credentials->get<std::string>("password"));
-            creds.authenticate(request);
-            session.sendRequest(request);
-            auto& receiveSecureStream = session.receiveResponse(response);
-
-            std::ostringstream oss;
-            Poco::StreamCopier::copyStream(receiveSecureStream, oss);
-            buffer = oss.str();
-         }
-
-         if (response.getStatus() == Poco::Net::HTTPResponse::HTTP_OK)
-         {
-            std::istringstream oss1(buffer);
-            boost::shared_ptr<shared::CDataContainer> treeResponse = shared::CDataContainer::make();
-
-            if (XmlResponseReader(oss1, response, treeResponse)) {
-               onReceive(treeResponse);
-               return true;
-            }
-
-            auto message = (boost::format("content not yet managed : %1%") % response.getContentType()).str();
-            YADOMS_LOG(error) << message;
-            throw shared::exception::CException(message);
-         }
-         else if (response.getStatus() == Poco::Net::HTTPResponse::HTTP_UNAUTHORIZED) {
-            auto message = "HTTP : unauthorized access";
-            YADOMS_LOG(error) << message;
-            throw shared::exception::CException(message);
-         }
-         else
-         {
-         }
-
-         auto message = (boost::format("Invalid HTTP result : %1%") % response.getReason()).str();
-         YADOMS_LOG(error) << message;
-         throw shared::exception::CException(message);
-      }
-      catch (Poco::Exception& e)
+      const auto performRequest = [&](const bool useCredentials)
       {
-         const std::string message = (boost::format("Fail to send get http request \"%1%\" : %2%") % url % e.displayText()).str();
+         body.clear();
+         responseHeaders.clear();
+         curlpp::Easy request;
+         request.setOpt<curlpp::options::Url>(requestUrl);
+         request.setOpt<curlpp::options::Timeout>(static_cast<long>(std::max<int64_t>(1, timeout.total_seconds())));
+         shared::http::CCurlppHelpers::setProxy(request, requestUrl);
+         request.setOpt<curlpp::options::WriteFunction>([&body](char* data, const size_t size, const size_t count)
+         {
+            const auto bytes = size * count;
+            body.append(data, bytes);
+            return bytes;
+         });
+         request.setOpt<curlpp::options::HeaderFunction>([&responseHeaders](char* data, const size_t size, const size_t count)
+         {
+            const auto bytes = size * count;
+            responseHeaders.append(data, bytes);
+            return bytes;
+         });
+
+         if (useCredentials)
+         {
+            const auto username = credentials->get<std::string>("user");
+            const auto password = credentials->get<std::string>("password");
+            request.setOpt<curlpp::options::HttpAuth>(CURLAUTH_BASIC);
+            request.setOpt<curlpp::options::UserPwd>(username + ":" + password);
+         }
+
+         try
+         {
+            request.perform();
+         }
+         catch (const curlpp::LibcurlRuntimeError& error)
+         {
+            throw shared::exception::CException(std::string("Fail to send GET request: ") + error.what());
+         }
+         return curlpp::infos::ResponseCode::get(request);
+      };
+
+      auto statusCode = performRequest(context.basicCredential());
+      if (statusCode == 401 && !context.basicCredential())
+      {
+         context.setBasicCredential(true);
+         statusCode = performRequest(true);
+      }
+
+      if (statusCode == 200)
+      {
+         std::string contentType;
+         std::istringstream headers(responseHeaders);
+         std::string header;
+         while (std::getline(headers, header))
+         {
+            if (boost::istarts_with(header, "Content-Type:"))
+            {
+               contentType = header.substr(header.find(':') + 1);
+               boost::trim(contentType);
+               break;
+            }
+         }
+
+         std::istringstream responseBody(body);
+         auto treeResponse = shared::CDataContainer::make();
+         if (XmlResponseReader(responseBody, contentType, treeResponse))
+         {
+            onReceive(treeResponse);
+            return true;
+         }
+
+         const auto message = (boost::format("content not yet managed : %1%") % contentType).str();
          YADOMS_LOG(error) << message;
          throw shared::exception::CException(message);
       }
+      if (statusCode == 401)
+      {
+         YADOMS_LOG(error) << "HTTP : unauthorized access";
+         throw shared::exception::CException("HTTP : unauthorized access");
+      }
+
+      const auto message = (boost::format("Invalid HTTP result : %1%") % statusCode).str();
+      YADOMS_LOG(error) << message;
+      throw shared::exception::CException(message);
    }
 
    boost::shared_ptr<shared::CDataContainer> CHttpMethods::SendGetRequest(
@@ -170,10 +185,10 @@ namespace http
    }
 
    bool CHttpMethods::XmlResponseReader(std::istream& stream,
-      Poco::Net::HTTPResponse& httpresponse,
+      const std::string& contentType,
       boost::shared_ptr<shared::CDataContainer>& treeResponse)
    {
-      if (boost::icontains(httpresponse.getContentType(), "text/xml"))
+      if (boost::icontains(contentType, "text/xml"))
       {
          //use boostptree
          boost::property_tree::ptree local;

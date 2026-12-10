@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "RfxLanXplConfiguration.h"
+#include <algorithm>
 #include <shared/Log.h>
 
 
@@ -13,28 +14,40 @@ bool CRfxLanXplConfiguration::getStartXplhub() const
    return m_contener.get<bool>("XplHub");
 }
 
-Poco::Net::NetworkInterface CRfxLanXplConfiguration::getXplNetworkInterface() const
+shared::CNetworkInterface CRfxLanXplConfiguration::getXplNetworkInterface() const
 {
+   const auto interfaces = shared::CNetworkHelper::getNetworkInterfaces();
    try
    {
       const auto interfaceName = m_contener.get<std::string>("networkInterface");
-      return Poco::Net::NetworkInterface::forName(interfaceName);
+      const auto selectedInterface = std::find_if(interfaces.begin(), interfaces.end(),
+                                                  [&interfaceName](const auto& networkInterface)
+                                                  {
+                                                     return networkInterface.name == interfaceName && networkInterface.address.is_v4();
+                                                  });
+      if (selectedInterface != interfaces.end())
+         return *selectedInterface;
+      YADOMS_LOG(error) << "Network interface not found: " << interfaceName;
    }
-   catch (std::exception & ex)
+   catch (const std::exception& exception)
    {
-      YADOMS_LOG(error) << "Fail to get hub local ip " << ex.what() ;
+      YADOMS_LOG(error) << "Fail to get hub local IP: " << exception.what();
    }
 
-   //in case of exception, or bad network interface
-   //initialize result with the first non loopback iface
-   Poco::Net::NetworkInterface::NetworkInterfaceList netlist = Poco::Net::NetworkInterface::list();
-   for (const auto& i : netlist)
-   {
-      if (!i.address().isLoopback())
-      {
-         return i;
-      }
-   }
-   
-   return Poco::Net::NetworkInterface();
+   const auto nonLoopbackInterface = std::find_if(interfaces.begin(), interfaces.end(),
+                                                  [](const auto& networkInterface)
+                                                  {
+                                                     return networkInterface.address.is_v4() && !networkInterface.address.is_loopback();
+                                                  });
+   if (nonLoopbackInterface != interfaces.end())
+      return *nonLoopbackInterface;
+   const auto ipv4Interface = std::find_if(interfaces.begin(), interfaces.end(),
+                                           [](const auto& networkInterface)
+                                           {
+                                              return networkInterface.address.is_v4();
+                                           });
+   if (ipv4Interface != interfaces.end())
+      return *ipv4Interface;
+
+   return {};
 }

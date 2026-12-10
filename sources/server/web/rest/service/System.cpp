@@ -5,7 +5,7 @@
 
 #include "tools/OperatingSystem.h"
 #include <shared/currentTime/Provider.h>
-#include <Poco/Net/NetworkInterface.h>
+#include <shared/NetworkHelper.h>
 #include <shared/ServiceLocator.h>
 #include <shared/plugin/yPluginApi/StandardCapacities.h>
 #include <startupOptions/IStartupOptions.h>
@@ -127,15 +127,15 @@ boost::shared_ptr<shared::serialization::IDataSerializable> CSystem::getNetworkI
    try
    {
       shared::CDataContainer result;
-      const auto networkInterfaces = Poco::Net::NetworkInterface::list();
-      for (const auto& nit : networkInterfaces)
+      const auto networkInterfaces = shared::CNetworkHelper::getNetworkInterfaces();
+      for (const auto& networkInterface : networkInterfaces)
       {
-         if (nit.address().isLoopback() && !includeLoopback)
+         if (networkInterface.address.is_loopback() && !includeLoopback)
             continue;
 
-         result.set(nit.name(),
-                    nit.displayName() + " (" + nit.address().toString() + ")",
-                    0x00); //in case of key contains a dot, just ensure the full key is taken into account
+         result.set(networkInterface.name,
+                    networkInterface.displayName + " (" + networkInterface.address.to_string() + ")",
+                    0x00);
       }
       return poco::CRestResult::GenerateSuccess(result);
    }
