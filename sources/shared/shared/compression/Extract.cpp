@@ -30,7 +30,7 @@ boost::filesystem::path CExtract::to(const boost::filesystem::path& compressedFi
          "Invalid extension package : " + compressedFile.string() + ". Only zip or tar.gz supported. " +
          extension.string());
 
-   Poco::FileStream inp(compressedFile.string(), std::ios::binary);
+   Poco::FileStream inp(compressedFile.string(), std::ios::in | std::ios::binary);
 
    // decompress to current working dir
    Poco::Zip::Decompress dec(inp, extractPath.string());
