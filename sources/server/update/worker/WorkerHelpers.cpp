@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "WorkerHelpers.h"
 
+#include <Poco/Path.h>
 #include <shared/Log.h>
 #include <shared/DataContainer.h>
 #include <shared/http/UrlHelpers.h>

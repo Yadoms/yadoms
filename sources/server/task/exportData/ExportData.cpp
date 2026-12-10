@@ -1,14 +1,33 @@
 #include "stdafx.h"
 #include "ExportData.h"
-#include <Poco/Zip/Compress.h>
-#include <Poco/Delegate.h>
 
+#include <archive.h>
+#include <archive_entry.h>
+
+#include <cstdint>
+#include <fstream>
+#include <limits>
+#include <memory>
+#include <stdexcept>
 #include <utility>
 #include "i18n/Labels.h"
 #include "shared/Log.h"
 #include "shared/currentTime/Provider.h"
 
 using namespace task::exportData;
+
+namespace
+{
+   using CArchivePtr = std::unique_ptr<archive, decltype(&archive_write_free)>;
+   using CArchiveEntryPtr = std::unique_ptr<archive_entry, decltype(&archive_entry_free)>;
+
+   std::string getArchiveError(struct archive* archive,
+                               const std::string& operation)
+   {
+      const auto* message = archive_error_string(archive);
+      return operation + (message ? ": " + std::string(message) : std::string());
+   }
+}
 
 CExportData::CExportData(boost::shared_ptr<const IPathProvider> pathProvider,
                          std::unique_ptr<IExportDataHandler> exportDataHandler)
@@ -182,56 +201,97 @@ boost::filesystem::path CExportData::makeZipArchive(const boost::filesystem::pat
                                       static_cast<bool(*)(const boost::filesystem::path&)>(boost::filesystem::is_regular_file));
       _currentFileCount = 0;
 
-      std::ofstream out(zipFilename.string(), std::ios::binary);
+      CArchivePtr archive(archive_write_new(), &archive_write_free);
+      if (!archive)
+         throw std::runtime_error("Failed to allocate ZIP writer");
+      if (archive_write_set_format_zip(archive.get()) != ARCHIVE_OK)
+         throw std::runtime_error(getArchiveError(archive.get(), "Failed to select ZIP format"));
+      if (archive_write_open_filename(archive.get(), zipFilename.string().c_str()) != ARCHIVE_OK)
+         throw std::runtime_error(getArchiveError(archive.get(), "Failed to open ZIP archive"));
 
-      Poco::Zip::Compress c(out, true);
-      c.EDone += Poco::Delegate<CExportData, const Poco::Zip::ZipLocalFileHeader>(this, &CExportData::onZipEDone);
-      c.addRecursive(tempFolder.string());
-      c.EDone -= Poco::Delegate<CExportData, const Poco::Zip::ZipLocalFileHeader>(this, &CExportData::onZipEDone);
-      c.close(); // MUST be done to finalize the Zip file
+      for (const auto& sourcePath : boost::filesystem::recursive_directory_iterator(tempFolder))
+      {
+         const auto status = sourcePath.symlink_status();
+         const auto isDirectory = boost::filesystem::is_directory(status);
+         const auto isRegularFile = boost::filesystem::is_regular_file(status);
+         if (!isDirectory && !isRegularFile)
+            throw std::runtime_error("Unsupported export entry: " + sourcePath.path().string());
 
-      out.close();
+         const auto relativePath = sourcePath.path().lexically_relative(tempFolder).generic_string();
+         CArchiveEntryPtr entry(archive_entry_new(), &archive_entry_free);
+         if (!entry)
+            throw std::runtime_error("Failed to allocate ZIP entry");
+         archive_entry_set_pathname_utf8(entry.get(), relativePath.c_str());
+         archive_entry_set_filetype(entry.get(), isDirectory ? AE_IFDIR : AE_IFREG);
+         archive_entry_set_perm(entry.get(), isDirectory ? 0755 : 0644);
+
+         std::ifstream input;
+         if (isRegularFile)
+         {
+            const auto fileSize = boost::filesystem::file_size(sourcePath.path());
+            if (fileSize > static_cast<std::uintmax_t>(std::numeric_limits<la_int64_t>::max()))
+               throw std::runtime_error("Export file is too large for ZIP format: " + sourcePath.path().string());
+            archive_entry_set_size(entry.get(), static_cast<la_int64_t>(fileSize));
+            input.open(sourcePath.path().string(), std::ios::binary);
+            if (!input)
+               throw std::runtime_error("Failed to open export file: " + sourcePath.path().string());
+         }
+         else
+         {
+            archive_entry_set_size(entry.get(), 0);
+         }
+
+         if (archive_write_header(archive.get(), entry.get()) != ARCHIVE_OK)
+            throw std::runtime_error(getArchiveError(archive.get(), "Failed to write ZIP entry header"));
+
+         if (isRegularFile)
+         {
+            char buffer[32768];
+            while (input)
+            {
+               input.read(buffer, sizeof(buffer));
+               auto bytesRemaining = static_cast<la_ssize_t>(input.gcount());
+               const char* data = buffer;
+               while (bytesRemaining > 0)
+               {
+                  const auto bytesWritten = archive_write_data(archive.get(), data, static_cast<size_t>(bytesRemaining));
+                  if (bytesWritten <= 0)
+                     throw std::runtime_error(getArchiveError(archive.get(), "Failed to write ZIP entry data"));
+                  data += bytesWritten;
+                  bytesRemaining -= bytesWritten;
+               }
+            }
+            if (input.bad())
+               throw std::runtime_error("Failed to read export file: " + sourcePath.path().string());
+         }
+
+         if (archive_write_finish_entry(archive.get()) != ARCHIVE_OK)
+            throw std::runtime_error(getArchiveError(archive.get(), "Failed to finish ZIP entry"));
+
+         if (isRegularFile)
+         {
+            ++_currentFileCount;
+            onProgressionUpdatedInternal(_fileCountToZip - _currentFileCount,
+                                         _fileCountToZip,
+                                         60.0f,
+                                         98.0f,
+                                         i18n::CLabels::ExportDataCompress);
+            YADOMS_LOG(debug) << " ZIP : " << relativePath;
+         }
+      }
+
+      if (archive_write_close(archive.get()) != ARCHIVE_OK)
+         throw std::runtime_error(getArchiveError(archive.get(), "Failed to finalize ZIP archive"));
 
       // Rename file from "{taskName}_{date}.zip.inprogress" to "{taskName}_{date}.zip"
-      boost::filesystem::rename(zipFilename,
-                                zipFilenameFinal);
-
+      boost::filesystem::rename(zipFilename, zipFilenameFinal);
       return zipFilenameFinal;
-   }
-   catch (Poco::Exception& zex)
-   {
-      YADOMS_LOG(error) << "Fail to create zip archive (Poco::Exception)";
-      YADOMS_LOG(error) << " class : " << zex.className();
-      YADOMS_LOG(error) << " message : " << zex.message();
-      YADOMS_LOG(error) << " text : " << zex.displayText();
-
-      boost::filesystem::remove(zipFilename);
-      throw;
    }
    catch (std::exception& ex)
    {
-      YADOMS_LOG(error) << "Fail to create zip archive (unknown exception)";
-      YADOMS_LOG(error) << " message : " << ex.what();
-
+      YADOMS_LOG(error) << "Fail to create zip archive: " << ex.what();
       boost::filesystem::remove(zipFilename);
       throw;
-   }
-}
-
-void CExportData::onZipEDone(const void* pSender,
-                             const Poco::Zip::ZipLocalFileHeader& hdr)
-{
-   if (hdr.isFile())
-   {
-      _currentFileCount++;
-
-      // 60% ==> 98%
-      onProgressionUpdatedInternal(_fileCountToZip - _currentFileCount,
-                                   _fileCountToZip,
-                                   60.0f,
-                                   98.0f,
-                                   i18n::CLabels::ExportDataCompress);
-      YADOMS_LOG(debug) << " ZIP : " << hdr.getFileName();
    }
 }
 

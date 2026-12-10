@@ -77,9 +77,14 @@ ExternalProject_Add(libarchive_build
 
 SET_PROPERTY(TARGET libarchive_build PROPERTY FOLDER "External Libs")
 
-set(LIBARCHIVE_INCLUDE_DIR ${LIBARCHIVE_INSTALL_DIR}/include PARENT_SCOPE)
+ExternalProject_Get_Property(libarchive_build SOURCE_DIR BINARY_DIR)
+set(LIBARCHIVE_INCLUDE_DIR
+   ${SOURCE_DIR}/libarchive
+   ${BINARY_DIR}/libarchive
+   ${BINARY_DIR}
+   PARENT_SCOPE)
 if(WIN32)
-   set(LIBARCHIVE_LIBRARY ${LIBARCHIVE_INSTALL_DIR}/lib/archive.lib PARENT_SCOPE)
+   set(LIBARCHIVE_LIBRARY ${BINARY_DIR}/libarchive/$<CONFIG>/archive.lib PARENT_SCOPE)
 else()
-   set(LIBARCHIVE_LIBRARY ${LIBARCHIVE_INSTALL_DIR}/lib/libarchive.a PARENT_SCOPE)
+   set(LIBARCHIVE_LIBRARY ${BINARY_DIR}/libarchive/libarchive.a PARENT_SCOPE)
 endif()

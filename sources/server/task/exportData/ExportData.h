@@ -1,5 +1,4 @@
 #pragma once
-#include <Poco/Zip/ZipLocalFileHeader.h>
 #include "IExportDataHandler.h"
 #include "IPathProvider.h"
 #include "task/ITask.h"
@@ -48,14 +47,6 @@ namespace task::exportData
                                         float currentPart,
                                         float totalPart,
                                         const std::string& message = std::string());
-
-      //------------------------------------------
-      ///\brief   Report event
-         ///\param [in] pSender     The sender
-         ///\param [in] hdr         The event (Zip local file)
-      //------------------------------------------
-      void onZipEDone(const void* pSender,
-                      const Poco::Zip::ZipLocalFileHeader& hdr);
 
       boost::shared_ptr<const IPathProvider> _pathProvider;
       std::unique_ptr<IExportDataHandler> _exportDataHandler;

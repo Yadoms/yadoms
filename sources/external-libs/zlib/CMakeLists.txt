@@ -44,10 +44,12 @@ ExternalProject_Add(zlib_build
 
 SET_PROPERTY(TARGET zlib_build PROPERTY FOLDER "External Libs")
 
+ExternalProject_Get_Property(zlib_build BINARY_DIR)
 set(ZLIB_INCLUDE_DIR ${ZLIB_INSTALL_DIR}/include PARENT_SCOPE)
 if(WIN32)
-   set(ZLIB_LIBRARY_DEBUG ${ZLIB_INSTALL_DIR}/lib/zlibstaticd.lib PARENT_SCOPE)
-   set(ZLIB_LIBRARY_RELEASE ${ZLIB_INSTALL_DIR}/lib/zlibstatic.lib PARENT_SCOPE)
+   set(ZLIB_LIBRARY_DEBUG ${BINARY_DIR}/Debug/zlibstaticd.lib PARENT_SCOPE)
+   set(ZLIB_LIBRARY_RELEASE ${BINARY_DIR}/Release/zlibstatic.lib PARENT_SCOPE)
+   set(ZLIB_LIBRARY ${BINARY_DIR}/$<CONFIG>/zlibstatic$<$<CONFIG:Debug>:d>.lib PARENT_SCOPE)
 else()
-   set(ZLIB_LIBRARY ${ZLIB_INSTALL_DIR}/lib/libz.a PARENT_SCOPE)
+   set(ZLIB_LIBRARY ${BINARY_DIR}/libz.a PARENT_SCOPE)
 endif()

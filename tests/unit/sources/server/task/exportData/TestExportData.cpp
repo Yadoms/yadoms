@@ -67,7 +67,8 @@ namespace
 	  {
 	  }
 
-	  std::string taskName() override { return "exportDataTest"; }
+	  std::string taskName() const override { return "exportDataTest"; }
+	  std::string i18nLabel() const override { return "Export data test"; }
 	  int maxTries() override { return 1; }
 	  bool checkEnoughSpace(const boost::filesystem::path&) override { return true; }
 

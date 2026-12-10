@@ -3,6 +3,7 @@
 #include <boost/algorithm/string.hpp>
 #include <shared/Log.h>
 #include <shared/ServiceLocator.h>
+#include <Poco/Path.h>
 #include <Poco/Process.h>
 #include <shared/compression/Extract.h>
 #include "i18n/Labels.h"

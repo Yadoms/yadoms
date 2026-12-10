@@ -198,7 +198,6 @@ message("-- Found OpenSSL ${OPENSSL_VERSION}")
 SET(POCO_COMPONENTS
    Util
    NetSSL
-   Zip
    Net
    Foundation
 )
@@ -1125,8 +1124,13 @@ set(YADOMS_SRC ${YADOMS_SRC}
 
 #define YADOMS output
 add_executable(yadoms ${YADOMS_SRC})
+target_compile_definitions(yadoms PRIVATE LIBARCHIVE_STATIC)
 
-add_dependencies(yadoms oatpp_build oatpp-websocket_build oatpp-openssl_build)
+add_dependencies(yadoms oatpp_build oatpp-websocket_build oatpp-openssl_build libarchive_build)
+
+if(WIN32)
+   add_dependencies(yadoms zlib_build)
+endif()
 
 if(COTIRE_USE)
    #nothing to do
@@ -1206,6 +1210,8 @@ set(YADOMS_ALL_INCL_DIR
    ${BOOST_INCL_DIR} 
    ${OPENSSL_INCLUDE_DIR}
    ${Poco_INCLUDE_DIRS}
+   ${LIBARCHIVE_INCLUDE_DIR}
+   ${ZLIB_INCLUDE_DIR}
    ${YADOMS_INCL_DIR}
    ${OATPP_INCLUDE_DIR}
    ${OATPP_WEBSOCKET_INCLUDE_DIR}
@@ -1229,7 +1235,12 @@ target_link_libraries(yadoms
    ${OATPP_WEBSOCKET_LIBRARY}
    ${OATPP_OPENSSL_LIBRARY}
    ${OATPP_LIBRARY}
+   ${LIBARCHIVE_LIBRARY}
+   ${ZLIB_LIBRARY}
 )
+if(WIN32)
+   target_link_libraries(yadoms PRIVATE xmllite.lib)
+endif()
 
 ##################################################################################################
 ## RPATH
