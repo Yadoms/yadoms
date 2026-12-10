@@ -1,12 +1,10 @@
 #include "stdafx.h"
 #include "ExportLogsHandler.h"
 #include <utility>
-#include <Poco/Zip/Compress.h>
 #include <shared/Log.h>
 
 #include "i18n/Labels.h"
 #include "shared/tools/Filesystem.h"
-#include "task/ITask.h"
 
 using namespace task::exportLogs;
 

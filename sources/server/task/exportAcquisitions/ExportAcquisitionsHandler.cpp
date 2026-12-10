@@ -1,7 +1,6 @@
 #include "stdafx.h"
 #include "ExportAcquisitionsHandler.h"
 #include <utility>
-#include <Poco/Zip/Compress.h>
 #include "database/IAcquisitionRequester.h"
 #include "i18n/Labels.h"
 

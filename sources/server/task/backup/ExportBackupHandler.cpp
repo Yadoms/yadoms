@@ -1,13 +1,11 @@
 #include "stdafx.h"
 #include "ExportBackupHandler.h"
 #include <utility>
-#include <Poco/Zip/Compress.h>
 #include <shared/Log.h>
 #include <shared/exception/InvalidParameter.hpp>
 #include <shared/tools/Filesystem.h>
 #include "database/IDataBackup.h"
 #include "i18n/Labels.h"
-#include "task/ITask.h"
 
 using namespace task::backup;
 

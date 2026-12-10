@@ -1,7 +1,6 @@
 #pragma once
 #include "task/ITask.h"
 #include "IPathProvider.h"
-#include <Poco/Zip/ZipLocalFileHeader.h>
 
 namespace task::backup
 {

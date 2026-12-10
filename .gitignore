@@ -52,3 +52,4 @@ sources/www/.vs
 /bin*/
 /tests/unit/projects/
 /.vs/
+/tests/api/API v2/environments/Yadoms-dev.yml

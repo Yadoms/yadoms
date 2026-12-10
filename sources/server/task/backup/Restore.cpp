@@ -5,11 +5,6 @@
 #include <boost/algorithm/string.hpp>
 #include <boost/process.hpp>
 
-#include <Poco/Zip/Compress.h>
-#include <Poco/Process.h>
-
-#include <utility>
-
 #include "i18n/Labels.h"
 #include "shared/compression/Extract.h"
 #include "shared/Log.h"
