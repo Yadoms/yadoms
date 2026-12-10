@@ -13,7 +13,12 @@ CExportLogsHandler::CExportLogsHandler(boost::shared_ptr<const IPathProvider> pa
 {
 }
 
-std::string CExportLogsHandler::taskName()
+std::string CExportLogsHandler::taskName() const
+{
+   return "logs";
+}
+
+std::string CExportLogsHandler::i18nLabel() const
 {
    return i18n::CLabels::ExportDataLogs;
 }

@@ -22,7 +22,8 @@ namespace task::exportAcquisitions
       CExportAcquisitionsHandler& operator=(CExportAcquisitionsHandler&&) = delete;
 
       // IExportDataHandler implementation
-      std::string taskName() override;
+      std::string taskName() const override;
+      std::string i18nLabel() const override;
       int maxTries() override;
       bool checkEnoughSpace(const boost::filesystem::path& tempFolder) override;
       void collectDataTo(const boost::filesystem::path& tempFolder,

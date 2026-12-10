@@ -18,7 +18,12 @@ CExportBackupHandler::CExportBackupHandler(boost::shared_ptr<const IPathProvider
       throw shared::exception::CInvalidParameter("dataBackupInterface");
 }
 
-std::string CExportBackupHandler::taskName()
+std::string CExportBackupHandler::taskName() const
+{
+   return "backup";
+}
+
+std::string CExportBackupHandler::i18nLabel() const
 {
    return i18n::CLabels::ExportDataBackup;
 }

@@ -15,7 +15,12 @@ CExportAcquisitionsHandler::CExportAcquisitionsHandler(boost::shared_ptr<databas
 {
 }
 
-std::string CExportAcquisitionsHandler::taskName()
+std::string CExportAcquisitionsHandler::taskName() const
+{
+   return "acquisitions";
+}
+
+std::string CExportAcquisitionsHandler::i18nLabel() const
 {
    return i18n::CLabels::ExportDataAcquisitions;
 }
