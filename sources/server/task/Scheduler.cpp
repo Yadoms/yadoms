@@ -9,7 +9,8 @@
 #include <shared/Log.h>
 
 #include "Scheduler.h"
-#include <Poco/UUIDGenerator.h>
+#include <boost/uuid/random_generator.hpp>
+#include <boost/uuid/uuid_io.hpp>
 
 #include <utility>
 
@@ -170,7 +171,8 @@ std::pair<bool, std::string> CScheduler::runTask(const boost::shared_ptr<ITask>&
    }
 
    //the task is not unique or does not exist in the list, so we can create another
-   const auto uniqueId = Poco::UUIDGenerator::defaultGenerator().createRandom().toString();
+   boost::uuids::random_generator uuidGenerator;
+   const auto uniqueId = boost::uuids::to_string(uuidGenerator());
 
    const auto instance = boost::make_shared<CInstance>(taskToRun,
                                                        _taskEventHandler,

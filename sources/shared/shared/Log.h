@@ -2,8 +2,8 @@
 
 #include <string>
 #include <boost/shared_ptr.hpp>
-#include <Poco/Logger.h>
-#include <Poco/Thread.h>
+#include <map>
+#include <thread>
 #include "logInternal/ILogStream.h"
 
 namespace shared
@@ -27,12 +27,6 @@ namespace shared
    {
    public:
       //--------------------------------------------------------------
-      /// \brief	    Get the main logger
-      /// \return     The main logger
-      //--------------------------------------------------------------
-      static Poco::Logger& logger();
-
-      //--------------------------------------------------------------
       /// \brief	    Get the main logger stream
       /// \return     The main logger stream (shread ptr)
       //--------------------------------------------------------------
@@ -54,7 +48,7 @@ namespace shared
       //--------------------------------------------------------------
       /// \brief	    The thread names
       //--------------------------------------------------------------
-      static std::map<Poco::Thread::TID, std::string> m_threadNames;
+      static std::map<std::thread::id, std::string> m_threadNames;
    };
 
 } // namespace shared

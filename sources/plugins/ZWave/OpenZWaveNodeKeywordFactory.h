@@ -5,7 +5,7 @@
 #include "IOpenZWaveNodeKeyword.h"
 #include <shared/plugin/yPluginApi/historization/IHistorizable.h>
 #include <Notification.h>
-#include <Poco/Types.h>
+#include <cstdint>
 
 class COpenZWaveNodeKeywordFactory
 {

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <Poco/Types.h>
+#include <cstdint>
 #include <Poco/DateTime.h>
 #include <Poco/Timestamp.h>
 #include <shared/enumeration/IExtendedEnum.h>

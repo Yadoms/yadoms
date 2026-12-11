@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "WorkerHelpers.h"
+#include <Poco/Exception.h>
 
 #include <Poco/Path.h>
 #include <shared/Log.h>

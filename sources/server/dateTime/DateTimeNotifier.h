@@ -3,22 +3,22 @@
 #include <Poco/DateTime.h>
 #include <Poco/Timespan.h>
 
-namespace dateTime {
-
+namespace dateTime
+{
    //-----------------------------------------------------------------------------
-   /// \class   Class which start a date time notifier (send notification every minute)
+   /// \class   Start a date time notifier (send notification every minute)
    //-----------------------------------------------------------------------------
    class CDateTimeNotifier
    {
    public:
-      //-----------------------------------------------------------------------------
-      /// \brief		      Constructor
-      //-----------------------------------------------------------------------------
       CDateTimeNotifier();
 
-      //-----------------------------------------------------------------------------
-      /// \brief		                     Destructor
-      //-----------------------------------------------------------------------------
+      CDateTimeNotifier(const CDateTimeNotifier&) = delete;
+      CDateTimeNotifier(CDateTimeNotifier&&) = delete;
+      CDateTimeNotifier& operator=(const CDateTimeNotifier&) = delete;
+      CDateTimeNotifier& operator=(CDateTimeNotifier&&) = delete;
+
+
       virtual ~CDateTimeNotifier();
 
       //-----------------------------------------------------------------------------
@@ -46,23 +46,21 @@ namespace dateTime {
       //--------------------------------------------------------------
       /// \Brief		The datetime task
       //--------------------------------------------------------------
-      Poco::Util::TimerTask::Ptr m_dateTimeTask;
+      Poco::Util::TimerTask::Ptr _dateTimeTask;
 
       //--------------------------------------------------------------
       /// \Brief		The datetime timer
       //--------------------------------------------------------------
-      boost::shared_ptr<Poco::Util::Timer> m_dateTimeTimer;
+      boost::shared_ptr<Poco::Util::Timer> _dateTimeTimer;
 
       //--------------------------------------------------------------
       /// \Brief		The next minute to wait
       //--------------------------------------------------------------
-      Poco::DateTime m_nextMinute;
+      Poco::DateTime _nextMinute;
 
       //--------------------------------------------------------------
       /// \Brief		One minute offset
       //--------------------------------------------------------------
-      static Poco::Timespan m_oneMinuteOffset;
-
+      static Poco::Timespan _oneMinuteOffset;
    };
-
-} //namespace dateTime
+}

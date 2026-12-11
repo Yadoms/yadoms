@@ -29,6 +29,7 @@ add_subdirectory(dateTime)
 add_subdirectory(event)
 add_subdirectory(http)
 add_subdirectory(plugin)
+add_subdirectory(process)
 add_subdirectory(tools)
 
 

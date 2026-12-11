@@ -2,6 +2,7 @@
 
 #include "PgsqlResultHandler.h"
 #include <Poco/DateTimeParser.h>
+#include <cstdint>
 
 #include <Poco/ByteOrder.h>
 
@@ -54,12 +55,12 @@ namespace database
             switch (nbBytes)
             {
             case 8:
-               return static_cast<int>(Poco::ByteOrder::fromNetwork(*reinterpret_cast<Poco::Int64 *>(valuePoint)));
+               return static_cast<int>(Poco::ByteOrder::fromNetwork(*reinterpret_cast<std::int64_t*>(valuePoint)));
             default:
             case 4:
-               return Poco::ByteOrder::fromNetwork(*reinterpret_cast<Poco::Int32 *>(valuePoint));
+               return Poco::ByteOrder::fromNetwork(*reinterpret_cast<std::int32_t*>(valuePoint));
             case 2:
-               return Poco::ByteOrder::fromNetwork(*reinterpret_cast<Poco::Int16 *>(valuePoint));
+               return Poco::ByteOrder::fromNetwork(*reinterpret_cast<std::int16_t*>(valuePoint));
             }
          }
          return atoi(valuePoint);
@@ -71,9 +72,9 @@ namespace database
          union
          {
             float result;
-            Poco::UInt32 raw;
+            std::uint32_t raw;
          } conv;
-         conv.raw = Poco::ByteOrder::fromNetwork(*reinterpret_cast<Poco::UInt32 *>(valuePointer));
+         conv.raw = Poco::ByteOrder::fromNetwork(*reinterpret_cast<std::uint32_t*>(valuePointer));
          return conv.result;
       }
 
@@ -83,9 +84,9 @@ namespace database
          union
          {
             double result;
-            Poco::UInt64 raw;
+            std::uint64_t raw;
          } conv;
-         conv.raw = Poco::ByteOrder::fromNetwork(*reinterpret_cast<Poco::UInt64 *>(valuePointer));
+         conv.raw = Poco::ByteOrder::fromNetwork(*reinterpret_cast<std::uint64_t*>(valuePointer));
          return conv.result;
       }
 
