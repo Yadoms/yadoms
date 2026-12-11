@@ -1,10 +1,10 @@
 #include "stdafx.h"
 #include "Extract.h"
-#include <shared/exception/NotSupported.hpp>
-#include <shared/exception/Extract.hpp>
-
 #include <archive.h>
 #include <archive_entry.h>
+#include <boost/algorithm/string/predicate.hpp>
+#include <shared/exception/Extract.hpp>
+#include <shared/exception/NotSupported.hpp>
 
 #include <memory>
 
@@ -33,8 +33,8 @@ namespace
       const auto normalizedPath = relativePath.lexically_normal();
       for (const auto& component : normalizedPath)
       {
-         const auto componentName = component.string();
-         if (componentName == ".." || componentName.find(':') != std::string::npos)
+         if (const auto componentName = component.string();
+            componentName == ".." || componentName.find(':') != std::string::npos)
             throw shared::exception::CExtract("Archive entry path escapes the extraction directory: " + normalizedName);
       }
       if (normalizedPath.empty() || normalizedPath == ".")
@@ -77,8 +77,8 @@ boost::filesystem::path CExtract::here(const boost::filesystem::path& compressed
 boost::filesystem::path CExtract::to(const boost::filesystem::path& compressedFile,
                                      const boost::filesystem::path& extractPath)
 {
-   const auto filename = compressedFile.filename().string();
-   if (!boost::iends_with(filename, ".zip") && !boost::iends_with(filename, ".tar.gz"))
+   if (const auto filename = compressedFile.filename().string();
+      !boost::iends_with(filename, ".zip") && !boost::iends_with(filename, ".tar.gz"))
       throw exception::CNotSupported(
          "Invalid extension package : " + compressedFile.string() + ". Only zip or tar.gz supported. " +
          compressedFile.extension().string());
@@ -87,8 +87,8 @@ boost::filesystem::path CExtract::to(const boost::filesystem::path& compressedFi
    if (!reader)
       throw exception::CExtract("Failed to allocate archive reader");
    if (archive_read_support_filter_all(reader.get()) != ARCHIVE_OK ||
-       archive_read_support_format_zip(reader.get()) != ARCHIVE_OK ||
-       archive_read_support_format_tar(reader.get()) != ARCHIVE_OK)
+      archive_read_support_format_zip(reader.get()) != ARCHIVE_OK ||
+      archive_read_support_format_tar(reader.get()) != ARCHIVE_OK)
       throw exception::CExtract(getArchiveError(reader.get(), "Failed to configure archive reader"));
    if (archive_read_open_filename(reader.get(), compressedFile.string().c_str(), 10240) != ARCHIVE_OK)
       throw exception::CExtract(getArchiveError(reader.get(), "Failed to open archive"));
