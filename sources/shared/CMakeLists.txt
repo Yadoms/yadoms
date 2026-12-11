@@ -559,6 +559,8 @@ if(COTIRE_USE)
          ${PLATFORM_SPECIFIC_INCL_DIR}
          ${Poco_INCLUDE_DIRS}
          ${OPENSSL_INCLUDE_DIR}
+         ${LIBARCHIVE_INCLUDE_DIR}
+         ${ZLIB_INCLUDE_DIR}
          ${CURL_INCLUDE_DIR}
          ${CURLPP_INCLUDE_DIR}
       )
