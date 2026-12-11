@@ -1,47 +1,40 @@
 #include "stdafx.h"
 #include "ScriptLogger.h"
-#include <Poco/FormattingChannel.h>
-#include <Poco/PatternFormatter.h>
-#include <Poco/FileChannel.h>
-#include <Poco/AutoPtr.h>
 #include <shared/Log.h>
 #include <shared/StringExtension.h>
-
+#include <spdlog/logger.h>
+#include "spdlogWeeklyLogger.h"
 
 namespace interpreter_cpp_api
 {
-	CScriptLogger::CScriptLogger(int scriptInstanceId,
-								 const boost::filesystem::path& scriptLogPath)
-		: m_logger(Poco::Logger::get("Rule." + std::to_string(scriptInstanceId))),
-		m_scriptLogPath(scriptLogPath)
+	CScriptLogger::CScriptLogger(const int scriptInstanceId,
+										  const boost::filesystem::path& scriptLogPath)
+		: m_loggerName("Rule." + std::to_string(scriptInstanceId)),
+		  m_scriptLogPath(scriptLogPath)
 	{
-		Poco::AutoPtr<Poco::PatternFormatter> patternFormatter(new Poco::PatternFormatter);
-		Poco::AutoPtr<Poco::FormattingChannel> formattingFileChannel;
-		Poco::AutoPtr<Poco::FileChannel> fileChannel(new Poco::FileChannel());
-
-		patternFormatter->setProperty("pattern", "%w, %H:%M:%S : [%p] : %t");
-		patternFormatter->setProperty("times", "local"); //use local datetime
-
-		if (!boost::filesystem::exists(scriptLogPath.parent_path().string()))
-			if (!boost::filesystem::create_directories(scriptLogPath.parent_path().string()))
-				throw std::runtime_error(std::string("Cannot create directory ") + scriptLogPath.parent_path().string());
-
-		fileChannel->setProperty("times", "local"); //use local datetime for rotation strategy
-		fileChannel->setProperty("path", scriptLogPath.string());
-		fileChannel->setProperty("rotation", "weekly");
-		fileChannel->setProperty("archive", "timestamp");
-		fileChannel->setProperty("compress", "true");
-		fileChannel->setProperty("purgeCount", "7");
-		formattingFileChannel.assign(new Poco::FormattingChannel(patternFormatter,
-																 fileChannel));
-
-		m_logger.setChannel(formattingFileChannel);
-		m_logger.setLevel("information");
+		const auto directory = scriptLogPath.parent_path();
+		if (!boost::filesystem::exists(directory) && !boost::filesystem::create_directories(directory))
+			throw std::runtime_error(std::string("Cannot create directory ") + directory.string());
+		m_logger = createLogger();
 	}
 
 	CScriptLogger::~CScriptLogger()
 	{
-		m_logger.destroy(m_logger.name());
+		m_logger.reset();
+	}
+
+	std::shared_ptr<spdlog::logger> CScriptLogger::createLogger() const
+	{
+		auto sink = std::make_shared<spdlogWeeklyFileSink_mt>(m_scriptLogPath.string(),
+                                                            spdlogWeekDay::Monday,
+                                                            0, 
+                                                            0, 
+                                                            false,
+                                                            7);
+		sink->set_pattern("%a, %H:%M:%S : [%l] : %v");
+		auto logger = std::make_shared<spdlog::logger>(m_loggerName, sink);
+		logger->set_level(spdlog::level::info);
+		return logger;
 	}
 
 	void CScriptLogger::init()
@@ -51,26 +44,22 @@ namespace interpreter_cpp_api
 	void CScriptLogger::information(const std::string& line)
 	{
 		boost::lock_guard<boost::recursive_mutex> lock(m_logMutex);
-		m_logger.information(shared::CStringExtension::removeEol(line));
+		m_logger->info("{}", shared::CStringExtension::removeEol(line));
 	}
 
 	void CScriptLogger::error(const std::string& line)
 	{
 		boost::lock_guard<boost::recursive_mutex> lock(m_logMutex);
-		m_logger.error(shared::CStringExtension::removeEol(line));
+		m_logger->error("{}", shared::CStringExtension::removeEol(line));
 	}
 
 	void CScriptLogger::purgeLogFile()
 	{
 		boost::lock_guard<boost::recursive_mutex> lock(m_logMutex);
-
-		auto channel = m_logger.getChannel();
-
-		channel->close();
-
+		m_logger->flush();
+		m_logger.reset();
 		purgeLogFile(m_scriptLogPath.parent_path());
-
-		channel->open();
+		m_logger = createLogger();
 	}
 
 	void CScriptLogger::purgeLogFile(const boost::filesystem::path& scriptLogDirectory)

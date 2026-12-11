@@ -8,8 +8,7 @@
 namespace logging
 {
    CYadomsSubModuleProcessLogger::CYadomsSubModuleProcessLogger(const std::string& loggerName)
-      : m_loggerName(loggerName),
-        m_logger(Poco::Logger::get(m_loggerName))
+      : m_loggerName(loggerName)
    {
    }
 

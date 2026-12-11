@@ -6,33 +6,27 @@ namespace shared
 {
    namespace communication
    {
-      void CBufferLoggerHelper::log(Poco::Message::Priority logLevel,
+      void CBufferLoggerHelper::log(const spdlog::level::level_enum logLevel,
                                     const std::string& str)
       {
          switch (logLevel)
          {
-         case Poco::Message::PRIO_FATAL:
-            YADOMS_LOG(fatal) << str;
-            break;
-         case Poco::Message::PRIO_CRITICAL:
+         case spdlog::level::critical:
             YADOMS_LOG(critical) << str;
             break;
-         case Poco::Message::PRIO_ERROR:
+         case spdlog::level::err:
             YADOMS_LOG(error) << str;
             break;
-         case Poco::Message::PRIO_WARNING:
+         case spdlog::level::warn:
             YADOMS_LOG(warning) << str;
             break;
-         case Poco::Message::PRIO_NOTICE:
-            YADOMS_LOG(notice) << str;
-            break;
-         case Poco::Message::PRIO_INFORMATION:
+         case spdlog::level::info:
             YADOMS_LOG(information) << str;
             break;
-         case Poco::Message::PRIO_DEBUG:
+         case spdlog::level::debug:
             YADOMS_LOG(debug) << str;
             break;
-         case Poco::Message::PRIO_TRACE:
+         case spdlog::level::trace:
             YADOMS_LOG(trace) << str;
             break;
          default:
@@ -41,27 +35,23 @@ namespace shared
          }
       }
 
-      Poco::Message::Priority CBufferLoggerHelper::fromLoglevelString(const std::string& stringLogLevel)
+      spdlog::level::level_enum CBufferLoggerHelper::fromLoglevelString(const std::string& stringLogLevel)
       {
-         if (stringLogLevel == "fatal")
-            return Poco::Message::PRIO_FATAL;
-         if (stringLogLevel == "critical")
-            return Poco::Message::PRIO_CRITICAL;
+         if (stringLogLevel == "fatal" || stringLogLevel == "critical")
+            return spdlog::level::critical;
          if (stringLogLevel == "error")
-            return Poco::Message::PRIO_ERROR;
+            return spdlog::level::err;
          if (stringLogLevel == "warning")
-            return Poco::Message::PRIO_WARNING;
-         if (stringLogLevel == "notice")
-            return Poco::Message::PRIO_NOTICE;
-         if (stringLogLevel == "information")
-            return Poco::Message::PRIO_INFORMATION;
+            return spdlog::level::warn;
+         if (stringLogLevel == "notice" || stringLogLevel == "information")
+            return spdlog::level::info;
          if (stringLogLevel == "debug")
-            return Poco::Message::PRIO_DEBUG;
+            return spdlog::level::debug;
          if (stringLogLevel == "trace")
-            return Poco::Message::PRIO_TRACE;
+            return spdlog::level::trace;
 
          YADOMS_LOG(warning) << "CAsciiBufferLeveledLogger : unsupported log level " << stringLogLevel << ", will use information level";
-         return Poco::Message::PRIO_INFORMATION;
+         return spdlog::level::info;
       }
    }
 } // namespace shared::communication

@@ -47,6 +47,7 @@ set(interpreter_cpp_api_ALL_INCLUDE_DIRS
    ${SHARED_INCL_DIR}
    ${BOOST_INCL_DIR}
    ${Poco_INCLUDE_DIRS}
+   ${SPDLOG_INCLUDE_DIR}
    ${PROTOBUF_INCLUDE_DIRS}
    ${interpreter_IPC_INCLUDE_DIRS}
    ${CMAKE_CURRENT_SOURCE_DIR}/interpreter_cpp_api
@@ -57,10 +58,12 @@ set_property(TARGET interpreter_cpp_api PROPERTY INCLUDE_DIRECTORIES ${interpret
 
 target_link_libraries(interpreter_cpp_api
    yadoms-shared
+   ${SPDLOG_LIBRARY}
    ${LIBS}
    ${CMAKE_DL_LIBS}
    ${interpreter_IPC_LIBRARY}
 )
+add_dependencies(interpreter_cpp_api spdlog_build)
 
 ##################################################################################################
 ## COTIRE

@@ -1126,7 +1126,7 @@ set(YADOMS_SRC ${YADOMS_SRC}
 add_executable(yadoms ${YADOMS_SRC})
 target_compile_definitions(yadoms PRIVATE LIBARCHIVE_STATIC)
 
-add_dependencies(yadoms oatpp_build oatpp-websocket_build oatpp-openssl_build libarchive_build)
+add_dependencies(yadoms oatpp_build oatpp-websocket_build oatpp-openssl_build libarchive_build spdlog_build)
 
 if(WIN32)
    add_dependencies(yadoms zlib_build)
@@ -1145,7 +1145,7 @@ endif()
 
 add_subdirectory(shared)
 
-set(SHARED_COMMON_INCL_DIR ${CMAKE_CURRENT_SOURCE_DIR}/shared)
+set(SHARED_COMMON_INCL_DIR ${CMAKE_CURRENT_SOURCE_DIR}/shared ${SPDLOG_INCLUDE_DIR})
 set(SHARED_INCL_DIR ${SHARED_COMMON_INCL_DIR})
 IF(WIN32)
    set(SHARED_INCL_DIR ${SHARED_INCL_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/shared/windows)
@@ -1212,6 +1212,7 @@ set(YADOMS_ALL_INCL_DIR
    ${Poco_INCLUDE_DIRS}
    ${LIBARCHIVE_INCLUDE_DIR}
    ${ZLIB_INCLUDE_DIR}
+   ${SPDLOG_INCLUDE_DIR}
    ${YADOMS_INCL_DIR}
    ${OATPP_INCLUDE_DIR}
    ${OATPP_WEBSOCKET_INCLUDE_DIR}

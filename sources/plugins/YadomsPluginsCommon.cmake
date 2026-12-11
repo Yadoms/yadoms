@@ -141,6 +141,7 @@ MACRO(PLUGIN_LINK _targetName)
       protobuf::libprotobuf
       ${ARGN}
       )
+   add_dependencies(${_targetName} spdlog_build)
    unset(_pluginPocoTargets)
 
    string(REPLACE "-" "_" ComponentCompatibleName ${_targetName})

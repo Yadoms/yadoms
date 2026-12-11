@@ -1,10 +1,14 @@
 #pragma once
 
+#include <memory>
 #include <string>
 #include <boost/shared_ptr.hpp>
-#include <map>
-#include <thread>
 #include "logInternal/ILogStream.h"
+
+namespace spdlog
+{
+   class logger;
+}
 
 namespace shared
 {
@@ -31,24 +35,13 @@ namespace shared
       /// \return     The main logger stream (shread ptr)
       //--------------------------------------------------------------
       static boost::shared_ptr<logInternal::ILogStream> logStream();
+      static void configure(const std::string& logLevel,
+                            const std::string& logFilePath,
+                            bool consoleOutput);
+      static std::shared_ptr<spdlog::logger> logger();
 
-      //--------------------------------------------------------------
-      /// \brief	    Set the thread name
-      /// \param [in] name    Name of the thread
-      //--------------------------------------------------------------
-      static void setThreadName(const std::string & name);
-
-      //--------------------------------------------------------------
-      /// \brief	    Get the current thread name
-      /// \return     Name of the thread (empty if never defined)
-      //--------------------------------------------------------------
-      static const std::string & getCurrentThreadName();
-
-   private:
-      //--------------------------------------------------------------
-      /// \brief	    The thread names
-      //--------------------------------------------------------------
-      static std::map<std::thread::id, std::string> m_threadNames;
+      static void setThreadName(const std::string& name);
+      static const std::string& getCurrentThreadName();
    };
 
 } // namespace shared

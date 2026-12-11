@@ -70,6 +70,7 @@ target_link_libraries(plugin_cpp_api
    ${CMAKE_DL_LIBS}
    ${plugin_IPC_LIBRARY}
    )
+add_dependencies(plugin_cpp_api spdlog_build)
 
 if(COTIRE_USE)
    set_target_properties(plugin_cpp_api PROPERTIES COTIRE_CXX_PREFIX_HEADER_INIT "stdafx.h")

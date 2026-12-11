@@ -1,6 +1,6 @@
 #pragma once
 #include "IBufferLogger.h"
-#include <Poco/Message.h>
+#include <spdlog/common.h>
 
 namespace shared
 {
@@ -30,7 +30,7 @@ namespace shared
 
          static std::string msgToString(const CByteBuffer& data);
       protected:
-         const Poco::Message::Priority m_logLevel;
+         const spdlog::level::level_enum m_logLevel;
       };
    }
 } // namespace shared::communication

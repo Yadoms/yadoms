@@ -1,5 +1,5 @@
 #pragma once
-#include <Poco/Message.h>
+#include <spdlog/common.h>
 
 namespace shared
 {
@@ -12,10 +12,10 @@ namespace shared
       {
       public:
 
-         static void log(Poco::Message::Priority logLevel,
+         static void log(spdlog::level::level_enum logLevel,
                          const std::string& str);
 
-         static Poco::Message::Priority fromLoglevelString(const std::string& stringLogLevel);
+         static spdlog::level::level_enum fromLoglevelString(const std::string& stringLogLevel);
       };
    }
 } // namespace shared::communication
