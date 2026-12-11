@@ -3,7 +3,7 @@
 #include "SomfySituo.h"
 #include <plugin_cpp_api/ImplementationHelper.h>
 #include <shared/communication/PortException.hpp>
-#include <shared/communication/AsciiBufferLogger.h>
+#include <shared/communication/BufferLoggerFactory.hpp>
 #include "ProtocolException.hpp"
 #include <shared/Log.h>
 
@@ -46,7 +46,7 @@ const std::string CSomfySituo::DeviceName("SituoAdapter");
 const std::map<std::string, int> CSomfySituo::SomfyModels = {{"Situo1", 1}, {"Situo5", 5}};
 
 CSomfySituo::CSomfySituo()
-   : m_logger(boost::make_shared<shared::communication::CAsciiBufferLogger>("trace")),
+   : m_logger(shared::communication::CBufferLoggerFactory::makeAsciiBufferLogger("trace")),
      m_protocolErrorCounter(0),
      m_lastSentBuffer(1),
      m_activeChannel(0),

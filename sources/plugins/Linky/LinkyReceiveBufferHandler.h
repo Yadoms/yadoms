@@ -1,7 +1,6 @@
 #pragma once
 #include <shared/event/EventHandler.hpp>
 #include <shared/communication/IReceiveBufferHandler.h>
-#include <shared/communication/Buffer.hpp>
 #include <shared/communication/IBufferLogger.h>
 #include "ProtocolManager.h"
 
@@ -87,7 +86,7 @@ private:
    //--------------------------------------------------------------
    /// \brief  The communication port
    //--------------------------------------------------------------
-   boost::shared_ptr<shared::communication::IBufferLogger> m_logger;
+   boost::shared_ptr<shared::communication::IBufferLogger> _logger;
 
    EProtocolType m_type;
 

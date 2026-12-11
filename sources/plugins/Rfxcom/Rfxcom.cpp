@@ -6,6 +6,7 @@
 #include <shared/communication/PortException.hpp>
 #include "ManuallyDeviceCreationException.hpp"
 #include <shared/Log.h>
+#include <shared/communication/BufferLoggerFactory.hpp>
 
 IMPLEMENT_PLUGIN(CRfxcom)
 
@@ -22,7 +23,7 @@ enum
 
 
 CRfxcom::CRfxcom()
-   : m_logger("debug"),
+   : _logger(shared::communication::CBufferLoggerFactory::makeBufferLogger("debug")),
      m_configurationUpdated(false),
      m_lastRequest(sizeof(RBUF)),
      m_lastPluginState(yApi::historization::EPluginState::kUnknown)
@@ -237,7 +238,7 @@ void CRfxcom::send(boost::shared_ptr<yApi::IYPluginApi> api,
    if (!m_port)
       return;
 
-   m_logger.logSent(buffer);
+   _logger->logSent(buffer);
 
    m_port->send(buffer);
    m_lastRequest = buffer;
@@ -370,7 +371,7 @@ void CRfxcom::processRfxcomUnConnectionEvent(boost::shared_ptr<yApi::IYPluginApi
 void CRfxcom::processRfxcomDataReceived(boost::shared_ptr<yApi::IYPluginApi> api,
                                         const shared::communication::CByteBuffer& data)
 {
-   m_logger.logReceived(data);
+   _logger->logReceived(data);
 
    const auto message = m_transceiver->decodeRfxcomMessage(api, data);
 

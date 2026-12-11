@@ -7,10 +7,10 @@
 CPicBootReceiveBufferHandler::CPicBootReceiveBufferHandler(shared::event::CEventHandler& receiveDataEventHandler,
                                                            const int receiveDataEventId,
                                                            const boost::posix_time::time_duration readTimeOut,
-                                                           shared::communication::IBufferLogger& logger)
+                                                           boost::shared_ptr<shared::communication::IBufferLogger> logger)
    : m_receiveDataEventHandler(receiveDataEventHandler),
      m_receiveDataEventId(receiveDataEventId),
-     m_logger(logger),
+     _logger(logger),
      m_readTimeOut(readTimeOut),
      m_lastReceivedTime(shared::currentTime::Provider().now()),
      m_nextCharacterIsEscaped(false)
@@ -85,7 +85,7 @@ boost::shared_ptr<const std::vector<unsigned char>> CPicBootReceiveBufferHandler
                // The message is complete
                const auto& fullMessage = std::vector<unsigned char>(m_content.begin(),
                                                                     contentIterator + 1);
-               m_logger.logReceived(shared::communication::CByteBuffer(fullMessage));
+               _logger->logReceived(shared::communication::CByteBuffer(fullMessage));
                const auto message = extractUsefulMessagePart(fullMessage);
 
                // Remove consumpted data

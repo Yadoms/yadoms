@@ -1,32 +1,24 @@
 #pragma once
 #include "IBufferLogger.h"
 
-namespace shared
+namespace shared::communication
 {
-   namespace communication
+   //--------------------------------------------------------------
+   /// \brief	This class manage a buffer logger
+   //--------------------------------------------------------------
+   class CNoBufferLogger final : public IBufferLogger
    {
-      //--------------------------------------------------------------
-      /// \brief	This class manage a buffer logger
-      //--------------------------------------------------------------
-      class CNoBufferLogger : public IBufferLogger
-      {
-      public:
-         //--------------------------------------------------------------
-         /// \brief	            Constructor
-         //--------------------------------------------------------------
-         explicit CNoBufferLogger();
+   public:
+      explicit CNoBufferLogger() = default;
 
-         //--------------------------------------------------------------
-         /// \brief	            Destructor
-         //--------------------------------------------------------------
-         virtual ~CNoBufferLogger();
+      virtual ~CNoBufferLogger() = default;
 
-         // IBufferLogger implementation
-         void logReceived(const CByteBuffer& data) override;
-         void logSent(const CByteBuffer& data) override;
-         // [END] IBufferLogger implementation
-      };
-   }
-} // namespace shared::communication
+      // IBufferLogger implementation
+      void logReceived(const CByteBuffer& data) override;
+      void logSent(const CByteBuffer& data) override;
+      std::string msgToString(const CByteBuffer& data) const override;
+      // [END] IBufferLogger implementation
+   };
+}
 
 

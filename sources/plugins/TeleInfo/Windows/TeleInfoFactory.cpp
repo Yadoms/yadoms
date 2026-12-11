@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "TeleInfoFactory.h"
 #include <shared/communication/AsyncSerialPort.h>
-#include <shared/communication/AsciiBufferLogger.h>
+#include <shared/communication/BufferLoggerFactory.hpp>
 #include "../TeleInfoReceiveBufferHandler.h"
 #include "../Decoder.h"
 #include <shared/Log.h>
@@ -77,7 +77,7 @@ boost::shared_ptr<CTeleInfoReceiveBufferHandler> CTeleInfoFactory::GetBufferHand
                                                                                     int evtPortDataReceived,
                                                                                     const bool isDeveloperMode)
 {
-   boost::shared_ptr<shared::communication::IBufferLogger> logger = boost::make_shared<shared::communication::CAsciiBufferLogger>("trace");
+   boost::shared_ptr<shared::communication::IBufferLogger> logger = shared::communication::CBufferLoggerFactory::makeAsciiBufferLogger("trace");
 
    return boost::make_shared<CTeleInfoReceiveBufferHandler>(eventHandler,
                                                             evtPortDataReceived,

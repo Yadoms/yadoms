@@ -202,7 +202,7 @@ private:
 	//--------------------------------------------------------------
 	/// \brief  The communication port logger
 	//--------------------------------------------------------------
-	boost::shared_ptr<shared::communication::IBufferLogger> m_logger;
+	boost::shared_ptr<shared::communication::IBufferLogger> _logger;
 
 	//--------------------------------------------------------------
 	/// \brief	Wait for answer timer

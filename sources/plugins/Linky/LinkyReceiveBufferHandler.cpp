@@ -16,17 +16,17 @@ enum
    maxMessageSize = 3000
 };
 
-CLinkyReceiveBufferHandler::CLinkyReceiveBufferHandler(const EProtocolType type, 
+CLinkyReceiveBufferHandler::CLinkyReceiveBufferHandler(const EProtocolType type,
                                                        shared::event::CEventHandler& receiveDataEventHandler,
                                                        int receiveDataEventId,
-															          boost::shared_ptr<shared::communication::IBufferLogger> logger,
+                                                       boost::shared_ptr<shared::communication::IBufferLogger> logger,
                                                        const bool isDeveloperMode)
    : m_receiveDataEventHandler(receiveDataEventHandler),
-     m_receiveDataEventId(receiveDataEventId),
-     m_logger (logger),
-     m_type(type),
-     m_isDeveloperMode(isDeveloperMode),
-     m_pushActivated(false)
+   m_receiveDataEventId(receiveDataEventId),
+   _logger(logger),
+   m_type(type),
+   m_isDeveloperMode(isDeveloperMode),
+   m_pushActivated(false)
 {
 }
 
@@ -36,13 +36,14 @@ CLinkyReceiveBufferHandler::~CLinkyReceiveBufferHandler()
 
 void CLinkyReceiveBufferHandler::push(const shared::communication::CByteBuffer& buffer)
 {
-   if (!m_pushActivated) 
+   if (!m_pushActivated)
       return;
 
    for (size_t idx = 0; idx < buffer.size(); ++idx)
-	   m_content.push_back(buffer[idx]);
+      m_content.push_back(buffer[idx]);
 
-   if (m_isDeveloperMode) m_logger->logReceived(buffer);
+   if (m_isDeveloperMode)
+      _logger->logReceived(buffer);
 
    // Send message if complete (separate aggregated messages)
    while (true)
@@ -52,7 +53,7 @@ void CLinkyReceiveBufferHandler::push(const shared::communication::CByteBuffer& 
          break;
       notifyEventHandler(messages);
 
-      m_logger->logReceived(shared::communication::CByteBuffer(m_content));
+      _logger->logReceived(shared::communication::CByteBuffer(m_content));
    }
 }
 
@@ -109,10 +110,10 @@ boost::shared_ptr<std::map<std::string, std::vector<std::string> > > CLinkyRecei
          return noMessages;
 
       endPos = std::find(startPos, frame->end(), kEndMessage);
-	  if (endPos == frame->end())
-		  return noMessages;
+      if (endPos == frame->end())
+         return noMessages;
 
-	  ++endPos;
+      ++endPos;
       auto message = std::string(startPos, endPos);
 
       if (!isCheckSumOk(message))
@@ -125,7 +126,7 @@ boost::shared_ptr<std::map<std::string, std::vector<std::string> > > CLinkyRecei
       // Separate key/value
       boost::char_separator<char> sep_Linky("\t");
       boost::tokenizer<boost::char_separator<char> > tok(message, sep_Linky);
-      
+
       if (m_type == Historic) {
          boost::char_separator<char> sep_TeleInfo(" ");
          tok.assign(message, sep_TeleInfo);
@@ -135,37 +136,37 @@ boost::shared_ptr<std::map<std::string, std::vector<std::string> > > CLinkyRecei
       {
          auto iterator = tok.begin();
 
-		 if (iterator != tok.end())
-		 {
-			 const auto key = *iterator;
-			 ++iterator;
+         if (iterator != tok.end())
+         {
+            const auto key = *iterator;
+            ++iterator;
 
-			 if (iterator != tok.end())
-			 {
-				 const auto value = *iterator;
-             if (messages->find(key) == messages->end())
-				    (*messages)[key].push_back(value);
-             else // if tag already present we supressed old values
-             {
-                messages->erase(key);
-                (*messages)[key].push_back(value);
-             }
+            if (iterator != tok.end())
+            {
+               const auto value = *iterator;
+               if (messages->find(key) == messages->end())
+                  (*messages)[key].push_back(value);
+               else // if tag already present we supressed old values
+               {
+                  messages->erase(key);
+                  (*messages)[key].push_back(value);
+               }
 
-			 }
-			 else
-				return noMessages;
+            }
+            else
+               return noMessages;
 
-          ++iterator;
-          if (iterator != tok.end())
-          {
-             const auto value = *iterator;
-             ++iterator;
-             if (iterator != tok.end()) // We don't want to get the checksum. The checksum is the last element of the token
-                (*messages)[key].push_back(value);
-          }
-		 }
-		 else
-			return noMessages;
+            ++iterator;
+            if (iterator != tok.end())
+            {
+               const auto value = *iterator;
+               ++iterator;
+               if (iterator != tok.end()) // We don't want to get the checksum. The checksum is the last element of the token
+                  (*messages)[key].push_back(value);
+            }
+         }
+         else
+            return noMessages;
       }
       catch (...)
       {

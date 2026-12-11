@@ -1,7 +1,7 @@
 #pragma once
 #include <shared/event/EventHandler.hpp>
 #include "IReceiveBufferHandler.h"
-#include "Buffer.hpp"
+#include "ByteBuffer.hpp"
 
 namespace shared::communication
 {

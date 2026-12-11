@@ -5,7 +5,7 @@
 #include <plugin_cpp_api/ImplementationHelper.h>
 #include "MegatecUpsFactory.h"
 #include <shared/communication/PortException.hpp>
-#include <shared/communication/AsciiBufferLogger.h>
+#include <shared/communication/BufferLoggerFactory.hpp>
 #include <shared/currentTime/Provider.h>
 #include "ProtocolException.hpp"
 #include <shared/Log.h>
@@ -45,7 +45,7 @@ static const std::locale ProtocolFloatFormatingLocale(std::locale(),
 
 
 CMegatecUps::CMegatecUps()
-	: m_logger(boost::make_shared<shared::communication::CAsciiBufferLogger>("trace")),
+	: _logger(shared::communication::CBufferLoggerFactory::makeAsciiBufferLogger("trace")),
 	  m_protocolErrorCounter(0),
 	  m_lastSentBuffer(1),
 	  m_answerIsRequired(true),
@@ -211,7 +211,7 @@ void CMegatecUps::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
 		case kEvtPortDataReceived:
 			{
 				const auto buffer(api->getEventHandler().getEventData<const shared::communication::CByteBuffer>());
-				m_logger->logReceived(buffer);
+				_logger->logReceived(buffer);
 
 				// Message are in ASCII format
 				std::string message(reinterpret_cast<const char*>(buffer.begin()), buffer.size());
@@ -330,7 +330,7 @@ void CMegatecUps::send(const shared::communication::CByteBuffer& buffer,
 	if (!m_port)
 		return;
 
-	m_logger->logSent(buffer);
+	_logger->logSent(buffer);
 	m_port->send(buffer);
 	// Cache the buffer only if not already sending last buffer
 	if (&m_lastSentBuffer != &buffer)

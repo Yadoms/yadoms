@@ -1,8 +1,7 @@
 #include "stdafx.h"
 #include "Factory.h"
 #include <shared/communication/AsyncSerialPort.h>
-#include <shared/communication/EOFReceiveBufferHandler.h>
-#include <shared/communication/BufferLogger.h>
+#include <shared/communication/BufferLoggerFactory.hpp>
 #include "ReceiveBufferHandler.h"
 #include "MessageHandler.h"
 
@@ -31,7 +30,7 @@ boost::shared_ptr<shared::communication::IReceiveBufferHandler> CFactory::constr
 
 boost::shared_ptr<shared::communication::IBufferLogger> CFactory::constructBufferLogger()
 {
-   return boost::make_shared<shared::communication::CBufferLogger>("trace");
+   return shared::communication::CBufferLoggerFactory::makeBufferLogger("trace");
 }
 
 boost::shared_ptr<IMessageHandler> CFactory::constructMessageHandler(boost::shared_ptr<shared::communication::IAsyncPort> port,

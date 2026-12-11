@@ -1200,6 +1200,7 @@ set(YADOMS_INCL_DIR
    ${plugin_IPC_INCLUDE_DIRS}
    ${interpreter_IPC_INCLUDE_DIRS}
    ${script_IPC_INCLUDE_DIRS}
+   ${SPDLOG_INCLUDE_DIR}
 )
 
 #setup include dirs. Add protobuf include dirs in first lines to make xcode-clang work)

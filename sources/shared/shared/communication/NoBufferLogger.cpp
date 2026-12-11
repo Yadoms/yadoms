@@ -1,26 +1,17 @@
 #include "stdafx.h"
 #include "NoBufferLogger.h"
 
-namespace shared
+using namespace shared::communication;
+
+void CNoBufferLogger::logReceived(const CByteBuffer&)
 {
-   namespace communication
-   {
-      CNoBufferLogger::CNoBufferLogger()
-      {
-      }
+}
 
-      CNoBufferLogger::~CNoBufferLogger()
-      {
-      }
+void CNoBufferLogger::logSent(const CByteBuffer&)
+{
+}
 
-      void CNoBufferLogger::logReceived(const CByteBuffer&)
-      {
-      }
-
-      void CNoBufferLogger::logSent(const CByteBuffer&)
-      {
-      }
-   }
-} // namespace shared::communication
-
-
+std::string shared::communication::CNoBufferLogger::msgToString(const CByteBuffer& data) const
+{
+   return std::string();
+}
