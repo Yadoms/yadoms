@@ -1,6 +1,11 @@
 #pragma once
+#include <memory>
 #include <shared/process/IExternalProcessLogger.h>
-#include <Poco/Logger.h>
+
+namespace spdlog
+{
+   class logger;
+}
 
 
 namespace interpreter_cpp_api
@@ -22,8 +27,11 @@ namespace interpreter_cpp_api
       static void purgeLogFile(const boost::filesystem::path& scriptLogDirectory);
 
    private:
+      std::shared_ptr<spdlog::logger> createLogger() const;
+
       boost::recursive_mutex m_logMutex;
-      Poco::Logger& m_logger;
+      std::shared_ptr<spdlog::logger> m_logger;
+      const std::string m_loggerName;
       const boost::filesystem::path m_scriptLogPath;
    };
 } // namespace interpreter_cpp_api	

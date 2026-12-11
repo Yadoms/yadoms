@@ -17,10 +17,6 @@ set(SIGFOX_PLUGIN_SOURCES
    specificHistorizer/SNR.h
    webServer/sigfoxHTTPServer.cpp
    webServer/sigfoxHTTPServer.h
-   webServer/sigfoxRequestHandler.cpp
-   webServer/sigfoxRequestHandler.h
-   webServer/sigfoxRequestHandlerFactory.cpp
-   webServer/sigfoxRequestHandlerFactory.h
 )
 
 #########################################
@@ -43,6 +39,9 @@ set(SIGFOX_PLUGIN_INCLDIR
 #########################################
 set(SIGFOX_PLUGIN_LINK
 )
+
+# Sigfox uses Boost.Beast instead of Poco for its HTTP server.
+set(Sigfox_POCO_TARGETS)
 
 #########################################
 ## Place here all additional compiler flags

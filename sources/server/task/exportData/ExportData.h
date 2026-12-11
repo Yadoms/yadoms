@@ -1,70 +1,62 @@
 #pragma once
-#include "task/ITask.h"
+#include "IExportDataHandler.h"
 #include "IPathProvider.h"
-#include <Poco/Zip/ZipLocalFileHeader.h>
-#include "database/IAcquisitionRequester.h"
-#include "database/IKeywordRequester.h"
+#include "task/ITask.h"
 
-namespace task
+namespace task::exportData
 {
-   namespace exportData
+   //------------------------------------------
+   ///\brief   Export data task
+   //-----------------------------------------
+   class CExportData final : public ITask
    {
+   public:
+      explicit CExportData(boost::shared_ptr<const IPathProvider> pathProvider,
+                           std::unique_ptr<IExportDataHandler> exportDataHandler);
+      ~CExportData() override = default;
+
+      CExportData(const CExportData&) = delete;
+      CExportData(CExportData&&) = delete;
+      CExportData& operator=(const CExportData&) = delete;
+      CExportData& operator=(CExportData&&) = delete;
+
+      // ITask implementation
+      std::string getName() const override;
+      std::string relatedComponent() const override;
+      void onSetTaskId(const std::string& taskId) override;
+      void doWork(TaskProgressFunc reportProgressFct) override;
+      bool isCancellable() const override;
+      // [END] ITask implementation
+
+   private:
+      void doWork(int currentTry = 0);
+      boost::filesystem::path prepare() const;
+      boost::filesystem::path makeZipArchive(const boost::filesystem::path& tempFolder);
+      static void cleanup(const boost::filesystem::path& tempFolder);
+
       //------------------------------------------
-      ///\brief   Export data task
-      //-----------------------------------------
-      class CExportData : public ITask
-      {
-      public:
-         explicit CExportData(boost::shared_ptr<const IPathProvider> pathProvider,
-                              boost::shared_ptr<database::IKeywordRequester> keywordRequester,
-                              boost::shared_ptr<database::IAcquisitionRequester> acquisitionRequester,
-                              int keywordId);
-         virtual ~CExportData() = default;
+      ///\brief   Internal progress handler 
+         ///\param [in] remaining   The remaining count (between 0 and total) for current operation
+         ///\param [in] total       The total count for current operation
+         ///\param [in] currentPart The current total progression
+         ///\param [in] totalPart   The final progression when current operation ends
+         ///\param [in] message     Optional message to display
+      //------------------------------------------
+      void onProgressionUpdatedInternal(int remaining,
+                                        int total,
+                                        float currentPart,
+                                        float totalPart,
+                                        const std::string& message = std::string());
 
-         // ITask implementation
-         const std::string& getName() const override;
-         void doWork(TaskProgressFunc functor) override;
-         // [END] ITask implementation
+      boost::shared_ptr<const IPathProvider> _pathProvider;
+      std::unique_ptr<IExportDataHandler> _exportDataHandler;
 
-      private:
-         boost::filesystem::path prepare() const;
-         void collectDataTo(const boost::filesystem::path& logsTempFolder) const;
-         boost::filesystem::path makeZipArchive(boost::filesystem::path& logsTempFolder);
-         void cleanup(boost::filesystem::path& logsTempFolder) const;
-
-         //------------------------------------------
-         ///\brief   Internal progress handler 
-         ///\param [in] progression The operation progression percentage
-         ///\param [in] message     Message to display
-         //------------------------------------------
-         void onProgressionUpdatedInternal(float progression,
-                                           const std::string& message = std::string()) const;
-
-         //------------------------------------------
-         ///\brief   Report event
-         ///\param [in] pSender     The sender
-         ///\param [in] hdr         The event (Zip local file)
-         //------------------------------------------
-         void onZipEDone(const void* pSender,
-                         const Poco::Zip::ZipLocalFileHeader& hdr);
-
-         //------------------------------------------
-         ///\brief   The input data for the task
-         //------------------------------------------
-         boost::shared_ptr<const IPathProvider> m_pathProvider;
-         boost::shared_ptr<database::IKeywordRequester> m_keywordRequester;
-         boost::shared_ptr<database::IAcquisitionRequester> m_acquisitionRequester;
-         int m_keywordId;
-
-         //------------------------------------------
-         ///\brief   The task name
-         //------------------------------------------
-         static std::string m_taskName;
-
-         //------------------------------------------
-         ///\brief   The function pointer for reporting progression
-         //------------------------------------------
-         TaskProgressFunc m_reportRealProgress;
-      };
-   } //namespace exportData
-} //namespace task
+      //------------------------------------------
+      ///\brief   Manage progress report
+      //------------------------------------------
+      TaskProgressFunc _reportProgressFct;
+      int _fileCountToZip;
+      int _currentFileCount;
+      float _lastProgressSent;
+   };
+}

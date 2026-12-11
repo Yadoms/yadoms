@@ -3,7 +3,6 @@
 #include <plugin_cpp_api/ImplementationHelper.h>
 #include "OpenWeatherService.h"
 #include <shared/Log.h>
-#include <Poco/Net/HTTPClientSession.h>
 
 IMPLEMENT_PLUGIN(CWeather)
 
@@ -32,7 +31,7 @@ void CWeather::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
                                                               m_configuration.apiKey());
    declareDevices();
 
-   api->setPluginState(yApi::historization::EPluginState::kCustom, "tryToJoinService");
+   api->setPluginState(yApi::historization::EPluginState::kCustom, "customLabels.pluginState.tryToJoinService");
 
    m_requestTries = 0;
    static const auto Immediately = boost::posix_time::seconds(0);
@@ -54,7 +53,7 @@ void CWeather::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
 
       case yApi::IYPluginApi::kEventUpdateConfiguration:
          {
-            api->setPluginState(yApi::historization::EPluginState::kCustom, "updateConfiguration");
+            api->setPluginState(yApi::historization::EPluginState::kCustom, "customLabels.pluginState.updateConfiguration");
             const auto newConfiguration = api->getEventHandler().getEventData<boost::shared_ptr<shared::CDataContainer>>();
             YADOMS_LOG(information) << "Update configuration...";
 
@@ -66,7 +65,7 @@ void CWeather::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
             m_weatherService = boost::make_shared<COpenWeatherService>(api,
                                                                        m_configuration.apiKey());
 
-            api->setPluginState(yApi::historization::EPluginState::kCustom, "tryToJoinService");
+            api->setPluginState(yApi::historization::EPluginState::kCustom, "customLabels.pluginState.tryToJoinService");
 
             // Start a measure now and restart timer for next measures
             requestWeather(api);
@@ -111,13 +110,13 @@ void CWeather::requestWeather(boost::shared_ptr<yApi::IYPluginApi> api)
       YADOMS_LOG(error) << "Error requesting weather data, " << exception.what();
 
       api->setPluginState(yApi::historization::EPluginState::kCustom,
-                          "unableToJoinService",
+                          "customLabels.pluginState.unableToJoinService",
                           {{"error", exception.what()}});
 
       if (++m_requestTries >= 3)
       {
          api->setPluginState(yApi::historization::EPluginState::kCustom,
-                             "maxTriesAchieved");
+                             "customLabels.pluginState.maxTriesAchieved");
          m_requestTries = 0;
          m_requestTimer->start(RequestPeriodicity);
          return;

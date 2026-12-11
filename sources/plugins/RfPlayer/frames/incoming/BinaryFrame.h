@@ -1,5 +1,5 @@
 #pragma once
-#include <shared/communication/Buffer.hpp>
+#include <shared/communication/ByteBuffer.hpp>
 #include <shared/DataContainer.h>
 
 #include <shared/plugin/yPluginApi/IYPluginApi.h>

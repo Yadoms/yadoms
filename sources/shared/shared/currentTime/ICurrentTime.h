@@ -1,24 +1,26 @@
 #pragma once
+#include <boost/date_time/posix_time/ptime.hpp>
 
-namespace shared
+namespace shared::currentTime
 {
-   namespace currentTime
+   //--------------------------------------------------------------
+   /// \brief	   The current time provider interface
+   //--------------------------------------------------------------
+   class ICurrentTime
    {
-      //--------------------------------------------------------------
-      /// \brief	   The current time provider interface
-      //--------------------------------------------------------------
-      class ICurrentTime
-      {
-      public:
-         virtual ~ICurrentTime() = default;
+   public:
+      virtual ~ICurrentTime() = default;
 
-         //--------------------------------------------------------------
-         /// \brief	   Get the current time
+      ICurrentTime() = default;
+      ICurrentTime(const ICurrentTime&) = delete;
+      ICurrentTime(ICurrentTime&&) = delete;
+      ICurrentTime& operator=(const ICurrentTime&) = delete;
+      ICurrentTime& operator=(ICurrentTime&&) = delete;
+
+      //--------------------------------------------------------------
+      /// \brief	   Get the current time
          /// \return    The current time
-         //--------------------------------------------------------------
-         virtual boost::posix_time::ptime now() const = 0;
-      };
-   }
-} // namespace shared::currentTime
-
-
+      //--------------------------------------------------------------
+      virtual boost::posix_time::ptime now() const = 0;
+   };
+}

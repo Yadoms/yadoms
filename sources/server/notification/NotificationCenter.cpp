@@ -1,75 +1,48 @@
 #include "stdafx.h"
 #include "NotificationCenter.h"
-#include "basic/Notification.hpp"
 #include <shared/exception/NullReference.hpp>
 
-namespace notification {
+using namespace notification;
 
-   CNotificationCenter::CNotificationCenter()
+void CNotificationCenter::postNotification(const boost::shared_ptr<INotification>& notification) const
+{
+   if (!notification)
+      throw shared::exception::CNullReference("Notification can not be null");
+
+   //make the observers list copy, and release mutex
+   boost::mutex::scoped_lock lock(_mutex);
+   const std::vector localList(_observers);
+   lock.unlock();
+
+   for (const auto& i : localList)
+      i->observe(notification);
+}
+
+
+void CNotificationCenter::subscribeObserver(const boost::shared_ptr<IObserver>& observer)
+{
+   boost::mutex::scoped_lock lock(_mutex);
+
+   if (!observer)
+      throw shared::exception::CNullReference("Observer can not be null");
+
+   _observers.push_back(observer);
+}
+
+
+void CNotificationCenter::unsubscribeObserver(const boost::shared_ptr<IObserver>& observer)
+{
+   boost::mutex::scoped_lock lock(_mutex);
+
+   if (!observer)
+      throw shared::exception::CNullReference("Observer can not be null");
+
+   for (auto i = _observers.begin(); i != _observers.end(); ++i)
    {
+      if (*i != observer)
+         continue;
+
+      _observers.erase(i);
+      return;
    }
-
-   CNotificationCenter::~CNotificationCenter()
-   {
-   }
-
-   void CNotificationCenter::postNotification(const boost::shared_ptr<INotification> notification)
-   {
-      if (notification)
-      {
-         //make the observers list copy, and release mutex
-         boost::mutex::scoped_lock lock(m_mutex);
-         std::vector< boost::shared_ptr< IObserver > > localList(m_observers);
-         lock.unlock();
-
-         //do post notification (may be long)
-         std::vector< boost::shared_ptr< IObserver > >::iterator i;
-         for (i = localList.begin(); i != localList.end(); ++i)
-         {
-            (*i)->observe(notification);
-         }
-      }
-      else
-      {
-         throw shared::exception::CNullReference("Notification can not be null");
-      }
-   }
-
-
-
-   void CNotificationCenter::subscribeObserver(boost::shared_ptr< IObserver > observer)
-   {
-      boost::mutex::scoped_lock lock(m_mutex);
-
-      if (observer)
-         m_observers.push_back(observer);
-      else
-         throw shared::exception::CNullReference("Observer can not be null");
-   }
-
-
-   void CNotificationCenter::unsubscribeObserver(boost::shared_ptr< IObserver > observer)
-   {
-      boost::mutex::scoped_lock lock(m_mutex);
-
-      if (observer)
-      {
-         std::vector< boost::shared_ptr< IObserver > >::iterator i;
-         for (i = m_observers.begin(); i != m_observers.end(); ++i)
-         {
-            if (*i == observer)
-            {
-               m_observers.erase(i);
-               return;
-            }
-         }
-      }
-      else
-      {
-         throw shared::exception::CNullReference("Observer can not be null");
-      }
-   }
-
-
-
-} // namespace notification
+}

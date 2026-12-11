@@ -126,16 +126,24 @@ MACRO(PLUGIN_INCLDIR _targetName)
 ENDMACRO()
 
 MACRO(PLUGIN_LINK _targetName)
+   if(DEFINED ${_targetName}_POCO_TARGETS)
+	  set(_pluginPocoTargets ${${_targetName}_POCO_TARGETS})
+   else()
+	  set(_pluginPocoTargets ${Poco_TARGETS})
+   endif()
+
 	target_link_libraries(${_targetName}
-      yadoms-shared
-      plugin_cpp_api
-      ${Poco_TARGETS}
-      ${LIBS}
+	  yadoms-shared
+	  plugin_cpp_api
+	  ${_pluginPocoTargets}
+	  ${LIBS}
       ${CMAKE_DL_LIBS}
       protobuf::libprotobuf
       ${ARGN}
       )
-	
+   add_dependencies(${_targetName} spdlog_build)
+   unset(_pluginPocoTargets)
+
    string(REPLACE "-" "_" ComponentCompatibleName ${_targetName})
    
    #configure plugin as installable component if not in devlopment state (target name begin by 'dev-')

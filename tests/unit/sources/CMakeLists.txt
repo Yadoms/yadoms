@@ -143,8 +143,6 @@ message("-- Found OpenSSL ${OPENSSL_VERSION}")
 SET(POCO_COMPONENTS
    Util
    NetSSL
-   Crypto
-   Zip
    XML
    Net
    JSON
@@ -222,13 +220,20 @@ source_group(plugins\\Linky plugins/Linky/*.*)
 source_group(plugins\\OrangeBusiness plugins/OrangeBusiness/*.*)
 
 source_group(server server/*.*)
-source_group(server\\automation server/automation/*.*)
+source_group(server\\database server/database/*.*)
+source_group(server\\notification server/notification/*.*)
+source_group(server\\pluginSystem server/pluginSystem/*.*)
+source_group(server\\pluginSystem\\information server/pluginSystem/information/*.*)
 source_group(server\\startupOptions server/startupOptions/*.*)
 source_group(server\\tools server/tools/*.*)
+source_group(server\\web server/web/*.*)
+source_group(server\\web\\rest server/web/rest/*.*)
+source_group(server\\web\\rest\\service server/web/rest/service/*.*)
 
 source_group(shared shared/*.*)
 source_group(shared\\event shared/event/*.*)
 source_group(shared\\communication shared/communication/*.*)
+source_group(shared\\dateTime shared/dateTime/*.*)
 source_group(shared\\exception shared/exception/*.*)
 source_group(shared\\http shared/http/*.*)
 source_group(shared\\http\\ssdp shared/http/ssdp/*.*)
@@ -253,6 +258,7 @@ source_group(testCommon testCommon/*.*)
 ## Output
 ##################################################################################################
 add_executable(yadomsTests ${YADOMS_TESTS_SRC})
+target_compile_definitions(yadomsTests PRIVATE LIBARCHIVE_STATIC)
 add_precompiled_header(yadomsTests stdafx.h)
 
 ##################################################################################################
@@ -282,6 +288,8 @@ include_directories(
    ${BOOST_INCL_DIR}
    ${OPENSSL_INCLUDE_DIR}
    ${Poco_INCLUDE_DIRS}
+   ${LIBARCHIVE_INCLUDE_DIR}
+   ${ZLIB_INCLUDE_DIR}
    ${YADOMS_INCL_DIR}
    .
    mock
@@ -290,4 +298,12 @@ include_directories(
 ##################################################################################################
 ## Link
 ##################################################################################################
-target_link_libraries(yadomsTests ${LIBS} ${CMAKE_DL_LIBS})
+target_link_libraries(yadomsTests ${LIBS} ${LIBARCHIVE_LIBRARY} ${ZLIB_LIBRARY} ${CMAKE_DL_LIBS})
+if(WIN32)
+   target_link_libraries(yadomsTests xmllite.lib)
+endif()
+
+add_dependencies(yadomsTests libarchive_build)
+if(WIN32)
+   add_dependencies(yadomsTests zlib_build)
+endif()

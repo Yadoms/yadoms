@@ -1,14 +1,14 @@
 #include "stdafx.h"
 #include "Type.h"
 
-namespace notification { namespace change {
+namespace notification::change
+{
 
    DECLARE_ENUM_IMPLEMENTATION(EChangeType,
-      ((Create))
-      ((Update))
-      ((Delete))
-      ((Blacklist))
+                               ((Create))
+                               ((Update))
+                               ((Delete))
+                               ((Blacklist))
    )     
    
-} // namespace change   
-} // namespace notification
+}

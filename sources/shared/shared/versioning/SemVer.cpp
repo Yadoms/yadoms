@@ -1,7 +1,6 @@
 #include "stdafx.h"
 #include "SemVer.h"
-#include <Poco/RegularExpression.h>
-#include <Poco/NumberParser.h>
+#include <regex>
 #include <shared/exception/Exception.hpp>
 
 namespace shared
@@ -130,29 +129,21 @@ namespace shared
 
 		void CSemVer::parse(const std::string& version) noexcept(false)
 		{
-			//Regex for SEMVER is taken from http://rgxdb.com/r/40OZ1HN5 (adjusted by removing leading and trailing "/" )
-			Poco::RegularExpression re(
-				"(?<=^[Vv]|^)(?:(?<major>(?:0|[1-9](?:(?:0|[1-9])+)*))[.](?<minor>(?:0|[1-9](?:(?:0|[1-9])+)*))[.](?<patch>(?:0|[1-9](?:(?:0|[1-9])+)*))(?:-(?<prerelease>(?:(?:(?:[A-Za-z]|-)(?:(?:(?:0|[1-9])|(?:[A-Za-z]|-))+)?|(?:(?:(?:0|[1-9])|(?:[A-Za-z]|-))+)(?:[A-Za-z]|-)(?:(?:(?:0|[1-9])|(?:[A-Za-z]|-))+)?)|(?:0|[1-9](?:(?:0|[1-9])+)*))(?:[.](?:(?:(?:[A-Za-z]|-)(?:(?:(?:0|[1-9])|(?:[A-Za-z]|-))+)?|(?:(?:(?:0|[1-9])|(?:[A-Za-z]|-))+)(?:[A-Za-z]|-)(?:(?:(?:0|[1-9])|(?:[A-Za-z]|-))+)?)|(?:0|[1-9](?:(?:0|[1-9])+)*)))*))?(?:[+](?<build>(?:(?:(?:[A-Za-z]|-)(?:(?:(?:0|[1-9])|(?:[A-Za-z]|-))+)?|(?:(?:(?:0|[1-9])|(?:[A-Za-z]|-))+)(?:[A-Za-z]|-)(?:(?:(?:0|[1-9])|(?:[A-Za-z]|-))+)?)|(?:(?:0|[1-9])+))(?:[.](?:(?:(?:[A-Za-z]|-)(?:(?:(?:0|[1-9])|(?:[A-Za-z]|-))+)?|(?:(?:(?:0|[1-9])|(?:[A-Za-z]|-))+)(?:[A-Za-z]|-)(?:(?:(?:0|[1-9])|(?:[A-Za-z]|-))+)?)|(?:(?:0|[1-9])+)))*))?)$");
-			std::vector<std::string> strings;
-			const auto resultCount = re.split(version, strings);
+			const std::regex semverPattern(
+				"^[vV]?((?:0|[1-9][0-9]*))\\.((?:0|[1-9][0-9]*))\\.((?:0|[1-9][0-9]*))(?:-([0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*))?(?:\\+([0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*))?$");
+			std::smatch matches;
+			if (!std::regex_match(version, matches, semverPattern))
+				throw exception::CException("Fail to parse version from " + version);
 
-			if (resultCount > 3)
+			try
 			{
-				m_major = Poco::NumberParser::parse(strings[1]);
-				m_minor = Poco::NumberParser::parse(strings[2]);
-				m_patch = Poco::NumberParser::parse(strings[3]);
-
-				if (resultCount > 4)
-				{
-					m_prerelease = strings[4];
-
-					if (resultCount > 5)
-					{
-						m_buildMetadata = strings[5];
-					}
-				}
+				m_major = std::stoi(matches[1].str());
+				m_minor = std::stoi(matches[2].str());
+				m_patch = std::stoi(matches[3].str());
+				m_prerelease = matches[4].matched ? matches[4].str() : "";
+				m_buildMetadata = matches[5].matched ? matches[5].str() : "";
 			}
-			else
+			catch (const std::exception&)
 			{
 				throw exception::CException("Fail to parse version from " + version);
 			}

@@ -1,5 +1,5 @@
 #pragma once
-#include <Poco/Types.h>
+#include <cstdint>
 #include "SingleHistorizableData.hpp"
 #include "../typeInfo/IntTypeInfo.h"
 

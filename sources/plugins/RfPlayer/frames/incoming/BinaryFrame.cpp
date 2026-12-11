@@ -21,7 +21,7 @@
 #include <shared/plugin/yPluginApi/historization/RainRate.h>
 #include <shared/plugin/yPluginApi/historization/Switch.h>
 
-#include <shared/communication/BufferLogger.h>
+#include <shared/communication/BufferLoggerFactory.hpp>
 
 #include "../../specificHistorizers/incoming/Type0State.h"
 #include "../../specificHistorizers/incoming/Type1State.h"
@@ -48,7 +48,7 @@ namespace incoming {
 
    void CBinaryFrame::printToLog(std::ostream & out) const
    {
-      YADOMS_LOG(debug) << "Received frame:" << std::endl << shared::communication::CBufferLogger::msgToString(*m_content.get());
+      YADOMS_LOG(debug) << "Received frame:" << std::endl << shared::communication::CBufferLoggerFactory::makeBufferLogger({})->msgToString(*m_content.get());
 
       REGULAR_INCOMING_RF_TO_BINARY_USB_FRAME * pFrame = reinterpret_cast<REGULAR_INCOMING_RF_TO_BINARY_USB_FRAME*>(m_content->begin());
 

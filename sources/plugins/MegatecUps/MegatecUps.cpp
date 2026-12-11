@@ -1,10 +1,11 @@
 #include "stdafx.h"
 #include "MegatecUps.h"
+
 #include <fstream>
 #include <plugin_cpp_api/ImplementationHelper.h>
 #include "MegatecUpsFactory.h"
 #include <shared/communication/PortException.hpp>
-#include <shared/communication/AsciiBufferLogger.h>
+#include <shared/communication/BufferLoggerFactory.hpp>
 #include <shared/currentTime/Provider.h>
 #include "ProtocolException.hpp"
 #include <shared/Log.h>
@@ -44,7 +45,7 @@ static const std::locale ProtocolFloatFormatingLocale(std::locale(),
 
 
 CMegatecUps::CMegatecUps()
-	: m_logger(boost::make_shared<shared::communication::CAsciiBufferLogger>("trace")),
+	: _logger(shared::communication::CBufferLoggerFactory::makeAsciiBufferLogger("trace")),
 	  m_protocolErrorCounter(0),
 	  m_lastSentBuffer(1),
 	  m_answerIsRequired(true),
@@ -88,7 +89,7 @@ CMegatecUps::CMegatecUps()
 
 void CMegatecUps::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
 {
-	api->setPluginState(yApi::historization::EPluginState::kCustom, "connecting");
+	api->setPluginState(yApi::historization::EPluginState::kCustom, "customLabels.pluginState.connecting");
 
 	YADOMS_LOG(information) << "CMegatecUps is starting...";
 
@@ -168,7 +169,7 @@ void CMegatecUps::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
 		case yApi::IYPluginApi::kEventUpdateConfiguration:
 			{
 				// Configuration was updated
-				api->setPluginState(yApi::historization::EPluginState::kCustom, "updateConfiguration");
+				api->setPluginState(yApi::historization::EPluginState::kCustom, "customLabels.pluginState.updateConfiguration");
 				auto newConfigurationData = api->getEventHandler().getEventData<boost::shared_ptr<shared::CDataContainer>>();
 				YADOMS_LOG(information) << "Update configuration...";
 				// newConfigurationData shouldn't be empty, or kEventUpdateConfiguration shouldn't be generated
@@ -210,7 +211,7 @@ void CMegatecUps::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
 		case kEvtPortDataReceived:
 			{
 				const auto buffer(api->getEventHandler().getEventData<const shared::communication::CByteBuffer>());
-				m_logger->logReceived(buffer);
+				_logger->logReceived(buffer);
 
 				// Message are in ASCII format
 				std::string message(reinterpret_cast<const char*>(buffer.begin()), buffer.size());
@@ -260,7 +261,7 @@ void CMegatecUps::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
 
 void CMegatecUps::createConnection(boost::shared_ptr<yApi::IYPluginApi> api)
 {
-	api->setPluginState(yApi::historization::EPluginState::kCustom, "connecting");
+	api->setPluginState(yApi::historization::EPluginState::kCustom, "customLabels.pluginState.connecting");
 
 	// Create the port instance
 	m_port = CMegatecUpsFactory::constructPort(m_configuration,
@@ -329,7 +330,7 @@ void CMegatecUps::send(const shared::communication::CByteBuffer& buffer,
 	if (!m_port)
 		return;
 
-	m_logger->logSent(buffer);
+	_logger->logSent(buffer);
 	m_port->send(buffer);
 	// Cache the buffer only if not already sending last buffer
 	if (&m_lastSentBuffer != &buffer)
@@ -419,7 +420,7 @@ void CMegatecUps::processUnConnectionEvent(boost::shared_ptr<yApi::IYPluginApi> 
 		                    notification->getErrorMessageI18nParameters());
 	else
 		api->setPluginState(yApi::historization::EPluginState::kError,
-		                    "connectionFailed");
+		                    "customLabels.pluginState.connectionFailed");
 
 	destroyConnection();
 }

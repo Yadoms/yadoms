@@ -25,6 +25,8 @@ source_group(sources ./*.*)
 ## (by default yadoms-shared and boost are included)
 #########################################
 set(FREEMOBILESMS_INCLDIR
+   ${CURLPP_INCLUDE_DIR}
+   ${CURL_INCLUDE_DIR}
 )
 
 #########################################
@@ -32,6 +34,8 @@ set(FREEMOBILESMS_INCLDIR
 ## (by default yadoms-shared and boost are included)
 #########################################
 set(FREEMOBILESMS_LINK
+   ${CURLPP_LIBRARY}
+   ${CURL_LIBRARY}
 )
 
 #########################################
@@ -47,4 +51,5 @@ set(FREEMOBILESMS_LINK
 PLUGIN_SOURCES(freeMobileSms ${FREEMOBILESMS_SOURCES})
 PLUGIN_INCLDIR(freeMobileSms ${FREEMOBILESMS_INCLDIR})
 PLUGIN_LINK(freeMobileSms ${FREEMOBILESMS_LINK})
+add_dependencies(freeMobileSms curlpp_build)
 

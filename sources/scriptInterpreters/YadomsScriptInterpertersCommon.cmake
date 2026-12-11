@@ -79,6 +79,7 @@ MACRO(SCRIPT_INTERPRETER_LINK _targetName)
       protobuf::libprotobuf
       ${ARGN}
       )
+   add_dependencies(${_targetName} spdlog_build)
    string(REPLACE "-" "_" ComponentCompatibleName ${_targetName})
    
    #configure interpreter as installable component

@@ -7,8 +7,6 @@ IF(NOT DISABLE_TEST_DATACONTAINER)
       shared/shared/Log.cpp
       shared/shared/logInternal/LogStreamEnhanced.h
       shared/shared/logInternal/LogStreamEnhanced.cpp
-	   server/web/rest/Result.h
-	   server/web/rest/Result.cpp
    )
    ADD_SOURCES(TestDataContainer.cpp)
    
@@ -26,9 +24,12 @@ ENDIF()
 
 # List subdirectories here
 add_subdirectory(communication)
+add_subdirectory(compression)
+add_subdirectory(dateTime)
 add_subdirectory(event)
 add_subdirectory(http)
 add_subdirectory(plugin)
+add_subdirectory(process)
 add_subdirectory(tools)
 
 

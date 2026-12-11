@@ -1,9 +1,9 @@
 #include "stdafx.h"
 #include "OpenZWaveNodeKeywordColor.h"
 #include "OpenZWaveHelpers.h"
-#include <Poco/RegularExpression.h>
+#include <regex>
 #include <shared/plugin/yPluginApi/IDeviceCommand.h>
-#include <Poco/Types.h>
+#include <cstdint>
 
 COpenZWaveNodeKeywordColor::COpenZWaveNodeKeywordColor(OpenZWave::ValueID& valueId, const std::string& vLabel, shared::plugin::yPluginApi::EKeywordAccessMode accessMode)
    : COpenZWaveNodeKeywordBase(valueId),
@@ -31,15 +31,12 @@ boost::shared_ptr<shared::plugin::yPluginApi::historization::IHistorizable> COpe
 {
    const std::string val  = extractLastValue<std::string>(); //#RRGGBBWW
 
-   const std::string regex1_11 = "#(?<color>[0-9a-fA-F]{8})";
-
-   const Poco::RegularExpression re(regex1_11);
-   std::vector<std::string> results;
-   const int resultCount = re.split(val, results);
-   if (resultCount == 2)
+   const std::regex re("#([0-9a-fA-F]{8})");
+   std::smatch match;
+   if (std::regex_match(val, match, re))
    {
       std::stringstream ss;
-      ss << std::hex << results[1];
+      ss << std::hex << match[1].str();
 
       std::uint32_t valueInt = 0;
       ss >> valueInt;

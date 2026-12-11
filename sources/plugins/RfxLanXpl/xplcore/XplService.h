@@ -3,9 +3,9 @@
 #include "XplActor.h"
 #include "XplMessage.h"
 #include <shared/event/EventHandler.hpp>
+#include <shared/NetworkHelper.h>
 #include <Poco/TaskManager.h>
 #include <Poco/ThreadPool.h>
-#include <Poco/Net/NetworkInterface.h>
 #include "XplServiceTask.h"
 
 namespace xplcore
@@ -26,7 +26,7 @@ namespace xplcore
       /// \param [in]   externalIOService       a pointer to an external ioservice. if NULL a new ioservice is created.
       /// \note         Using this constructor implies that vendor Id will be CXplConstants::getYadomsVendorId
       //--------------------------------------------------------------
-      CXplService(Poco::Net::NetworkInterface& networkInterface,
+      CXplService(const shared::CNetworkInterface& networkInterface,
                   const std::string& deviceId,
                   const std::string& instanceId,
                   shared::event::CEventHandler* pHubFoundEventHandler = nullptr,

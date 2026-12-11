@@ -25,7 +25,6 @@ namespace database
          bool extractValueAsBool(int columnIndex) override;
          bool isValueNull(int columnIndex) override;
          boost::posix_time::ptime extractValueAsBoostTime(int columnIndex) override;
-         Poco::DateTime extractValueAsPocoTime(int columnIndex) override;
          boost::shared_ptr<shared::CDataContainer> extractValueAsDataContainer(int columnIndex) override;
          // [END] - database::common::IResultHandler implementation
 

@@ -10,13 +10,19 @@ namespace plugin_cpp_api
    //-----------------------------------------------------
    ///\brief The Yadoms plugin API implementation for the CPP plugin API
    //-----------------------------------------------------
-   class CApiImplementation : public shared::plugin::yPluginApi::IYPluginApi
+   class CApiImplementation final : public shared::plugin::yPluginApi::IYPluginApi
    {
    public:
       CApiImplementation();
-      virtual ~CApiImplementation() = default;
 
-      void setSendingMessageQueue(boost::shared_ptr<boost::interprocess::message_queue> sendMessageQueue);
+      CApiImplementation(const CApiImplementation&) = delete;
+      CApiImplementation(CApiImplementation&&) = delete;
+      CApiImplementation& operator=(const CApiImplementation&) = delete;
+      CApiImplementation& operator=(CApiImplementation&&) = delete;
+
+      ~CApiImplementation() override = default;
+
+      void setSendingMessageQueue(const boost::shared_ptr<boost::interprocess::message_queue>& sendMessageQueue);
 
       bool stopRequested() const;
 
@@ -43,9 +49,11 @@ namespace plugin_cpp_api
       void updateDeviceDetails(const std::string& device,
                                boost::shared_ptr<shared::CDataContainer> details) const override;
       std::string getDeviceModel(const std::string& device) const override;
-      void updateDeviceModel(const std::string& device, const std::string& model) const override;
+      void updateDeviceModel(const std::string& device,
+                             const std::string& model) const override;
       std::string getDeviceType(const std::string& device) const override;
-      void updateDeviceType(const std::string& device, const std::string& type) const override;
+      void updateDeviceType(const std::string& device,
+                            const std::string& type) const override;
       void updateDeviceState(const std::string& device,
                              const shared::plugin::yPluginApi::historization::EDeviceState& state,
                              const std::string& customMessageId = std::string(),
@@ -79,7 +87,7 @@ namespace plugin_cpp_api
       boost::shared_ptr<const shared::plugin::information::IYadomsInformation> getYadomsInformation() const override;
       // [END] shared::script::yScriptApi::IYScriptApi implementation
 
-      void onReceive(boost::shared_ptr<const unsigned char[]> message,
+      void onReceive(const boost::shared_ptr<const unsigned char[]>& message,
                      size_t messageSize);
 
       void waitInitialized() const;
@@ -90,8 +98,8 @@ namespace plugin_cpp_api
    protected:
       void send(const plugin_IPC::toYadoms::msg& msg) const;
       void send(const plugin_IPC::toYadoms::msg& msg,
-                boost::function1<bool, const plugin_IPC::toPlugin::msg&> checkExpectedMessageFunction,
-                boost::function1<void, const plugin_IPC::toPlugin::msg&> onReceiveFunction) const;
+                const boost::function1<bool, const plugin_IPC::toPlugin::msg&>& checkExpectedMessageFunction,
+                const boost::function1<void, const plugin_IPC::toPlugin::msg&>& onReceiveFunction) const;
 
       void processSystem(const plugin_IPC::toPlugin::System& msg);
       void processInit(const plugin_IPC::toPlugin::Init& msg);
@@ -106,7 +114,7 @@ namespace plugin_cpp_api
 
       void setInitialized();
 
-      static void fillHistorizable(boost::shared_ptr<const shared::plugin::yPluginApi::historization::IHistorizable> in,
+      static void fillHistorizable(const boost::shared_ptr<const shared::plugin::yPluginApi::historization::IHistorizable>& in,
                                    plugin_IPC::toYadoms::Historizable* out);
       static void fillCapacity(const shared::plugin::yPluginApi::CStandardCapacity& in,
                                plugin_IPC::toYadoms::Capacity* out);

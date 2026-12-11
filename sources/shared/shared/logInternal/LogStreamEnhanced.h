@@ -1,7 +1,14 @@
 #pragma once
-#include <Poco/Logger.h>
-#include <Poco/LogStream.h>
+#include <memory>
+#include <spdlog/common.h>
+#include <sstream>
+#include <string>
 #include "ILogStream.h"
+
+namespace spdlog
+{
+   class logger;
+}
 
 namespace shared
 {
@@ -10,8 +17,7 @@ namespace shared
       class CLogStreamEnhanced : public ILogStream
       {
       public:
-         explicit CLogStreamEnhanced(Poco::Logger& logger, Poco::Message::Priority priority = Poco::Message::PRIO_INFORMATION);
-         explicit CLogStreamEnhanced(const std::string& loggerName, Poco::Message::Priority priority = Poco::Message::PRIO_INFORMATION);
+         explicit CLogStreamEnhanced(std::shared_ptr<spdlog::logger> logger);
          virtual ~CLogStreamEnhanced();
 
          std::ostream& fatal() override;
@@ -24,10 +30,11 @@ namespace shared
          std::ostream& trace() override;
 
       private:
-         std::ostream& stream(Poco::Message::Priority priority);
+         std::ostream& stream(spdlog::level::level_enum level, const std::string& levelName);
 
-         Poco::Logger& m_internalLogger;
-         Poco::Message::Priority m_currentPriority;
+         std::shared_ptr<spdlog::logger> m_internalLogger;
+         spdlog::level::level_enum m_currentLevel;
+         std::string m_currentLevelName;
          std::stringstream m_buffer;
       };
    } // namespace logInternal

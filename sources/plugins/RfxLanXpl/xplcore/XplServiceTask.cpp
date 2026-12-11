@@ -8,7 +8,6 @@
 #include <boost/random/mersenne_twister.hpp>
 #include <boost/random/uniform_int_distribution.hpp>
 #include <Poco/Net/SocketAddress.h>
-#include <Poco/Net/NetworkInterface.h>
 #include <Poco/Net/NetException.h>
 #include <shared/Log.h>
 #include <shared/tools/Random.h>
@@ -21,13 +20,13 @@
 
 namespace xplcore
 {
-   CXplServiceTask::CXplServiceTask(Poco::Net::NetworkInterface& networkInterface,
+   CXplServiceTask::CXplServiceTask(const shared::CNetworkInterface& networkInterface,
                                     const std::string& vendorId,
                                     const std::string& deviceId,
                                     const std::string& instanceId,
                                     shared::event::CEventHandler* pHubFoundEventHandler,
                                     int hubFoundEventCode)
-      : Poco::Task(networkInterface.address().toString()),
+      : Poco::Task(networkInterface.address.to_string()),
         m_pHubFoundEventHandler(pHubFoundEventHandler),
         m_hubFoundEventCode(hubFoundEventCode),
         m_source(CXplActor::createActor(vendorId, deviceId, instanceId))
@@ -97,7 +96,7 @@ namespace xplcore
       YADOMS_LOG(information) << "XplServiceTask : stopped" ;
    }
 
-   void CXplServiceTask::initializeConnector(Poco::Net::NetworkInterface& networkInterface)
+   void CXplServiceTask::initializeConnector(const shared::CNetworkInterface& networkInterface)
    {
       m_hubHasBeenFound = false;
       m_startDate = shared::currentTime::Provider().now();
@@ -106,9 +105,11 @@ namespace xplcore
       //(take the ip from the interface and get an used port between 49152 and 65535 according to xpl documentation)
       auto port = shared::tools::CRandom::generate(49152, 65535);
 
-      //because our socket only supports ipv4; we need to get the first ipv4 address
-      const auto& firstIpV4Addr = networkInterface.firstAddress(Poco::Net::IPAddress::Family::IPv4);
-      m_localEndPoint = Poco::Net::SocketAddress(firstIpV4Addr, static_cast<std::uint16_t>(port)); //cast allowed because value is in [49152, 65535]
+      // This XPL socket only supports IPv4.
+      if (!networkInterface.address.is_v4())
+         throw std::runtime_error("The selected XPL network interface has no IPv4 address");
+      m_localEndPoint = Poco::Net::SocketAddress(Poco::Net::IPAddress(networkInterface.address.to_string()),
+                                                 static_cast<std::uint16_t>(port));
 
       //the remote interface is just a broadcast one on xpl port
       m_remoteEndPoint = Poco::Net::SocketAddress(Poco::Net::IPAddress::broadcast(),

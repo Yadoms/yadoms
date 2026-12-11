@@ -5,14 +5,13 @@
 #include "Notification.hpp"
 #include "Type.h"
 
-namespace notification { namespace change {
-      
-   
+namespace notification::change
+{
    //-----------------------------
    ///\brief Basic observer, just expect a matching notification type
    ///\template T The notification content type
    //-----------------------------
-   template<class T>
+   template <class T>
    class CObserver : public IObserver
    {
    public:
@@ -21,44 +20,39 @@ namespace notification { namespace change {
       ///\param [in] changeType  The CUD type to observer
       ///\param [in] action      The action (what to do when the good notification appears)
       //-----------------------------
-      CObserver(EChangeType changeType, boost::shared_ptr< action::IAction<T> > action)
-         :m_changeType(changeType), m_action(action)
+      CObserver(const EChangeType& changeType,
+                boost::shared_ptr<action::IAction<T>> action)
+         : _changeType(changeType), _action(action)
       {
-
       }
 
-      //-----------------------------
-      ///\brief Destructor
-      //-----------------------------
-      virtual ~CObserver()
+      ~CObserver() override
       {
       }
 
       //IObserver implementation
-      void observe(const boost::shared_ptr< INotification > n)
+      void observe(const boost::shared_ptr<INotification> n) override
       {
          //check notification is good type
-         boost::shared_ptr< CNotification<T> > notif = boost::dynamic_pointer_cast< CNotification< T > >(n);
-         if (notif && notif->getChangeType() == m_changeType && m_action)
+         boost::shared_ptr<CNotification<T>> notif = boost::dynamic_pointer_cast<CNotification<T>>(n);
+         if (notif && notif->getChangeType() == _changeType && _action)
          {
             //do notification
-            m_action->sendNotification(notif->getObject());
+            _action->sendNotification(notif->getObject());
          }
       }
+
       // [END] - IObserver implementation
 
    protected:
       //-----------------------------
       ///\brief Type of change applied to notification object (CUD)
       //-----------------------------
-      EChangeType m_changeType;
+      EChangeType _changeType;
 
       //-----------------------------
       ///\brief The action to process when [notification and changeType] is posted
       //-----------------------------
-      boost::shared_ptr< action::IAction<T> > m_action;
+      boost::shared_ptr<action::IAction<T>> _action;
    };
-
-
-} // namespace change
-} // namespace notification
+}

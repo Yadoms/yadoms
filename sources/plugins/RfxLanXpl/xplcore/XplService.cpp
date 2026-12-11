@@ -14,7 +14,7 @@
 
 namespace xplcore
 {
-   CXplService::CXplService(Poco::Net::NetworkInterface& networkInterface,
+   CXplService::CXplService(const shared::CNetworkInterface& networkInterface,
                             const std::string& deviceId,
                             const std::string& instanceId,
                             shared::event::CEventHandler* pHubFoundEventHandler,

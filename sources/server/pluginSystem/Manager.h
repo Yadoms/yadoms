@@ -37,17 +37,23 @@ namespace pluginSystem
       /// \param [in]   dataAccessLayer         The database access layer
       /// \param [in]   location                The location
       /// \param [in]   taskScheduler           The task scheduler
+      /// \param [in]   translator              The translator
+      /// \param [in]   developperMode          Developper mode
       //--------------------------------------------------------------
-      CManager(boost::shared_ptr<const IPathProvider> pathProvider,
-               const shared::versioning::CSemVer& yadomsVersion,
-               const boost::shared_ptr<database::IDataProvider>& dataProvider,
-               const boost::shared_ptr<dataAccessLayer::IDataAccessLayer>& dataAccessLayer,
-               boost::shared_ptr<shared::ILocation> location,
-               boost::shared_ptr<task::CScheduler> taskScheduler);
+      explicit CManager(const boost::shared_ptr<const IPathProvider>& pathProvider,
+                        const shared::versioning::CSemVer& yadomsVersion,
+                        const boost::shared_ptr<database::IDataProvider>& dataProvider,
+                        const boost::shared_ptr<dataAccessLayer::IDataAccessLayer>& dataAccessLayer,
+                        boost::shared_ptr<shared::ILocation> location,
+                        boost::shared_ptr<task::CScheduler> taskScheduler,
+                        std::shared_ptr<i18n::ITranslator> translator,
+                        bool developperMode);
 
-      //--------------------------------------------------------------
-      /// \brief			Destructor
-      //--------------------------------------------------------------
+      CManager(const CManager&) = delete;
+      CManager(CManager&&) = delete;
+      CManager& operator=(const CManager&) = delete;
+      CManager& operator =(CManager&&) = delete;
+
       virtual ~CManager();
 
       //--------------------------------------------------------------
@@ -88,39 +94,40 @@ namespace pluginSystem
 
       //--------------------------------------------------------------
       /// \brief           Delete a plugin instance
-      /// \param [in] id   Instance to delete
+      /// \param [in]      instanceId   Instance to delete
       /// \throw           CInvalidParameter if instance id is unknown
       //--------------------------------------------------------------
-      void deleteInstance(int id);
+      void deleteInstance(int instanceId);
 
       //--------------------------------------------------------------
       /// \brief           Get the log of a plugin instance
-      /// \param [in] id   Instance to get the log
+      /// \param [in]      instanceId   Instance to get the log
       /// \return          The log of the instance, if available (empty string if not)
       //--------------------------------------------------------------
-      std::string getInstanceLog(int id) const;
+      std::string getInstanceLog(int instanceId) const;
 
       //--------------------------------------------------------------
       /// \brief           Get the plugin instances list
+      /// \param [in] systemPluginIncluded Include system internal plugin in answer
       /// \return          List of instances ID of all known instances, started or not
       //--------------------------------------------------------------
-      std::vector<boost::shared_ptr<database::entities::CPlugin>> getInstanceList() const;
+      std::vector<boost::shared_ptr<database::entities::CPlugin>> getInstanceList(bool systemPluginIncluded = false) const;
 
       //--------------------------------------------------------------
       /// \brief           Get the instance configuration
-      /// \param [in] id   Instance Id
+      /// \param [in]      instanceId   Instance Id
       /// \return          The instance configuration, if available (empty string if not)
       /// \throw           CException if fails
       //--------------------------------------------------------------
-      boost::shared_ptr<database::entities::CPlugin> getInstance(int id) const;
+      boost::shared_ptr<database::entities::CPlugin> getInstance(int instanceId) const;
 
       //--------------------------------------------------------------
       /// \brief           Get a running instance
-      /// \param [in] id   Instance Id
+      /// \param [in] instanceId   Instance Id
       /// \return          The corresponding instance
       /// \throw           CPluginException if instance is unknown or not running
       //--------------------------------------------------------------
-      boost::shared_ptr<IInstance> getRunningInstance(int id) const;
+      boost::shared_ptr<IInstance> getRunningInstance(int instanceId) const;
 
       //--------------------------------------------------------------
       /// \brief           Update instance data
@@ -130,56 +137,56 @@ namespace pluginSystem
 
       //--------------------------------------------------------------
       /// \brief           Start a registered instance of plugin
-      /// \param [in] id   Instance Id
-      /// \throw           CInvalidParameter if id is unknown
+      /// \param [in]      instanceId   Instance Id
+      /// \throw           CInvalidParameter if instanceId is unknown
       /// \note            Just start instance, does not modify data in base
       //--------------------------------------------------------------
-      void startInstance(int id);
+      void startInstance(int instanceId);
 
       //--------------------------------------------------------------
       /// \brief           Stop a running instance of plugin
-      /// \param [in] id   Instance Id
-      /// \throw           CInvalidParameter if id is unknown
+      /// \param [in]      instanceId   Instance Id
+      /// \throw           CInvalidParameter if instanceId is unknown
       //--------------------------------------------------------------
-      void requestStopInstance(int id);
+      void requestStopInstance(int instanceId);
 
       //-----------------------------------------------------
       ///\brief               Stop the instance and wait for stopped
-      ///\param[in] id        The instance ID
+      ///\param[in]           instanceId        The instance ID
       ///\throw               CPluginException if timeout
       //-----------------------------------------------------
-      void stopInstance(int id);
+      void stopInstance(int instanceId);
 
       //--------------------------------------------------------------
       /// \brief           Kill a running instance of plugin
-      /// \param [in] id   Instance Id
-      /// \throw           CInvalidParameter if id is unknown
+      /// \param [in]      instanceId   Instance Id
+      /// \throw           CInvalidParameter if instanceId is unknown
       //--------------------------------------------------------------
-      void killInstance(int id);
+      void killInstance(int instanceId);
 
       //--------------------------------------------------------------
       /// \brief           Get the running state of a particular instance of plugin
-      /// \param [in] id   Instance Id
+      /// \param [in]      instanceId   Instance Id
       /// \return          true if instance is running
-      /// \throw           CInvalidParameter if id is unknown
+      /// \throw           CInvalidParameter if instanceId is unknown
       //--------------------------------------------------------------
-      bool isInstanceRunning(int id) const;
+      bool isInstanceRunning(int instanceId) const;
 
       //--------------------------------------------------------------
       /// \brief           Get the state of a particular instance of plugin
-      /// \param [in] id   Instance Id
+      /// \param [in]      instanceId   Instance Id
       /// \return          The instance state
-      /// \throw           CInvalidParameter if id is unknown
+      /// \throw           CInvalidParameter if instanceId is unknown
       //--------------------------------------------------------------
-      shared::plugin::yPluginApi::historization::EPluginState getInstanceState(int id) const;
+      shared::plugin::yPluginApi::historization::EPluginState getInstanceState(int instanceId) const;
 
       //--------------------------------------------------------------
       /// \brief           Get the state of a particular instance of plugin (with message Id if any)
-      /// \param [in] id   Instance Id
+      /// \param [in]      instanceId   Instance Id
       /// \return          The instance state data
-      /// \throw           CInvalidParameter if id is unknown
+      /// \throw           CInvalidParameter if instanceId is unknown
       //--------------------------------------------------------------
-      boost::shared_ptr<shared::CDataContainer> getInstanceFullState(int id) const;
+      boost::shared_ptr<shared::CDataContainer> getInstanceFullState(int instanceId) const;
 
 
       //--------------------------------------------------------------
@@ -189,36 +196,36 @@ namespace pluginSystem
 
       //--------------------------------------------------------------
       /// \brief                 Post a command to a device on a specific plugin
-      /// \param [in] id         Plugin instance Id
+      /// \param [in] instanceId         Plugin instance Id
       /// \param [in] command    The command to post
       //--------------------------------------------------------------
-      void postCommand(int id,
+      void postCommand(int instanceId,
                        const boost::shared_ptr<const shared::plugin::yPluginApi::IDeviceCommand>& command) const;
 
       //--------------------------------------------------------------
       /// \brief                 Post an extra command to a device on a specific plugin
-      /// \param [in] id         Plugin instance Id
+      /// \param [in] instanceId         Plugin instance Id
       /// \param [in] query      The query to post
-      /// \return                The task id
+      /// \return                The task instanceId
       //--------------------------------------------------------------
-      std::string postExtraQuery(int id, boost::shared_ptr<shared::plugin::yPluginApi::IExtraQuery> query) const;
+      std::string postExtraQuery(int instanceId,
+                                 const boost::shared_ptr<shared::plugin::yPluginApi::IExtraQuery>& query) const;
 
       //--------------------------------------------------------------
       /// \brief                 Post a manually device creation request to a plugin
-      /// \param [in] id         Plugin instance Id
+      /// \param [in] instanceId         Plugin instance Id
       /// \param [in] request    Request data
       //--------------------------------------------------------------
-      void postManuallyDeviceCreationRequest(int id,
-                                             boost::shared_ptr<shared::plugin::yPluginApi::
-                                                IManuallyDeviceCreationRequest>& request) const;
+      void postManuallyDeviceCreationRequest(int instanceId,
+                                             const boost::shared_ptr<shared::plugin::yPluginApi::IManuallyDeviceCreationRequest>& request) const;
 
       //--------------------------------------------------------------
       /// \brief                 Post a binding query request to a plugin
-      /// \param [in] id         Plugin instance Id
+      /// \param [in] instanceId         Plugin instance Id
       /// \param [in] request    Request data
       //--------------------------------------------------------------
-      void postBindingQueryRequest(int id,
-                                   boost::shared_ptr<shared::plugin::yPluginApi::IBindingQueryRequest>& request) const;
+      void postBindingQueryRequest(int instanceId,
+                                   const boost::shared_ptr<shared::plugin::yPluginApi::IBindingQueryRequest>& request) const;
 
       //--------------------------------------------------------------
       /// \brief                 Post a device configuration schema request to a plugin
@@ -265,6 +272,8 @@ namespace pluginSystem
       //--------------------------------------------------------------
       void notifyDeviceRemoved(int deviceId) const;
 
+      std::shared_ptr<i18n::ITranslator> translator() const;
+
    private:
       //-----------------------------------------------------
       ///\brief               Start all instances
@@ -294,48 +303,50 @@ namespace pluginSystem
       //--------------------------------------------------------------
       /// \brief			The plugin system factory
       //--------------------------------------------------------------
-      boost::shared_ptr<IFactory> m_factory;
+      boost::shared_ptr<IFactory> _factory;
 
       //--------------------------------------------------------------
       /// \brief			The available plugin map
       //--------------------------------------------------------------
-      IFactory::AvailablePluginMap m_availablePlugins;
-      mutable boost::recursive_mutex m_availablePluginsMutex;
+      IFactory::AvailablePluginMap _availablePlugins;
+      mutable boost::recursive_mutex _availablePluginsMutex;
 
       //--------------------------------------------------------------
       /// \brief			Global database accessor
       //--------------------------------------------------------------
-      boost::shared_ptr<database::IDataProvider> m_dataProvider;
+      boost::shared_ptr<database::IDataProvider> _dataProvider;
 
       //--------------------------------------------------------------
       /// \brief			Shortcut to plugins in database
       //--------------------------------------------------------------
-      boost::shared_ptr<database::IPluginRequester> m_pluginDBTable;
+      boost::shared_ptr<database::IPluginRequester> _pluginDbTable;
 
       //--------------------------------------------------------------
       /// \brief			Plugin qualifier
       //--------------------------------------------------------------
-      const boost::shared_ptr<IQualifier> m_qualifier;
+      const boost::shared_ptr<IQualifier> _qualifier;
 
       //--------------------------------------------------------------
       /// \brief			Supervisor event handler
       //--------------------------------------------------------------
-      boost::shared_ptr<shared::event::CEventHandler> m_supervisor;
+      boost::shared_ptr<shared::event::CEventHandler> _supervisor;
 
       //--------------------------------------------------------------
       /// \brief			Data access layer
       //--------------------------------------------------------------
-      boost::shared_ptr<dataAccessLayer::IDataAccessLayer> m_dataAccessLayer;
+      boost::shared_ptr<dataAccessLayer::IDataAccessLayer> _dataAccessLayer;
 
       //--------------------------------------------------------------
       /// \brief			Task scheduler
       //--------------------------------------------------------------
-      boost::shared_ptr<task::CScheduler> m_taskScheduler;
+      boost::shared_ptr<task::CScheduler> _taskScheduler;
+      std::shared_ptr<i18n::ITranslator> _translator;
 
       //--------------------------------------------------------------
       /// \brief			Map of all running instances, and its mutex (key are plugin instance id)
       //--------------------------------------------------------------
-      std::map<int, boost::shared_ptr<IInstance>> m_runningInstances;
-      mutable boost::recursive_mutex m_runningInstancesMutex;
+      std::map<int, boost::shared_ptr<IInstance>> _runningInstances;
+      mutable boost::recursive_mutex _runningInstancesMutex;
+      boost::shared_ptr<shared::ILocation> _location;
    };
-} // namespace pluginSystem
+}

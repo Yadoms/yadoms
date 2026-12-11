@@ -1,6 +1,8 @@
 #include "stdafx.h"
 #include "WorkerHelpers.h"
+#include <Poco/Exception.h>
 
+#include <Poco/Path.h>
 #include <shared/Log.h>
 #include <shared/DataContainer.h>
 #include <shared/http/UrlHelpers.h>
@@ -69,7 +71,7 @@ namespace update
       }
 
       boost::filesystem::path CWorkerHelpers::downloadPackage(const std::string& downloadUrl,
-                                                              shared::http::CFileDownloader::onProgressFunc
+                                                              shared::http::CFileDownloader::OnProgressFunc
                                                               progressReporter)
       {
          auto packageName = shared::http::CUrlHelpers::getFileName(downloadUrl);
@@ -88,7 +90,7 @@ namespace update
 
       boost::filesystem::path CWorkerHelpers::downloadPackageAndVerify(const std::string& downloadUrl,
                                                                        const std::string& md5Hash,
-                                                                       shared::http::CFileDownloader::onProgressFunc
+                                                                       shared::http::CFileDownloader::OnProgressFunc
                                                                        progressReporter)
       {
          auto packageName = shared::http::CUrlHelpers::getFileName(downloadUrl);

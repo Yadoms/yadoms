@@ -3,7 +3,7 @@
 #include "OpenZWaveCommandClass.h"
 #include <value_classes/Value.h>
 #include <shared/plugin/yPluginApi/historization/IHistorizable.h>
-#include <Poco/Types.h>
+#include <cstdint>
 
 
 //--------------------------------------------------------------

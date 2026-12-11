@@ -1,72 +1,82 @@
 #include "stdafx.h"
 #include "ExtraQuery.h"
-#include "communication/callback/CallbackRequest.h"
-#include <shared/Log.h>
-#include "i18n/ClientStrings.h"
 
-namespace pluginSystem
+#include <utility>
+#include "i18n/Labels.h"
+
+using namespace pluginSystem;
+
+CExtraQuery::CExtraQuery(boost::shared_ptr<shared::plugin::yPluginApi::IExtraQueryData> data,
+                         std::string pluginType)
+   : _data(std::move(data)),
+     _pluginType(std::move(pluginType))
 {
-   CExtraQuery::CExtraQuery(boost::shared_ptr<shared::plugin::yPluginApi::IExtraQueryData> data)
-      : m_data(data)
-   {
-   }
+}
 
-   CExtraQuery::~CExtraQuery()
-   {
-   }
+enum
+{
+   kFinished = shared::event::kUserFirstId,
+   kError
+};
 
-   enum
-   {
-      kFinished = shared::event::kUserFirstId, 
-      kError
-   };
+boost::shared_ptr<shared::plugin::yPluginApi::IExtraQueryData> CExtraQuery::getData() const
+{
+   return _data;
+}
 
-   boost::shared_ptr<shared::plugin::yPluginApi::IExtraQueryData> CExtraQuery::getData() const
-   {
-      return m_data;
-   }
+void CExtraQuery::sendSuccess(const boost::shared_ptr<shared::CDataContainer>& data)
+{
+   _eventHandler.postEvent(kFinished,
+                           data);
+}
 
-   void CExtraQuery::sendSuccess(const boost::shared_ptr<shared::CDataContainer> & data)
-   {
-      m_eventHandler.postEvent(kFinished, data);
-   }
+void CExtraQuery::sendError(const std::string& errorMessage)
+{
+   _eventHandler.postEvent(kError,
+                           errorMessage);
+}
 
-   void CExtraQuery::sendError(const std::string& errorMessage)
-   {
-      m_eventHandler.postEvent(kError, errorMessage);
-   }
+void CExtraQuery::registerCallback(task::ITask::TaskProgressFunc callback)
+{
+   _progressNotifier = std::move(callback);
+}
 
-   void CExtraQuery::registerCallback(task::ITask::TaskProgressFunc callback)
+void CExtraQuery::waitForExtraQueryProcess()
+{
+   while (true)
    {
-      m_progressNotifier = callback;
-   }
-
-   void CExtraQuery::waitForExtraQueryProcess()
-   {
-      bool running = true;
-
-      while (running)
+      switch (_eventHandler.waitForEvents())
       {
-         switch (m_eventHandler.waitForEvents())
-         {
-         case kFinished:
-            m_progressNotifier(true, 100, i18n::CClientStrings::ExtraQuerySuccess, "", m_eventHandler.getEventData<boost::shared_ptr<shared::CDataContainer>>());
-            running = false;
-            break;
-         case kError:
-            m_progressNotifier(false, 100, i18n::CClientStrings::ExtraQueryFail, m_eventHandler.getEventData<std::string>(), shared::CDataContainer::make());
-            running = false;
-            break;
-         }
+      case kFinished:
+         _progressNotifier(true,
+                           100,
+                           i18n::CLabels::ExtraQuerySuccess,
+                           "",
+                           _eventHandler.getEventData<boost::shared_ptr<shared::CDataContainer>>());
+         return;
+      case kError:
+         _progressNotifier(false,
+                           100,
+                           i18n::CLabels::ExtraQueryFail,
+                           _eventHandler.getEventData<std::string>(),
+                           shared::CDataContainer::make());
+         return;
+      default:
+         break;
       }
    }
+}
 
-   void CExtraQuery::reportProgress(const float progression, const std::string& message)
-   {
-      //use callback directly (if using m_eventHadler, there are bad side effects)
-      m_progressNotifier(true, progression, message, "", shared::CDataContainer::make());
-   }
-
-} // namespace pluginSystem	
-
-
+void CExtraQuery::reportProgress(float progression,
+                                 const std::string& message)
+{
+   //use callback directly (if using _eventHandler, there are bad side effects)
+   _progressNotifier(true,
+                     progression,
+                     (message.find(':') == std::string::npos
+                         ? "plugin." + _pluginType + ":"
+                         : "")
+                     + message,
+                     "",
+                     shared::CDataContainer::make());
+}

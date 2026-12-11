@@ -9,10 +9,13 @@ namespace pluginSystem
    class IInstanceStateHandler
    {
    public:
-      //-----------------------------------------------------
-      ///\brief               Destructor
-      //-----------------------------------------------------
-      virtual ~IInstanceStateHandler() {}
+      virtual ~IInstanceStateHandler() = default;
+
+      IInstanceStateHandler() = default;
+      IInstanceStateHandler(IInstanceStateHandler&&) = delete;
+      IInstanceStateHandler(const IInstanceStateHandler&) = delete;
+      IInstanceStateHandler& operator=(IInstanceStateHandler&&) = delete;
+      IInstanceStateHandler& operator=(const IInstanceStateHandler&) = delete;
 
       //-----------------------------------------------------
       ///\brief Set the plugin instance state
@@ -22,8 +25,6 @@ namespace pluginSystem
       //-----------------------------------------------------
       virtual void setState(const shared::plugin::yPluginApi::historization::EPluginState& state,
                             const std::string& customMessageId = std::string(),
-                            const std::string& customMessageData = std::string()) = 0;
+                            const std::map<std::string, std::string>& customMessageData = {}) = 0;
    };
-
-} // namespace pluginSystem
-
+}

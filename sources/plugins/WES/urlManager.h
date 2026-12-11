@@ -1,8 +1,7 @@
 #pragma once
 
 #include <shared/DataContainer.h>
-#include <Poco/Net/NetworkInterface.h>
-#include <Poco/Net/Socket.h>
+#include <Poco/Net/SocketAddress.h>
 #include "http/HttpMethods.h"
 #include "http/httpContext.h"
 

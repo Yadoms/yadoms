@@ -8,6 +8,7 @@
 #include "database/entities/Entities.h"
 #include "database/IDataProvider.h"
 #include "IInstanceStateHandler.h"
+#include "shared/ILocation.h"
 
 
 namespace pluginSystem
@@ -15,7 +16,7 @@ namespace pluginSystem
    //-----------------------------------------------------
    ///\brief The IYPluginApi implementation
    //-----------------------------------------------------
-   class CYPluginApiImplementation : public shared::plugin::yPluginApi::IYPluginApi
+   class CYPluginApiImplementation final : public shared::plugin::yPluginApi::IYPluginApi
    {
    public:
       //-----------------------------------------------------
@@ -28,21 +29,26 @@ namespace pluginSystem
       /// \param [in]   deviceManager              the device manager
       /// \param [in]   keywordDataAccessLayer     the database keyword access layer
       /// \param [in]   acquisitionHistorizer      the acquisition historizer
-      /// \param [in]   locationProvider           the location provider
+      /// \param [in]   location           the location provider
       /// \param [in]   yadomsVersion              the Yadoms version
       //-----------------------------------------------------
-      CYPluginApiImplementation(boost::shared_ptr<const shared::plugin::information::IInformation> pluginInformation,
-                                boost::shared_ptr<const database::entities::CPlugin> instanceData,
-                                const boost::filesystem::path& dataPath,
-                                boost::shared_ptr<IInstanceStateHandler> instanceStateHandler,
-                                boost::shared_ptr<database::IDataProvider> dataProvider,
-                                boost::shared_ptr<dataAccessLayer::IDeviceManager> deviceManager,
-                                boost::shared_ptr<dataAccessLayer::IKeywordManager> keywordDataAccessLayer,
-                                boost::shared_ptr<dataAccessLayer::IAcquisitionHistorizer> acquisitionHistorizer,
-                                boost::shared_ptr<const shared::ILocation> locationProvider,
+      CYPluginApiImplementation(const boost::shared_ptr<const shared::plugin::information::IInformation>& pluginInformation,
+                                const boost::shared_ptr<const database::entities::CPlugin>& instanceData,
+                                boost::filesystem::path dataPath,
+                                const boost::shared_ptr<IInstanceStateHandler>& instanceStateHandler,
+                                const boost::shared_ptr<database::IDataProvider>& dataProvider,
+                                const boost::shared_ptr<dataAccessLayer::IDeviceManager>& deviceManager,
+                                const boost::shared_ptr<dataAccessLayer::IKeywordManager>& keywordDataAccessLayer,
+                                const boost::shared_ptr<dataAccessLayer::IAcquisitionHistorizer>& acquisitionHistorizer,
+                                const boost::shared_ptr<const shared::ILocation>& location,
                                 const shared::versioning::CSemVer& yadomsVersion);
 
-      virtual ~CYPluginApiImplementation() = default;
+      CYPluginApiImplementation(const CYPluginApiImplementation&) = delete;
+      CYPluginApiImplementation(CYPluginApiImplementation&&) = delete;
+      CYPluginApiImplementation& operator=(const CYPluginApiImplementation&) = delete;
+      CYPluginApiImplementation& operator=(CYPluginApiImplementation&&) = delete;
+
+      ~CYPluginApiImplementation() override = default;
 
       // IYPluginApi implementation
       void setPluginState(const shared::plugin::yPluginApi::historization::EPluginState& state,
@@ -58,7 +64,7 @@ namespace pluginSystem
                          const std::string& type,
                          const std::string& model,
                          const std::vector<boost::shared_ptr<const shared::plugin::yPluginApi::historization::
-                         IHistorizable>>& keywords,
+                            IHistorizable>>& keywords,
                          boost::shared_ptr<shared::CDataContainer> details = shared::CDataContainer::make()) override;
       std::vector<std::string> getAllDevices() const override;
       bool deviceExists(const std::string& device) const override;
@@ -66,11 +72,14 @@ namespace pluginSystem
       void updateDeviceConfiguration(const std::string& device,
                                      boost::shared_ptr<shared::CDataContainer> configuration) const override;
       boost::shared_ptr<shared::CDataContainer> getDeviceDetails(const std::string& device) const override;
-      void updateDeviceDetails(const std::string& device, boost::shared_ptr<shared::CDataContainer> details) const override;
+      void updateDeviceDetails(const std::string& device,
+                               boost::shared_ptr<shared::CDataContainer> details) const override;
       std::string getDeviceModel(const std::string& device) const override;
-      void updateDeviceModel(const std::string& device, const std::string& model) const override;
+      void updateDeviceModel(const std::string& device,
+                             const std::string& model) const override;
       std::string getDeviceType(const std::string& device) const override;
-      void updateDeviceType(const std::string& device, const std::string& type) const override;
+      void updateDeviceType(const std::string& device,
+                            const std::string& type) const override;
       void updateDeviceState(const std::string& device,
                              const shared::plugin::yPluginApi::historization::EDeviceState& state,
                              const std::string& customMessageId = std::string(),
@@ -115,51 +124,51 @@ namespace pluginSystem
       //--------------------------------------------------------------
       /// \brief			Plugin information
       //--------------------------------------------------------------
-      boost::shared_ptr<const shared::plugin::information::IInformation> m_information;
+      boost::shared_ptr<const shared::plugin::information::IInformation> _information;
 
       //--------------------------------------------------------------
       /// \brief			The instance data path
       //--------------------------------------------------------------
-      const boost::filesystem::path m_dataPath;
+      const boost::filesystem::path _dataPath;
 
       //--------------------------------------------------------------
       /// \brief			The database accessor
       //--------------------------------------------------------------
-      const boost::shared_ptr<const database::entities::CPlugin> m_instanceData;
+      const boost::shared_ptr<const database::entities::CPlugin> _instanceData;
 
       //--------------------------------------------------------------
       /// \brief			The instance state handler
       //--------------------------------------------------------------
-      boost::shared_ptr<IInstanceStateHandler> m_instanceStateHandler;
+      boost::shared_ptr<IInstanceStateHandler> _instanceStateHandler;
 
       //--------------------------------------------------------------
       /// \brief			The device requester
       //--------------------------------------------------------------
-      boost::shared_ptr<dataAccessLayer::IDeviceManager> m_deviceManager;
+      boost::shared_ptr<dataAccessLayer::IDeviceManager> _deviceManager;
 
       //--------------------------------------------------------------
       /// \brief			The keyword requester
       //--------------------------------------------------------------
-      boost::shared_ptr<dataAccessLayer::IKeywordManager> m_keywordDataAccessLayer;
+      boost::shared_ptr<dataAccessLayer::IKeywordManager> _keywordDataAccessLayer;
 
       //--------------------------------------------------------------
       /// \brief			The recipient requester
       //--------------------------------------------------------------
-      boost::shared_ptr<database::IRecipientRequester> m_recipientRequester;
+      boost::shared_ptr<database::IRecipientRequester> _recipientRequester;
 
       //--------------------------------------------------------------
       /// \brief			The Acquisition historizer
       //--------------------------------------------------------------
-      boost::shared_ptr<dataAccessLayer::IAcquisitionHistorizer> m_acquisitionHistorizer;
+      boost::shared_ptr<dataAccessLayer::IAcquisitionHistorizer> _acquisitionHistorizer;
 
       //--------------------------------------------------------------
       /// \brief			The location provider
       //--------------------------------------------------------------
-      const boost::shared_ptr<const shared::ILocation> m_location;
+      const boost::shared_ptr<const shared::ILocation> _location;
 
       //--------------------------------------------------------------
       /// \brief			The Yadoms version
       //--------------------------------------------------------------
-      const shared::versioning::CSemVer m_yadomsVersion;
+      const shared::versioning::CSemVer _yadomsVersion;
    };
-} // namespace pluginSystem	
+}

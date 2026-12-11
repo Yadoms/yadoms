@@ -284,25 +284,25 @@ void CWES::setPluginState(boost::shared_ptr<yApi::IYPluginApi> api, EWESPluginSt
       switch (newState)
       {
       case kInitialization:
-         api->setPluginState(yApi::historization::EPluginState::kCustom, "initialization");
+         api->setPluginState(yApi::historization::EPluginState::kCustom, "customLabels.pluginState.initialization");
          break;
       case kInitializationError:
-         api->setPluginState(yApi::historization::EPluginState::kCustom, "initializationError");
+         api->setPluginState(yApi::historization::EPluginState::kCustom, "customLabels.pluginState.initializationError");
          break;
       case kReady:
-         api->setPluginState(yApi::historization::EPluginState::kCustom, "ready");
+         api->setPluginState(yApi::historization::EPluginState::kCustom, "customLabels.pluginState.ready");
          break;
       case kupdateConfiguration:
-         api->setPluginState(yApi::historization::EPluginState::kCustom, "updateconfiguration");
+         api->setPluginState(yApi::historization::EPluginState::kCustom, "customLabels.pluginState.updateConfiguration");
          break;
       case kAtLeastOneConnectionFaulty:
-         api->setPluginState(yApi::historization::EPluginState::kCustom, "kAtLeastOneConnectionFaulty");
+         api->setPluginState(yApi::historization::EPluginState::kCustom, "customLabels.pluginState.atLeastOneConnectionFaulty");
          break;
       case kmanuallyCreationDeviceFailed:
-         api->setPluginState(yApi::historization::EPluginState::kCustom, "manuallyCreationError");
+         api->setPluginState(yApi::historization::EPluginState::kCustom, "customLabels.pluginState.manuallyCreationDeviceFailed");
          break;
       case kserverRevisionTooLow:
-         api->setPluginState(yApi::historization::EPluginState::kCustom, "serverRevisionTooLow");
+         api->setPluginState(yApi::historization::EPluginState::kCustom, "customLabels.pluginState.serverRevisionTooLow");
          break;
       case kRunning:
          api->setPluginState(yApi::historization::EPluginState::kRunning);

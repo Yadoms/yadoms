@@ -2,8 +2,8 @@
 #include "Random.h"
 #include <boost/random/mersenne_twister.hpp>
 #include <boost/random/uniform_int_distribution.hpp>
-#include <Poco/UUID.h>
-#include <Poco/UUIDGenerator.h>
+#include <boost/uuid/random_generator.hpp>
+#include <boost/uuid/uuid_io.hpp>
 
 namespace shared
 {
@@ -48,9 +48,8 @@ namespace shared
 
       std::string CRandom::generateUUID()
       {
-         auto& generator = Poco::UUIDGenerator::defaultGenerator();
-         auto uuid(generator.createRandom());
-         return uuid.toString();
+         boost::uuids::random_generator generator;
+         return boost::uuids::to_string(generator());
       }
    } // namespace tools 
 } // namespace shared

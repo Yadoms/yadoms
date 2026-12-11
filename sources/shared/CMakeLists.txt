@@ -9,6 +9,8 @@ set(SHARED_LIB_SRC
 
    shared/Log.h
    shared/Log.cpp
+
+   shared/i18n/Labels.h
    
    shared/ILocation.h
 	
@@ -19,6 +21,7 @@ set(SHARED_LIB_SRC
    shared/ThreadBase.cpp
    shared/ThreadBase.h
 
+   shared/StringExtension.cpp
    shared/StringExtension.h
 	
    shared/Field.hpp
@@ -43,6 +46,9 @@ set(SHARED_LIB_SRC
    shared/communication/BufferLogger.cpp
    shared/communication/BufferLoggerHelper.h
    shared/communication/BufferLoggerHelper.cpp
+   shared/communication/BufferLoggerFactory.hpp
+   shared/communication/BufferLoggerFactory.cpp
+   shared/communication/ByteBuffer.hpp
    shared/communication/EOFReceiveBufferHandler.h
    shared/communication/EOFReceiveBufferHandler.cpp
    shared/communication/FixedSizeReceiveBufferHandler.h
@@ -83,6 +89,8 @@ set(SHARED_LIB_SRC
    shared/dateTime/DateTimeContainer.cpp
    shared/dateTime/Format.h
    shared/dateTime/Format.cpp
+   shared/dateTime/Helper.h
+   shared/dateTime/Helper.cpp
 
    shared/encryption/Xor.h
    shared/encryption/Xor.cpp
@@ -130,6 +138,7 @@ set(SHARED_LIB_SRC
    shared/http/HttpHelpers.cpp
    shared/http/HttpRestHelpers.h
    shared/http/HttpRestHelpers.cpp
+   shared/http/HttpRestVerb.h
    shared/http/IHttpRestRequest.h
    shared/http/Proxy.h
    shared/http/Proxy.cpp
@@ -468,6 +477,7 @@ source_group(event shared/event/*.*)
 source_group(exception shared/exception/*.*)
 source_group(http shared/http/*.*)
 source_group(http\\ssdp shared/http/ssdp/*.*)
+source_group(i18n shared/i18n/*.*)
 source_group(logInternal shared/logInternal/*.*)
 source_group(notification shared/shared/notification/*.* )	
 source_group(plugin shared/shared/plugin/*.* )	
@@ -499,12 +509,21 @@ source_group(platformSpecific\\mac\\process shared/mac/shared/process/*.*)
 ## Output
 ########################
 add_library(yadoms-shared STATIC ${SHARED_LIB_SRC})
+target_compile_definitions(yadoms-shared PRIVATE LIBARCHIVE_STATIC)
 
-add_dependencies(yadoms-shared curl_build curlpp_build)
+add_dependencies(yadoms-shared curl_build curlpp_build libarchive_build spdlog_build)
+target_compile_definitions(yadoms-shared PUBLIC SPDLOG_COMPILED_LIB FMT_UNICODE=0)
+
+if(WIN32)
+   add_dependencies(yadoms-shared zlib_build)
+endif()
 target_link_libraries(yadoms-shared
    PRIVATE
       ${CURLPP_LIBRARY}
       ${CURL_LIBRARY}
+      ${LIBARCHIVE_LIBRARY}
+      ${ZLIB_LIBRARY}
+      ${SPDLOG_LIBRARY}
       ${LIBS}
       ${CMAKE_DL_LIBS}
 )
@@ -514,8 +533,11 @@ set_property(TARGET yadoms-shared PROPERTY INCLUDE_DIRECTORIES
    ${CMAKE_CURRENT_SOURCE_DIR}
    ${PLATFORM_SPECIFIC_INCL_DIR}
    ${OPENSSL_INCLUDE_DIR}
+   ${LIBARCHIVE_INCLUDE_DIR}
+   ${ZLIB_INCLUDE_DIR}
    ${CURL_INCLUDE_DIR}
    ${CURLPP_INCLUDE_DIR}
+   ${SPDLOG_INCLUDE_DIR}
 )
 
 if(COTIRE_USE)
@@ -530,12 +552,13 @@ if(COTIRE_USE)
    cotire(yadoms-shared)
 	
    if(COTIRE_USE_UNITY)
-      add_dependencies(yadoms-shared_unity curl_build curlpp_build)
+      add_dependencies(yadoms-shared_unity curl_build curlpp_build spdlog_build)
       target_link_libraries(yadoms-shared_unity
          ${LIBS}
          ${CMAKE_DL_LIBS}
          ${CURL_LIBRARY}
          ${CURLPP_LIBRARY}
+         ${SPDLOG_LIBRARY}
       )
       set_property(TARGET yadoms-shared PROPERTY INCLUDE_DIRECTORIES
          ${BOOST_INCL_DIR}
@@ -543,8 +566,11 @@ if(COTIRE_USE)
          ${PLATFORM_SPECIFIC_INCL_DIR}
          ${Poco_INCLUDE_DIRS}
          ${OPENSSL_INCLUDE_DIR}
+         ${LIBARCHIVE_INCLUDE_DIR}
+         ${ZLIB_INCLUDE_DIR}
          ${CURL_INCLUDE_DIR}
          ${CURLPP_INCLUDE_DIR}
+         ${SPDLOG_INCLUDE_DIR}
       )
    endif()	
 else()

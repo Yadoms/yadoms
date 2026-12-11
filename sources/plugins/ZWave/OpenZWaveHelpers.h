@@ -1,7 +1,7 @@
 #pragma once
 
 #include <value_classes/ValueID.h>
-#include <Poco/Types.h>
+#include <cstdint>
 
 class COpenZWaveHelpers
 {

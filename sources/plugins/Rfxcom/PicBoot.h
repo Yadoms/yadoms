@@ -35,7 +35,7 @@
 
 #include <shared/communication/AsyncSerialPort.h>
 #include "picConfigurations/IPicConfiguration.h"
-#include <shared/communication/BufferLogger.h>
+#include <shared/communication/IBufferLogger.h>
 
 class CPicBoot
 {
@@ -110,7 +110,7 @@ private:
    boost::shared_ptr<shared::communication::CAsyncSerialPort> m_port;
    shared::event::CEventHandler m_eventHandler;
    boost::posix_time::ptime m_lastReceivedTime;
-   shared::communication::CBufferLogger m_logger;
+   boost::shared_ptr<shared::communication::IBufferLogger> _logger;
    unsigned int m_maxRetrys;
    boost::shared_ptr<picConfigurations::IPicConfiguration> m_picConfiguration;
 };
