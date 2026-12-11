@@ -1,7 +1,6 @@
 #pragma once
 #include <Poco/Util/Timer.h>
-#include <Poco/DateTime.h>
-#include <Poco/Timespan.h>
+#include <boost/date_time/posix_time/posix_time.hpp>
 
 namespace dateTime
 {
@@ -56,11 +55,11 @@ namespace dateTime
       //--------------------------------------------------------------
       /// \Brief		The next minute to wait
       //--------------------------------------------------------------
-      Poco::DateTime _nextMinute;
+      boost::posix_time::ptime _nextMinute;
 
       //--------------------------------------------------------------
       /// \Brief		One minute offset
       //--------------------------------------------------------------
-      static Poco::Timespan _oneMinuteOffset;
+      static const boost::posix_time::time_duration _oneMinuteOffset;
    };
 }

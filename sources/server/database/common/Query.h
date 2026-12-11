@@ -1,8 +1,6 @@
 #pragma once
 
 #include <cstdint>
-#include <Poco/DateTime.h>
-#include <Poco/Timestamp.h>
 #include <shared/enumeration/IExtendedEnum.h>
 #include <shared/Field.hpp>
 #include "database/DatabaseException.hpp"
@@ -706,8 +704,6 @@ namespace database
          virtual std::string formatDoubleToSql(const double& anyValue);
          virtual std::string formatBooleanToSql(const bool& anyValue);
 			virtual std::string formatDateToSql(const boost::posix_time::ptime& time);
-			virtual std::string formatDateToSql(const Poco::DateTime& time);
-			virtual std::string formatDateToSql(const Poco::Timestamp& time);
 			virtual std::string formatEnumToSql(const shared::enumeration::IExtendedEnum& enumValue);
 			virtual std::string formatSubQueryToSql(const CQuery& subQuery);
 			virtual std::string functionSubstring(const std::string& sqlPart, int offset, int count);

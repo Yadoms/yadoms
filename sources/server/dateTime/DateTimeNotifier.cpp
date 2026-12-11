@@ -1,9 +1,8 @@
 ﻿#include "stdafx.h"
 #include "DateTimeNotifier.h"
+#include <cstdlib>
 #include <shared/Log.h>
-#include <Poco/DateTimeFormatter.h>
-#include <Poco/Timezone.h>
-#include <Poco/LocalDateTime.h>
+#include <Poco/Timestamp.h>
 #include <Poco/Util/TimerTaskAdapter.h>
 #include "notification/Helpers.hpp"
 
@@ -13,7 +12,7 @@
 
 using namespace dateTime;
 
-Poco::Timespan CDateTimeNotifier::_oneMinuteOffset(0, 0, 1, 0, 0);
+const boost::posix_time::time_duration CDateTimeNotifier::_oneMinuteOffset = boost::posix_time::minutes(1);
 
 CDateTimeNotifier::CDateTimeNotifier()
 {
@@ -29,8 +28,8 @@ CDateTimeNotifier::~CDateTimeNotifier()
 void CDateTimeNotifier::start()
 {
    //iniitalize the current minute (with second=0 and millisecond=0)
-   Poco::DateTime now;
-   _nextMinute = Poco::DateTime(now.year(), now.month(), now.day(), now.hour(), now.minute());
+   const auto now = boost::posix_time::microsec_clock::universal_time();
+   _nextMinute = boost::posix_time::ptime(now.date(), boost::posix_time::hours(now.time_of_day().hours()) + boost::posix_time::minutes(now.time_of_day().minutes()));
    //schedule next minute
    _dateTimeTimer = boost::make_shared<Poco::Util::Timer>();
    scheduleOnNextMinute();
@@ -41,16 +40,15 @@ void CDateTimeNotifier::scheduleOnNextMinute()
    //TOFIX : Some drift was noticed : event called too early or late
 
    //in case of system date/time change, then reset the nextMinute to match systemDateTime
-   Poco::DateTime now;
-   if (abs((now - _nextMinute).totalSeconds()) > 10)
-      _nextMinute = Poco::DateTime(now.year(), now.month(), now.day(), now.hour(), now.minute());
+   const auto now = boost::posix_time::microsec_clock::universal_time();
+   if (std::abs((now - _nextMinute).total_seconds()) > 10)
+      _nextMinute = boost::posix_time::ptime(now.date(), boost::posix_time::hours(now.time_of_day().hours()) + boost::posix_time::minutes(now.time_of_day().minutes()));
 
    //reschedule the task
    _nextMinute += _oneMinuteOffset; //+1minute
 
-   YADOMS_LOG(debug) << "DateTimeNotifier : schedule the task @" << Poco::DateTimeFormatter::format(
-      Poco::LocalDateTime(_nextMinute), "%H:%M:%S.%i");
-   _dateTimeTimer->schedule(_dateTimeTask, _nextMinute.timestamp());
+   YADOMS_LOG(debug) << "DateTimeNotifier : schedule the task @" << boost::posix_time::to_simple_string(_nextMinute);
+   _dateTimeTimer->schedule(_dateTimeTask, Poco::Timestamp::fromEpochTime(boost::posix_time::to_time_t(_nextMinute)));
 }
 
 
@@ -60,8 +58,7 @@ void CDateTimeNotifier::taskRun(Poco::Util::TimerTask& task)
    try
    {
       //do the job
-      const auto notificationTime = boost::posix_time::from_time_t(_nextMinute.timestamp().epochTime());
-      boost::shared_ptr<shared::dateTime::CDateTimeContainer> notif(new shared::dateTime::CDateTimeContainer(notificationTime));
+      boost::shared_ptr<shared::dateTime::CDateTimeContainer> notif(new shared::dateTime::CDateTimeContainer(_nextMinute));
       notification::CHelpers::postNotification(notif);
 
       if (!task.isCancelled())

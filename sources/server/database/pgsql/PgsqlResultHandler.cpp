@@ -111,12 +111,6 @@ namespace database
          return boost::posix_time::from_iso_string(extractValueAsString(columnIndex));
       }
 
-      Poco::DateTime CPgsqlResultHandler::extractValueAsPocoTime(const int columnIndex)
-      {
-         int timeZoneDifferential;
-         return Poco::DateTimeParser::parse("%Y%m%dT%H%M%S", extractValueAsString(columnIndex), timeZoneDifferential);
-      }
-
       boost::shared_ptr<shared::CDataContainer> CPgsqlResultHandler::extractValueAsDataContainer(const int columnIndex)
       {
          return shared::CDataContainer::make(extractValueAsString(columnIndex));

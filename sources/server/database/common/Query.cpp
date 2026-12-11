@@ -1,6 +1,5 @@
 #include "stdafx.h"
 #include "Query.h"
-#include <Poco/DateTimeFormatter.h>
 #include "shared/StringExtension.h"
 
 namespace database
@@ -385,16 +384,6 @@ namespace database
 		std::string CQuery::formatDateToSql(const boost::posix_time::ptime& ptime)
 		{
 			return formatStringToSql(boost::posix_time::to_iso_string(ptime));
-		}
-
-		std::string CQuery::formatDateToSql(const Poco::DateTime& datetime)
-		{
-			return formatStringToSql(Poco::DateTimeFormatter::format(Poco::LocalDateTime(datetime), "%Y%m%dT%H%M%S"));
-		}
-
-		std::string CQuery::formatDateToSql(const Poco::Timestamp& timestamp)
-		{
-			return formatStringToSql(Poco::DateTimeFormatter::format(Poco::LocalDateTime(Poco::DateTime(timestamp)), "%Y%m%dT%H%M%S"));
 		}
 
 		std::string CQuery::formatEnumToSql(const shared::enumeration::IExtendedEnum& enumValue)

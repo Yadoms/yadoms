@@ -6,7 +6,7 @@
 #include "adapters/SingleValueAdapter.hpp"
 #include "SummaryDataTask.h"
 #include "PurgeTask.h"
-#include <Poco/DateTime.h>
+#include <Poco/Timestamp.h>
 #include <shared/Log.h>
 #include "database/DatabaseException.hpp"
 
@@ -152,22 +152,19 @@ namespace database
          m_maintenanceTimer->schedule(m_maintenanceSummaryComputingTask, Poco::Timestamp());
 
          //then schedule it to be run each hour (+1 minute in order to give a small latency for plugins): 00h01, 01h01, 02h01, 03h01, 04h01....
-         //working with Poco::DateTime because using Poco::Util::Timer class
-         Poco::DateTime now;
-         Poco::DateTime firstOccurence(now.year(), now.month(), now.day(), now.hour(), 1);
-         Poco::Timespan oneHourOffset(0, 1, 0, 0, 0);
-         firstOccurence += oneHourOffset;//+1hour
-         Poco::Timespan timeToWaitBeforeFirstOccurrence = firstOccurence - now;
+         const auto now = boost::posix_time::microsec_clock::universal_time();
+         auto firstOccurrence = boost::posix_time::ptime(now.date(), boost::posix_time::hours(now.time_of_day().hours()) + boost::posix_time::minutes(1));
+         const auto oneHourOffset = boost::posix_time::hours(1);
+         firstOccurrence += oneHourOffset;
+         const auto timeToWaitBeforeFirstOccurrence = firstOccurrence - now;
 
-         YADOMS_LOG(information) << "Summary task will happens @" << firstOccurence.hour() << ":" << firstOccurence.minute();
-         YADOMS_LOG(information) << "Next step in " << timeToWaitBeforeFirstOccurrence.minutes() << " minutes";
+         YADOMS_LOG(information) << "Summary task will happens @" << firstOccurrence.time_of_day().hours() << ":" << firstOccurrence.time_of_day().minutes();
+         YADOMS_LOG(information) << "Next step in " << timeToWaitBeforeFirstOccurrence.total_seconds() / 60 << " minutes";
 
          //schedule the timer to launch task each hour +1min
          //Schedule : now and each hour (1000 * 3600)
-         const auto msWait = static_cast<long>(timeToWaitBeforeFirstOccurrence.totalMilliseconds());
-         //force cast because value is maximum 1hour = 1000*3600 which is less than "long" maximum value
-         const auto msWaitPeriod = static_cast<long>(oneHourOffset.totalMilliseconds());
-         //force cast because value is 1 hour = 1000*3600 which is less than "long" maximum value
+         const auto msWait = static_cast<long>(timeToWaitBeforeFirstOccurrence.total_milliseconds());
+         const auto msWaitPeriod = static_cast<long>(oneHourOffset.total_milliseconds());
 
          m_maintenanceTimer->scheduleAtFixedRate(m_maintenanceSummaryComputingTask, msWait, msWaitPeriod);
       }
@@ -180,18 +177,14 @@ namespace database
          //schedule task now (at app start)
          m_maintenanceTimer->schedule(m_maintenancePurgeTask, Poco::Timestamp());
 
-         //schedule task now (at app start)
-         //working with Poco::DateTime because using Poco::Util::Timer class
-         Poco::DateTime now;
-         Poco::DateTime firstPurgeOccurence(now.year(), now.month(), now.day(), now.hour(), 15);
-         Poco::Timespan oneDayOffset(24, 0, 0, 0, 0);
-         firstPurgeOccurence += oneDayOffset;//+1day
-         Poco::Timespan timeToWaitBeforeFirstPurgeOccurrence = firstPurgeOccurence - now;
+         const auto now = boost::posix_time::microsec_clock::universal_time();
+         auto firstPurgeOccurrence = boost::posix_time::ptime(now.date(), boost::posix_time::hours(now.time_of_day().hours()) + boost::posix_time::minutes(15));
+         const auto oneDayOffset = boost::posix_time::hours(24);
+         firstPurgeOccurrence += oneDayOffset;
+         const auto timeToWaitBeforeFirstPurgeOccurrence = firstPurgeOccurrence - now;
 
-         const auto msWait = static_cast<long>(timeToWaitBeforeFirstPurgeOccurrence.totalMilliseconds());
-         //force cast because value is maximum 1hour = 1000*3600 which is less than "long" maximum value
-         const auto msWaitPeriod = static_cast<long>(oneDayOffset.totalMilliseconds());
-         //force cast because value is 1 hour = 1000*3600 which is less than "long" maximum value
+         const auto msWait = static_cast<long>(timeToWaitBeforeFirstPurgeOccurrence.total_milliseconds());
+         const auto msWaitPeriod = static_cast<long>(oneDayOffset.total_milliseconds());
 
          m_maintenanceTimer->scheduleAtFixedRate(m_maintenancePurgeTask, msWait, msWaitPeriod);
       }

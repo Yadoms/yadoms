@@ -10,7 +10,7 @@
 #include "OpenZWaveHelpers.h"
 #include "ZWaveInternalState.h"
 #include <shared/Log.h>
-#include <Poco/DateTime.h>
+#include <chrono>
 #include "OpenZWaveHttpClient.h"
 
 COpenZWaveController::COpenZWaveController()
@@ -178,9 +178,7 @@ IZWaveController::E_StartResult COpenZWaveController::start(boost::function0<voi
 		// been queried as well.)
 
 		const int timeout = m_configuration->getInitTimeout();
-		Poco::DateTime timeoutEnd;
-		if (timeout > 0)
-			timeoutEnd += Poco::Timespan(0, 0, timeout, 0, 0);;
+		const auto timeoutEnd = std::chrono::steady_clock::now() + std::chrono::seconds(timeout);
 
 		while (!m_nodesQueried && !m_initFailed)
 		{
@@ -189,7 +187,7 @@ IZWaveController::E_StartResult COpenZWaveController::start(boost::function0<voi
 
 			if (timeout > 0)
 			{
-				if (Poco::DateTime() > timeoutEnd)
+				if (std::chrono::steady_clock::now() > timeoutEnd)
 				{
 					//timeout expired
 					YADOMS_LOG(warning) << "Initialization timeout expired";

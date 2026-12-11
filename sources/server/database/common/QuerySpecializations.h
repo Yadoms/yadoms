@@ -209,30 +209,6 @@ struct queryhelper<boost::posix_time::ptime>
 };
 
 //--------------------------------------------------------------
-/// \brief	    Helper structure for converting Poco DateTime to sql string
-//--------------------------------------------------------------
-template <>
-struct queryhelper<Poco::DateTime>
-{
-	static std::string format(CQuery* obj, const Poco::DateTime& anyValue)
-	{
-		return obj->formatDateToSql(anyValue);
-	}
-};
-
-//--------------------------------------------------------------
-/// \brief	    Helper structure for converting Poco Timestamp to sql string
-//--------------------------------------------------------------
-template <>
-struct queryhelper<Poco::Timestamp>
-{
-	static std::string format(CQuery* obj, const Poco::Timestamp& anyValue)
-	{
-		return obj->formatDateToSql(anyValue);
-	}
-};
-
-//--------------------------------------------------------------
 /// \brief	    Helper structure for converting vector to sql string
 //--------------------------------------------------------------
 template <typename T>
