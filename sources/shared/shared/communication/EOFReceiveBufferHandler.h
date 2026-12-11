@@ -3,7 +3,6 @@
 #include <shared/communication/IReceiveBufferHandler.h>
 #include <shared/communication/ByteBuffer.hpp>
 #include <boost/smart_ptr/shared_ptr.hpp>
-#include <boost\thread\win32\recursive_mutex.hpp>
 #include <vector>
 
 namespace shared::communication
