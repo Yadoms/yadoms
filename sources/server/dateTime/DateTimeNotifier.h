@@ -1,5 +1,7 @@
 #pragma once
-#include <Poco/Util/Timer.h>
+#include <condition_variable>
+#include <mutex>
+#include <thread>
 #include <boost/date_time/posix_time/posix_time.hpp>
 
 namespace dateTime
@@ -30,27 +32,21 @@ namespace dateTime
       //-----------------------------------------------------------------------------
       void stop();
 
-      //-----------------------------------------------------------------------------
-      /// \brief		                     Task runner
-      //-----------------------------------------------------------------------------
-      void taskRun(Poco::Util::TimerTask& task);
-
    private:
+      //-----------------------------------------------------------------------------
+      /// \brief		                     Worker thread loop
+      //-----------------------------------------------------------------------------
+      void workerLoop();
+
       //-----------------------------------------------------------------------------
       /// \brief		                     Schedule the next occurence
       //-----------------------------------------------------------------------------
       void scheduleOnNextMinute();
 
-
-      //--------------------------------------------------------------
-      /// \Brief		The datetime task
-      //--------------------------------------------------------------
-      Poco::Util::TimerTask::Ptr _dateTimeTask;
-
-      //--------------------------------------------------------------
-      /// \Brief		The datetime timer
-      //--------------------------------------------------------------
-      boost::shared_ptr<Poco::Util::Timer> _dateTimeTimer;
+      std::thread _workerThread;
+      std::mutex _mutex;
+      std::condition_variable _cv;
+      bool _running = false;
 
       //--------------------------------------------------------------
       /// \Brief		The next minute to wait

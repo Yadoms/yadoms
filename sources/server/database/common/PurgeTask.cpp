@@ -6,65 +6,57 @@
 #include <shared/Log.h>
 #include "startupOptions/IStartupOptions.h"
 
-namespace database
+using namespace database::common;
+
+CPurgeTask::CPurgeTask(const boost::shared_ptr<IAcquisitionRequester>& acquisitionRequester,
+                       const boost::shared_ptr<IDatabaseRequester>& sqlRequester)
+   : _acquisitionRequester(acquisitionRequester),
+     _sqlRequester(sqlRequester)
 {
-   namespace common
+   const auto startupOptions = shared::CServiceLocator::instance().get<const startupOptions::IStartupOptions>();
+
+   _acquisitionLifetimeDays = startupOptions->getDatabaseAcquisitionLifetime();
+}
+
+void CPurgeTask::run() const
+{
+   try
    {
-      CPurgeTask::CPurgeTask(boost::shared_ptr<IAcquisitionRequester> acquisitionRequester,
-                             boost::shared_ptr<IDatabaseRequester> sqlRequester)
-         : m_acquisitionRequester(acquisitionRequester), m_sqlRequester(sqlRequester)
+      if (_acquisitionLifetimeDays > 0)
       {
-         //retrieve startup options
-         const auto startupOptions = shared::CServiceLocator::instance().get<const startupOptions::IStartupOptions>();
+         YADOMS_LOG_CONFIGURE("Database purge task");
 
-         m_acquisitionLifetimeDays = startupOptions->getDatabaseAcquisitionLifetime();
-      }
+         //determine minimum datetime
+         const boost::posix_time::ptime now(shared::currentTime::Provider().now().date());
+         const boost::posix_time::time_duration realDuration = boost::posix_time::hours(24 * _acquisitionLifetimeDays);
+         const auto purgeDate = now - realDuration;
 
-      CPurgeTask::~CPurgeTask()
-      {
-      }
+         YADOMS_LOG(information) << "Start purging database : removing acquisition of more than " << _acquisitionLifetimeDays <<
+            " days : prior to " << purgeDate;
 
-      void CPurgeTask::run()
-      {
-         try
+         // We have to purge by steps, to not lock the database too much time so other requests can fail
+         constexpr auto limitByStep = 10000;
+         while (true)
          {
-            if (m_acquisitionLifetimeDays > 0)
+            YADOMS_LOG(trace) << "Do a purge step...";
+            const auto count = _acquisitionRequester->purgeAcquisitions(purgeDate,
+                                                                        limitByStep);
+
+            if (count == 0)
             {
-               YADOMS_LOG_CONFIGURE("Database purge task");
-
-               //determine minimum datetime
-               const boost::posix_time::ptime now(shared::currentTime::Provider().now().date());
-               const boost::posix_time::time_duration realDuration = boost::posix_time::hours(24 * m_acquisitionLifetimeDays);
-               const auto purgeDate = now - realDuration;
-
-               YADOMS_LOG(information) << "Start purging database : removing acquisition of more than " << m_acquisitionLifetimeDays <<
-                  " days : prior to " << purgeDate;
-
-               // We have to purge by steps, to not lock the database too much time so other requests can fail
-               const auto limitByStep = 10000;
-               while (true)
-               {
-                  YADOMS_LOG(trace) << "Do a purge step...";
-                  const auto count = m_acquisitionRequester->purgeAcquisitions(purgeDate,
-                                                                               limitByStep);
-
-                  if (count == 0)
-                  {
-                     // No more data to purge
-                     YADOMS_LOG(information) << "End of purging database";
-                     return;
-                  }
-
-                  //Don't do vacuum (take too much ressources)
-
-                  boost::this_thread::sleep(boost::posix_time::millisec(100));
-               }
+               // No more data to purge
+               YADOMS_LOG(information) << "End of purging database";
+               return;
             }
-         }
-         catch (std::exception& ex)
-         {
-            YADOMS_LOG(error) << "Error in purging database :" << ex.what();
+
+            //Don't do vacuum (take too much ressources)
+
+            boost::this_thread::sleep(boost::posix_time::millisec(100));
          }
       }
-   } //namespace common
-} //namespace database 
+   }
+   catch (std::exception& ex)
+   {
+      YADOMS_LOG(error) << "Error in purging database :" << ex.what();
+   }
+}

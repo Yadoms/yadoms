@@ -6,231 +6,268 @@
 #include "adapters/SingleValueAdapter.hpp"
 #include "SummaryDataTask.h"
 #include "PurgeTask.h"
-#include <Poco/Timestamp.h>
+#include <boost/asio/post.hpp>
 #include <shared/Log.h>
 #include "database/DatabaseException.hpp"
 
-namespace database
+using namespace database::common;
+
+CDataProvider::CDataProvider(const boost::shared_ptr<IDatabaseRequester>& databaseRequester)
+   : _databaseRequester(databaseRequester)
 {
-   namespace common
+}
+
+CDataProvider::~CDataProvider()
+{
+   CDataProvider::stopMaintenanceTasks();
+   CDataProvider::unload();
+}
+
+shared::versioning::CSemVer CDataProvider::getVersion() const
+{
+   try
    {
-      CDataProvider::CDataProvider(boost::shared_ptr<IDatabaseRequester> databaseRequester)
-         : m_databaseRequester(databaseRequester),
-           m_maintenanceTimer(boost::make_shared<Poco::Util::Timer>())
+      if (!_databaseRequester->checkTableExists(CConfigurationTable::getTableName())
+         && !_databaseRequester->checkTableExists(CDatabaseTable("Configuration")))
       {
+         // New database
+         return {};
       }
 
-      CDataProvider::~CDataProvider()
+      // Configuration table changed from Database 4.2.0 version (updated to 4.2.0 in Yadoms 2.1.0 version).
+      // As database version is stored in the Configuration table and this table structure changed,
+      // we have to know the current table structure before get Database version
+      // To check table structure, just check if "Database" record exists (if yes, database is from old version)
+      auto newDatabaseQuery = _databaseRequester->newQuery();
+      newDatabaseQuery->SelectCount().
+                        From(CConfigurationTable::getTableName()).
+                        Where(CConfigurationTable::getSectionColumnName(), CQUERY_OP_EQUAL, "Database");
+      const auto isOldDatabase = _databaseRequester->queryCount(*newDatabaseQuery) == 1;
+
+      if (isOldDatabase)
       {
-         CDataProvider::stopMaintenanceTasks();
-         CDataProvider::unload();
-      }
+         auto qVersion = _databaseRequester->newQuery();
+         qVersion->Select(CDatabaseColumn("value")).
+                   From(CDatabaseTable("Configuration")).
+                   Where(CDatabaseColumn("section"), CQUERY_OP_EQUAL, "Database").
+                   And(CDatabaseColumn("name"), CQUERY_OP_EQUAL, "Version");
 
-      shared::versioning::CSemVer CDataProvider::getVersion() const
+         adapters::CSingleValueAdapter<std::string> adapter;
+         _databaseRequester->queryEntities(&adapter, *qVersion);
+
+         if (auto results = adapter.getResults();
+            !results.empty())
+            return shared::versioning::CSemVer(results[0]);
+      }
+      else
       {
-         try
-         {
-            if (!m_databaseRequester->checkTableExists(CConfigurationTable::getTableName())
-               && !m_databaseRequester->checkTableExists(CDatabaseTable("Configuration")))
-            {
-               // New database
-               return shared::versioning::CSemVer();
-            }
+         auto qVersion = _databaseRequester->newQuery();
+         qVersion->Select(CConfigurationTable::getValueColumnName()).
+                   From(CConfigurationTable::getTableName()).
+                   Where(CConfigurationTable::getSectionColumnName(), CQUERY_OP_EQUAL, "databaseVersion");
 
-            // Configuration table changed from Database 4.2.0 version (updated to 4.2.0 in Yadoms 2.1.0 version).
-            // As database version is stored in the Configuration table and this table structure changed,
-            // we have to know the current table structure before get Database version
-            // To check table structure, just check if "Database" record exists (if yes, database is from old version)
-            auto newDatabaseQuery = m_databaseRequester->newQuery();
-            newDatabaseQuery->SelectCount().
-                              From(CConfigurationTable::getTableName()).
-                              Where(CConfigurationTable::getSectionColumnName(), CQUERY_OP_EQUAL, "Database");
-            const auto isOldDatabase = m_databaseRequester->queryCount(*newDatabaseQuery) == 1;
+         adapters::CSingleValueAdapter<std::string> adapter;
+         _databaseRequester->queryEntities(&adapter, *qVersion);
 
-            if (isOldDatabase)
-            {
-               auto qVersion = m_databaseRequester->newQuery();
-               qVersion->Select(CDatabaseColumn("value")).
-                         From(CDatabaseTable("Configuration")).
-                         Where(CDatabaseColumn("section"), CQUERY_OP_EQUAL, "Database").
-                         And(CDatabaseColumn("name"), CQUERY_OP_EQUAL, "Version");
-
-               adapters::CSingleValueAdapter<std::string> adapter;
-               m_databaseRequester->queryEntities(&adapter, *qVersion);
-               auto results = adapter.getResults();
-
-               if (!results.empty())
-                  return shared::versioning::CSemVer(results[0]);
-            }
-            else
-            {
-               auto qVersion = m_databaseRequester->newQuery();
-               qVersion->Select(CConfigurationTable::getValueColumnName()).
-                         From(CConfigurationTable::getTableName()).
-                         Where(CConfigurationTable::getSectionColumnName(), CQUERY_OP_EQUAL, "databaseVersion");
-
-               adapters::CSingleValueAdapter<std::string> adapter;
-               m_databaseRequester->queryEntities(&adapter, *qVersion);
-               auto results = adapter.getResults();
-
-               if (!results.empty())
-                  return shared::versioning::CSemVer(results[0]);
-            }
-         }
-         catch (std::exception& ex)
-         {
-            YADOMS_LOG(debug) << "Fail to get version of database : " << ex.what();
-         }
-         catch (...)
-         {
-            YADOMS_LOG(debug) << "Fail to get version of database : Unknown exception";
-         }
-
-         return shared::versioning::CSemVer();
+         if (auto results = adapter.getResults();
+            !results.empty())
+            return shared::versioning::CSemVer(results[0]);
       }
+   }
+   catch (std::exception& ex)
+   {
+      YADOMS_LOG(debug) << "Fail to get version of database : " << ex.what();
+   }
+   catch (...)
+   {
+      YADOMS_LOG(debug) << "Fail to get version of database : Unknown exception";
+   }
 
-      // IDatabaseProvider implementation
-      bool CDataProvider::load()
-      {
-         YADOMS_LOG(information) << "Load database";
+   return {};
+}
 
-         bool result;
-         try
-         {
-            //initialize database engine
-            m_databaseRequester->initialize();
+// IDatabaseProvider implementation
+bool CDataProvider::load()
+{
+   YADOMS_LOG(information) << "Load database";
 
-            //check for update
-            YADOMS_LOG(information) << "Check for database update...";
+   bool result;
+   try
+   {
+      //initialize database engine
+      _databaseRequester->initialize();
 
-            versioning::CVersionUpgraderFactory::GetUpgrader()->checkForUpgrade(m_databaseRequester, getVersion());
+      //check for update
+      YADOMS_LOG(information) << "Check for database update...";
 
-            //create entities requester (high level queries)
-            loadRequesters();
+      versioning::CVersionUpgraderFactory::GetUpgrader()->checkForUpgrade(_databaseRequester, getVersion());
 
-            YADOMS_LOG(information) << "Load database with success";
-            result = true;
+      //create entities requester (high level queries)
+      loadRequesters();
 
-            //database loaded, start maintenance task
-            initializeMaintenanceTasks();
-         }
-         catch (versioning::CVersionException& exc)
-         {
-            YADOMS_LOG(error) << "Fail to load database (upgrade error) : " << std::endl << exc.what();
-            result = false;
-         }
-         catch (CDatabaseException& dbException)
-         {
-            YADOMS_LOG(error) << "Database exception while loading database" << std::endl << dbException.what();
-            result = false;
-         }
-         catch (std::exception& ex)
-         {
-            YADOMS_LOG(error) << "Exception while loading database" << std::endl << ex.what();
-            result = false;
-         }
-         catch (...)
-         {
-            YADOMS_LOG(error) << "Unknown exception while loading database";
-            result = false;
-         }
-         return result;
-      }
+      YADOMS_LOG(information) << "Load database with success";
+      result = true;
 
-      void CDataProvider::initializeMaintenanceTasks()
-      {
-         initializeSummaryComputingTask();
-         initializePurgeTask();
-      }
+      //database loaded, start maintenance task
+      initializeMaintenanceTasks();
+   }
+   catch (versioning::CVersionException& exc)
+   {
+      YADOMS_LOG(error) << "Fail to load database (upgrade error) :\n" << exc.what();
+      result = false;
+   }
+   catch (CDatabaseException& dbException)
+   {
+      YADOMS_LOG(error) << "Database exception while loading database\n" << dbException.what();
+      result = false;
+   }
+   catch (std::exception& ex)
+   {
+      YADOMS_LOG(error) << "Exception while loading database\n" << ex.what();
+      result = false;
+   }
+   catch (...)
+   {
+      YADOMS_LOG(error) << "Unknown exception while loading database\n";
+      result = false;
+   }
+   return result;
+}
 
-      void CDataProvider::initializeSummaryComputingTask()
-      {
-         //create the summary computing task
-         m_maintenanceSummaryComputingTask = Poco::Util::TimerTask::Ptr(new CSummaryDataTask(getAcquisitionRequester(), getKeywordRequester()));
+void CDataProvider::initializeMaintenanceTasks()
+{
+   _maintenanceIoContext.restart();
+   _summaryTimer = std::make_unique<boost::asio::steady_timer>(_maintenanceIoContext);
+   _purgeTimer = std::make_unique<boost::asio::steady_timer>(_maintenanceIoContext);
+   initializeSummaryComputingTask();
+   initializePurgeTask();
+   _maintenanceThread = std::thread([this]()
+   {
+      _maintenanceIoContext.run();
+   });
+}
 
-         //schedule task now (at app start)
-         m_maintenanceTimer->schedule(m_maintenanceSummaryComputingTask, Poco::Timestamp());
+void CDataProvider::initializeSummaryComputingTask()
+{
+   //create the summary computing task
+   _maintenanceSummaryComputingTask = boost::make_shared<CSummaryDataTask>(getAcquisitionRequester(), getKeywordRequester());
 
-         //then schedule it to be run each hour (+1 minute in order to give a small latency for plugins): 00h01, 01h01, 02h01, 03h01, 04h01....
-         const auto now = boost::posix_time::microsec_clock::universal_time();
-         auto firstOccurrence = boost::posix_time::ptime(now.date(), boost::posix_time::hours(now.time_of_day().hours()) + boost::posix_time::minutes(1));
-         const auto oneHourOffset = boost::posix_time::hours(1);
-         firstOccurrence += oneHourOffset;
-         const auto timeToWaitBeforeFirstOccurrence = firstOccurrence - now;
+   //schedule task now (at app start)
+   boost::asio::post(_maintenanceIoContext, [this]()
+   {
+      if (_maintenanceSummaryComputingTask)
+         _maintenanceSummaryComputingTask->run();
+   });
 
-         YADOMS_LOG(information) << "Summary task will happens @" << firstOccurrence.time_of_day().hours() << ":" << firstOccurrence.time_of_day().minutes();
-         YADOMS_LOG(information) << "Next step in " << timeToWaitBeforeFirstOccurrence.total_seconds() / 60 << " minutes";
+   //then schedule it to be run each hour (+1 minute in order to give a small latency for plugins): 00h01, 01h01, 02h01, 03h01, 04h01....
+   const auto now = boost::posix_time::microsec_clock::universal_time();
+   auto firstOccurrence = boost::posix_time::ptime(now.date(), boost::posix_time::hours(now.time_of_day().hours()) + boost::posix_time::minutes(1));
+   const auto oneHourOffset = boost::posix_time::hours(1);
+   firstOccurrence += oneHourOffset;
+   const auto timeToWaitBeforeFirstOccurrence = firstOccurrence - now;
 
-         //schedule the timer to launch task each hour +1min
-         //Schedule : now and each hour (1000 * 3600)
-         const auto msWait = static_cast<long>(timeToWaitBeforeFirstOccurrence.total_milliseconds());
-         const auto msWaitPeriod = static_cast<long>(oneHourOffset.total_milliseconds());
+   YADOMS_LOG(information) << "Summary task will happens @" << firstOccurrence.time_of_day().hours() << ":" << firstOccurrence.time_of_day().
+      minutes();
+   YADOMS_LOG(information) << "Next step in " << timeToWaitBeforeFirstOccurrence.total_seconds() / 60 << " minutes";
 
-         m_maintenanceTimer->scheduleAtFixedRate(m_maintenanceSummaryComputingTask, msWait, msWaitPeriod);
-      }
+   //schedule the timer to launch task each hour +1min
+   const auto msWait = static_cast<long>(timeToWaitBeforeFirstOccurrence.total_milliseconds());
+   scheduleNextSummaryTask(std::chrono::steady_clock::now() + std::chrono::milliseconds(msWait));
+}
 
-      void CDataProvider::initializePurgeTask()
-      {
-         //create the purge task
-         m_maintenancePurgeTask = Poco::Util::TimerTask::Ptr(new CPurgeTask(getAcquisitionRequester(), m_databaseRequester));
+void CDataProvider::scheduleNextSummaryTask(std::chrono::steady_clock::time_point nextRun)
+{
+   _summaryTimer->expires_at(nextRun);
+   _summaryTimer->async_wait([this, nextRun](const boost::system::error_code& ec)
+   {
+      if (ec)
+         return;
+      if (_maintenanceSummaryComputingTask)
+         _maintenanceSummaryComputingTask->run();
+      scheduleNextSummaryTask(nextRun + std::chrono::hours(1));
+   });
+}
 
-         //schedule task now (at app start)
-         m_maintenanceTimer->schedule(m_maintenancePurgeTask, Poco::Timestamp());
+void CDataProvider::initializePurgeTask()
+{
+   //create the purge task
+   _maintenancePurgeTask = boost::make_shared<CPurgeTask>(getAcquisitionRequester(), _databaseRequester);
 
-         const auto now = boost::posix_time::microsec_clock::universal_time();
-         auto firstPurgeOccurrence = boost::posix_time::ptime(now.date(), boost::posix_time::hours(now.time_of_day().hours()) + boost::posix_time::minutes(15));
-         const auto oneDayOffset = boost::posix_time::hours(24);
-         firstPurgeOccurrence += oneDayOffset;
-         const auto timeToWaitBeforeFirstPurgeOccurrence = firstPurgeOccurrence - now;
+   //schedule task now (at app start)
+   boost::asio::post(_maintenanceIoContext, [this]()
+   {
+      if (_maintenancePurgeTask)
+         _maintenancePurgeTask->run();
+   });
 
-         const auto msWait = static_cast<long>(timeToWaitBeforeFirstPurgeOccurrence.total_milliseconds());
-         const auto msWaitPeriod = static_cast<long>(oneDayOffset.total_milliseconds());
+   const auto now = boost::posix_time::microsec_clock::universal_time();
+   auto firstPurgeOccurrence = boost::posix_time::ptime(
+      now.date(), boost::posix_time::hours(now.time_of_day().hours()) + boost::posix_time::minutes(15));
+   const auto oneDayOffset = boost::posix_time::hours(24);
+   firstPurgeOccurrence += oneDayOffset;
+   const auto timeToWaitBeforeFirstPurgeOccurrence = firstPurgeOccurrence - now;
 
-         m_maintenanceTimer->scheduleAtFixedRate(m_maintenancePurgeTask, msWait, msWaitPeriod);
-      }
+   const auto msWait = static_cast<long>(timeToWaitBeforeFirstPurgeOccurrence.total_milliseconds());
+   scheduleNextPurgeTask(std::chrono::steady_clock::now() + std::chrono::milliseconds(msWait));
+}
 
-
-      void CDataProvider::unload()
-      {
-         //initialize database engine
-         if (m_databaseRequester)
-            m_databaseRequester->finalize();
-      }
-
-      void CDataProvider::stopMaintenanceTasks()
-      {
-         //cancel all tasks
-         if (m_maintenanceSummaryComputingTask)
-            m_maintenanceSummaryComputingTask->cancel();
-         if (m_maintenancePurgeTask)
-            m_maintenancePurgeTask->cancel();
-         m_maintenanceTimer.reset();
-
-         m_maintenancePurgeTask.assign(nullptr);
-         m_maintenanceSummaryComputingTask.assign(nullptr);
-      }
-
-      void CDataProvider::loadRequesters()
-      {
-         m_pluginRequester = boost::make_shared<requesters::CPlugin>(m_databaseRequester);
-         m_configurationRequester = boost::make_shared<requesters::CConfiguration>(m_databaseRequester);
-         m_deviceRequester = boost::make_shared<requesters::CDevice>(m_databaseRequester);
-         m_keywordRequester = boost::make_shared<requesters::CKeyword>(m_databaseRequester);
-         m_pageRequester = boost::make_shared<requesters::CPage>(m_databaseRequester);
-         m_widgetRequester = boost::make_shared<requesters::CWidget>(m_databaseRequester);
-         m_pluginEventLoggerRequester = boost::make_shared<requesters::CPluginEventLogger>(m_databaseRequester);
-         m_eventLoggerRequester = boost::make_shared<requesters::CEventLogger>(m_databaseRequester);
-         m_acquisitionRequester = boost::make_shared<requesters::CAcquisition>(m_databaseRequester, m_keywordRequester);
-         m_ruleRequester = boost::make_shared<requesters::CRule>(m_databaseRequester);
-         m_recipientRequester = boost::make_shared<requesters::CRecipient>(m_databaseRequester);
-      }
+void CDataProvider::scheduleNextPurgeTask(std::chrono::steady_clock::time_point nextRun)
+{
+   _purgeTimer->expires_at(nextRun);
+   _purgeTimer->async_wait([this, nextRun](const boost::system::error_code& ec)
+   {
+      if (ec)
+         return;
+      if (_maintenancePurgeTask)
+         _maintenancePurgeTask->run();
+      scheduleNextPurgeTask(nextRun + std::chrono::hours(24));
+   });
+}
 
 
-      boost::shared_ptr<ITransactionalProvider> CDataProvider::getTransactionalEngine()
-      {
-         if (m_databaseRequester->transactionSupport() && !m_databaseRequester->transactionIsAlreadyCreated())
-            return m_databaseRequester;
-         return boost::shared_ptr<ITransactionalProvider>();
-      }
-   } //namespace common
-} //namespace database
+void CDataProvider::unload()
+{
+   //initialize database engine
+   if (_databaseRequester)
+      _databaseRequester->finalize();
+}
+
+void CDataProvider::stopMaintenanceTasks()
+{
+   //cancel all tasks
+   if (_summaryTimer)
+      _summaryTimer->cancel();
+   if (_purgeTimer)
+      _purgeTimer->cancel();
+   _maintenanceIoContext.stop();
+   if (_maintenanceThread.joinable())
+      _maintenanceThread.join();
+
+   _summaryTimer.reset();
+   _purgeTimer.reset();
+   _maintenancePurgeTask.reset();
+   _maintenanceSummaryComputingTask.reset();
+}
+
+void CDataProvider::loadRequesters()
+{
+   _pluginRequester = boost::make_shared<requesters::CPlugin>(_databaseRequester);
+   _configurationRequester = boost::make_shared<requesters::CConfiguration>(_databaseRequester);
+   _deviceRequester = boost::make_shared<requesters::CDevice>(_databaseRequester);
+   _keywordRequester = boost::make_shared<requesters::CKeyword>(_databaseRequester);
+   _pageRequester = boost::make_shared<requesters::CPage>(_databaseRequester);
+   _widgetRequester = boost::make_shared<requesters::CWidget>(_databaseRequester);
+   _pluginEventLoggerRequester = boost::make_shared<requesters::CPluginEventLogger>(_databaseRequester);
+   _eventLoggerRequester = boost::make_shared<requesters::CEventLogger>(_databaseRequester);
+   _acquisitionRequester = boost::make_shared<requesters::CAcquisition>(_databaseRequester, _keywordRequester);
+   _ruleRequester = boost::make_shared<requesters::CRule>(_databaseRequester);
+   _recipientRequester = boost::make_shared<requesters::CRecipient>(_databaseRequester);
+}
+
+
+boost::shared_ptr<database::ITransactionalProvider> CDataProvider::getTransactionalEngine()
+{
+   if (_databaseRequester->transactionSupport() && !_databaseRequester->transactionIsAlreadyCreated())
+      return _databaseRequester;
+   return {};
+}

@@ -1,14 +1,11 @@
 #pragma once
-#include <cstring>
-#include <Poco/Buffer.h>
+#include <vector>
 
 namespace shared::communication
 {
    //--------------------------------------------------------------
    /// \brief	This class manage a raw data buffer
-   // It's the copyable version of Poco::Buffer
    // template T is the type of data contained in the buffer
-   /// \note Can not inherite from Poco::Buffer because Poco::Buffer dtor is not virtual
    //--------------------------------------------------------------
    template <class T>
    class CBuffer
@@ -28,10 +25,10 @@ namespace shared::communication
       /// \param[in] buffer            A raw buffer 
       /// \param[in] size              Buffer size
       //--------------------------------------------------------------
-      CBuffer(const T* buffer, std::size_t size) :
-         _buffer(size)
+      CBuffer(const T* buffer, std::size_t size)
       {
-         memcpy(begin(), buffer, size);
+         if (size > 0 && buffer != nullptr)
+            _buffer.assign(buffer, buffer + size);
       }
 
       //--------------------------------------------------------------
@@ -39,32 +36,21 @@ namespace shared::communication
       /// \param[in] src               Source vector
       //--------------------------------------------------------------
       explicit CBuffer(const std::vector<T>& src) :
-         _buffer(src.size())
+         _buffer(src)
       {
-         if (!src.empty())
-            memcpy(_buffer.begin(), &src[0], _buffer.size() * sizeof(T));
       }
 
       //--------------------------------------------------------------
       /// \brief	                     Copy constructor (copy all the buffer, with its content)
       /// \param[in] src               Source buffer
       //--------------------------------------------------------------
-      CBuffer(const CBuffer& src)
-         : _buffer(src.size())
-      {
-         memcpy(_buffer.begin(), src.begin(), _buffer.size() * sizeof(T));
-      }
+      CBuffer(const CBuffer& src) = default;
 
       //--------------------------------------------------------------
       /// \brief	                     Copy constructor (copy all the buffer, with its content)
       /// \param[in] src               Source buffer
       //--------------------------------------------------------------
-      CBuffer& operator =(const CBuffer& src)
-      {
-         _buffer.resize(src.size(), false);
-         memcpy(_buffer.begin(), src.begin(), _buffer.size() * sizeof(T));
-         return *this;
-      }
+      CBuffer& operator =(const CBuffer& src) = default;
 
       //--------------------------------------------------------------
       /// \brief	                     Copy from vector
@@ -72,18 +58,14 @@ namespace shared::communication
       //--------------------------------------------------------------
       CBuffer& operator =(const std::vector<T>& src)
       {
-         _buffer.resize(src.size(), false);
-         if (!src.empty())
-            memcpy(_buffer.begin(), &src[0], _buffer.size() * sizeof(T));
+         _buffer = src;
          return *this;
       }
 
       //--------------------------------------------------------------
       /// \brief	                     Destructor
       //--------------------------------------------------------------
-      virtual ~CBuffer()
-      {
-      }
+      virtual ~CBuffer() = default;
 
       //--------------------------------------------------------------
       /// \brief	                     Resize the buffer
@@ -92,7 +74,9 @@ namespace shared::communication
       //--------------------------------------------------------------
       void resize(std::size_t newSize, bool preserveContent = true)
       {
-         _buffer.resize(newSize, preserveContent);
+         if (!preserveContent)
+            _buffer.clear();
+         _buffer.resize(newSize);
       }
 
       //--------------------------------------------------------------
@@ -110,7 +94,7 @@ namespace shared::communication
       //--------------------------------------------------------------
       T* begin()
       {
-         return _buffer.begin();
+         return _buffer.data();
       }
 
       //--------------------------------------------------------------
@@ -119,7 +103,7 @@ namespace shared::communication
       //--------------------------------------------------------------
       const T* begin() const
       {
-         return _buffer.begin();
+         return _buffer.data();
       }
 
       //--------------------------------------------------------------
@@ -128,7 +112,7 @@ namespace shared::communication
       //--------------------------------------------------------------
       T* end()
       {
-         return _buffer.end();
+         return _buffer.data() + _buffer.size();
       }
 
       //--------------------------------------------------------------
@@ -137,7 +121,7 @@ namespace shared::communication
       //--------------------------------------------------------------
       const T* end() const
       {
-         return _buffer.end();
+         return _buffer.data() + _buffer.size();
       }
 
       //--------------------------------------------------------------
@@ -159,7 +143,7 @@ namespace shared::communication
       }
 
    private:
-      Poco::Buffer<T> _buffer;
+      std::vector<T> _buffer;
    };
 }
 

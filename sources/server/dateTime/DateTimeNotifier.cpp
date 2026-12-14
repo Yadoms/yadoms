@@ -1,11 +1,8 @@
 ﻿#include "stdafx.h"
 #include "DateTimeNotifier.h"
+#include <chrono>
 #include <cstdlib>
 #include <shared/Log.h>
-#include <Poco/Timestamp.h>
-#include <Poco/Util/TimerTaskAdapter.h>
-#include "notification/Helpers.hpp"
-
 #include "notification/Helpers.hpp"
 #include <shared/dateTime/DateTimeContainer.h>
 
@@ -14,11 +11,7 @@ using namespace dateTime;
 
 const boost::posix_time::time_duration CDateTimeNotifier::_oneMinuteOffset = boost::posix_time::minutes(1);
 
-CDateTimeNotifier::CDateTimeNotifier()
-{
-   //create the summary computing task
-   _dateTimeTask = new Poco::Util::TimerTaskAdapter<CDateTimeNotifier>(*this, &dateTime::CDateTimeNotifier::taskRun);
-}
+CDateTimeNotifier::CDateTimeNotifier() = default;
 
 CDateTimeNotifier::~CDateTimeNotifier()
 {
@@ -27,12 +20,17 @@ CDateTimeNotifier::~CDateTimeNotifier()
 
 void CDateTimeNotifier::start()
 {
-   //iniitalize the current minute (with second=0 and millisecond=0)
+   stop();
+
+   //initialize the current minute (with second=0 and millisecond=0)
    const auto now = boost::posix_time::microsec_clock::universal_time();
    _nextMinute = boost::posix_time::ptime(now.date(), boost::posix_time::hours(now.time_of_day().hours()) + boost::posix_time::minutes(now.time_of_day().minutes()));
-   //schedule next minute
-   _dateTimeTimer = boost::make_shared<Poco::Util::Timer>();
-   scheduleOnNextMinute();
+   {
+      std::lock_guard<std::mutex> lock(_mutex);
+      _running = true;
+      scheduleOnNextMinute();
+   }
+   _workerThread = std::thread(&CDateTimeNotifier::workerLoop, this);
 }
 
 void CDateTimeNotifier::scheduleOnNextMinute()
@@ -48,36 +46,50 @@ void CDateTimeNotifier::scheduleOnNextMinute()
    _nextMinute += _oneMinuteOffset; //+1minute
 
    YADOMS_LOG(debug) << "DateTimeNotifier : schedule the task @" << boost::posix_time::to_simple_string(_nextMinute);
-   _dateTimeTimer->schedule(_dateTimeTask, Poco::Timestamp::fromEpochTime(boost::posix_time::to_time_t(_nextMinute)));
 }
 
-
-void CDateTimeNotifier::taskRun(Poco::Util::TimerTask& task)
+void CDateTimeNotifier::workerLoop()
 {
-   //use try catch, to allow rescheduling in case of any problem
-   try
+   std::unique_lock<std::mutex> lock(_mutex);
+   while (_running)
    {
-      //do the job
-      boost::shared_ptr<shared::dateTime::CDateTimeContainer> notif(new shared::dateTime::CDateTimeContainer(_nextMinute));
-      notification::CHelpers::postNotification(notif);
-
-      if (!task.isCancelled())
+      const auto now = boost::posix_time::microsec_clock::universal_time();
+      const auto waitDuration = _nextMinute - now;
+      if (waitDuration.total_milliseconds() > 0)
       {
-         //re-schedule next minute
-         scheduleOnNextMinute();
+         _cv.wait_for(lock, std::chrono::milliseconds(waitDuration.total_milliseconds()), [this]() { return !_running; });
+         if (!_running)
+            break;
       }
-   }
-   catch (...)
-   {
+
+      const auto notifiedMinute = _nextMinute;
+      lock.unlock();
+      //use try catch, to allow rescheduling in case of any problem
+      try
+      {
+         //do the job
+         boost::shared_ptr<shared::dateTime::CDateTimeContainer> notif(new shared::dateTime::CDateTimeContainer(notifiedMinute));
+         notification::CHelpers::postNotification(notif);
+      }
+      catch (...)
+      {
+      }
+      lock.lock();
+      if (!_running)
+         break;
+
       //re-schedule next minute
       scheduleOnNextMinute();
    }
 }
 
-
 void CDateTimeNotifier::stop()
 {
-   _dateTimeTimer.reset();
-   if (_dateTimeTask)
-      _dateTimeTask->cancel();
+   {
+      std::lock_guard<std::mutex> lock(_mutex);
+      _running = false;
+   }
+   _cv.notify_all();
+   if (_workerThread.joinable())
+      _workerThread.join();
 }

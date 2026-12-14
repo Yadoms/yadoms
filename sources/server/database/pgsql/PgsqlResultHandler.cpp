@@ -3,7 +3,7 @@
 #include "PgsqlResultHandler.h"
 #include <cstdint>
 
-#include <Poco/ByteOrder.h>
+#include <boost/endian/conversion.hpp>
 
 
 namespace database
@@ -54,12 +54,12 @@ namespace database
             switch (nbBytes)
             {
             case 8:
-               return static_cast<int>(Poco::ByteOrder::fromNetwork(*reinterpret_cast<std::int64_t*>(valuePoint)));
+               return static_cast<int>(boost::endian::big_to_native(*reinterpret_cast<std::int64_t*>(valuePoint)));
             default:
             case 4:
-               return Poco::ByteOrder::fromNetwork(*reinterpret_cast<std::int32_t*>(valuePoint));
+               return boost::endian::big_to_native(*reinterpret_cast<std::int32_t*>(valuePoint));
             case 2:
-               return Poco::ByteOrder::fromNetwork(*reinterpret_cast<std::int16_t*>(valuePoint));
+               return boost::endian::big_to_native(*reinterpret_cast<std::int16_t*>(valuePoint));
             }
          }
          return atoi(valuePoint);
@@ -73,7 +73,7 @@ namespace database
             float result;
             std::uint32_t raw;
          } conv;
-         conv.raw = Poco::ByteOrder::fromNetwork(*reinterpret_cast<std::uint32_t*>(valuePointer));
+         conv.raw = boost::endian::big_to_native(*reinterpret_cast<std::uint32_t*>(valuePointer));
          return conv.result;
       }
 
@@ -85,7 +85,7 @@ namespace database
             double result;
             std::uint64_t raw;
          } conv;
-         conv.raw = Poco::ByteOrder::fromNetwork(*reinterpret_cast<std::uint64_t*>(valuePointer));
+         conv.raw = boost::endian::big_to_native(*reinterpret_cast<std::uint64_t*>(valuePointer));
          return conv.result;
       }
 
