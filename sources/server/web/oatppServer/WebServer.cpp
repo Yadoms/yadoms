@@ -28,7 +28,7 @@ CWebServer::CWebServer(const std::string& address,
                        boost::shared_ptr<std::vector<boost::shared_ptr<rest::service::IRestService>>> restServices,
                        const std::string& webSocketKeywordBase,
                        const boost::shared_ptr<IAuthentication>& authentication,
-                       std::shared_ptr<i18n::ITranslator> translator)
+                       const std::shared_ptr<i18n::ITranslator>& translator)
    : _restServices(std::move(restServices))
 {
    oatpp::Environment::init();

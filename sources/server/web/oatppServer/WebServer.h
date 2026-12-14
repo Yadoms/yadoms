@@ -41,7 +41,7 @@ namespace web::oatpp_server
                  boost::shared_ptr<std::vector<boost::shared_ptr<rest::service::IRestService>>> restServices,
                  const std::string& webSocketKeywordBase,
                  const boost::shared_ptr<IAuthentication>& authentication,
-                 std::shared_ptr<i18n::ITranslator> translator);
+                 const std::shared_ptr<i18n::ITranslator>& translator);
 
       CWebServer(const CWebServer&) = delete;
       CWebServer(CWebServer&&) = delete;

@@ -16,8 +16,17 @@ namespace shared
 {
    namespace
    {
-      std::mutex loggerMutex;
-      thread_local std::string currentThreadName;
+      std::string& currentThreadNameStorage()
+      {
+         thread_local std::string name;
+         return name;
+      }
+
+      std::mutex& loggerMutex()
+      {
+         static std::mutex mutex;
+         return mutex;
+      }
 
       spdlog::level::level_enum toSpdlogLevel(const std::string& value)
       {
@@ -60,10 +69,15 @@ namespace shared
 
          auto logger = std::make_shared<spdlog::logger>("YadomsLogger", sinks.begin(), sinks.end());
          logger->set_level(toSpdlogLevel(logLevel));
+         logger->flush_on(spdlog::level::trace);
          return logger;
       }
 
-      std::shared_ptr<spdlog::logger> currentLogger = makeLogger("information", "", true);
+      std::shared_ptr<spdlog::logger>& currentLogger()
+      {
+         static std::shared_ptr<spdlog::logger> logger = makeLogger("information", "", true);
+         return logger;
+      }
    }
 
    boost::shared_ptr<logInternal::ILogStream> CLog::logStream()
@@ -76,23 +90,23 @@ namespace shared
                         const bool consoleOutput)
    {
       auto configuredLogger = makeLogger(logLevel, logFilePath, consoleOutput);
-      std::lock_guard<std::mutex> lock(loggerMutex);
-      currentLogger = std::move(configuredLogger);
+      std::lock_guard<std::mutex> lock(loggerMutex());
+      currentLogger() = std::move(configuredLogger);
    }
 
    std::shared_ptr<spdlog::logger> CLog::logger()
    {
-      std::lock_guard<std::mutex> lock(loggerMutex);
-      return currentLogger;
+      std::lock_guard<std::mutex> lock(loggerMutex());
+      return currentLogger();
    }
 
    void CLog::setThreadName(const std::string& name)
    {
-      currentThreadName = name;
+      currentThreadNameStorage() = name;
    }
 
    const std::string& CLog::getCurrentThreadName()
    {
-      return currentThreadName;
+      return currentThreadNameStorage();
    }
 } // namespace shared
