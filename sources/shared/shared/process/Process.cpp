@@ -6,6 +6,9 @@
 #include <chrono>
 #include <thread>
 #include <shared/Log.h>
+#if defined(WIN32) || defined(_WIN32)
+#include <windows.h>
+#endif
 
 namespace shared
 {
@@ -73,6 +76,15 @@ namespace shared
 					YADOMS_LOG(debug) << "Start process " << m_commandLine->executable() << " from " << m_commandLine->workingDirectory();
 
 					Poco::Pipe outPipe, errPipe;
+#if defined(WIN32) || defined(_WIN32)
+					// Inherit CTRL+C ignore flag in child processes so Ctrl-C in Yadoms console
+					// doesn't abruptly terminate plugins with 0xC000013A before clean IPC shutdown.
+					struct CScopedIgnoreCtrlC
+					{
+						CScopedIgnoreCtrlC() { SetConsoleCtrlHandler(nullptr, TRUE); }
+						~CScopedIgnoreCtrlC() { SetConsoleCtrlHandler(nullptr, FALSE); }
+					} ignoreCtrlCGuard;
+#endif
 					m_processHandle = boost::make_shared<Poco::ProcessHandle>(
 						Poco::Process::launch(m_commandLine->executable().string(), args,
 													 m_commandLine->workingDirectory().string(), nullptr,

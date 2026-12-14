@@ -112,10 +112,10 @@ boost::shared_ptr<shared::CDataContainer> CHelpers::getUsbDevicesV2(const std::v
                                                                     const boost::shared_ptr<hardware::usb::IDevicesLister>& usbDevicesLister)
 {
    const auto existingDevices = usbDevicesLister->listUsbDevices();
-   YADOMS_LOG(debug) << "USB existing devices :";
+   YADOMS_LOG(trace) << "USB existing devices :";
    for (const auto& device : existingDevices)
    {
-      YADOMS_LOG(debug) << "  - "
+      YADOMS_LOG(trace) << "  - "
          << "vid=" << device->vendorId()
          << ", pid=" << device->productId()
          << ", name=" << device->yadomsFriendlyName()
@@ -135,10 +135,10 @@ boost::shared_ptr<shared::CDataContainer> CHelpers::getUsbDevicesV2(const std::v
 
    // Filter USB devices by request content
    auto result = boost::make_shared<shared::CDataContainer>();
-   YADOMS_LOG(debug) << "USB requested devices :";
+   YADOMS_LOG(trace) << "USB requested devices :";
    for (const auto& usbDevice : requestedUsbDevices)
    {
-      YADOMS_LOG(debug) << "  - "
+      YADOMS_LOG(trace) << "  - "
          << "vid=" << usbDevice.first
          << ", pid=" << usbDevice.second;
 

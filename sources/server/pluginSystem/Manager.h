@@ -19,6 +19,7 @@
 #include "communication/callback/ISynchronousCallback.h"
 #include <shared/ILocation.h>
 #include "task/Scheduler.h"
+#include <atomic>
 
 namespace pluginSystem
 {
@@ -62,6 +63,11 @@ namespace pluginSystem
       /// \details      This function is blocking until all plugins are started or timeout
       //--------------------------------------------------------------
       void start(const boost::posix_time::time_duration& timeout);
+
+      //--------------------------------------------------------------
+      /// \brief			Cancel a pending start() call
+      //--------------------------------------------------------------
+      void cancelStart();
 
       //--------------------------------------------------------------
       /// \brief			Stop all plugin instance
@@ -348,5 +354,13 @@ namespace pluginSystem
       std::map<int, boost::shared_ptr<IInstance>> _runningInstances;
       mutable boost::recursive_mutex _runningInstancesMutex;
       boost::shared_ptr<shared::ILocation> _location;
+
+      enum
+      {
+         kStartInstancesTimeoutId = shared::event::kUserFirstId,
+         kStartCancelledId
+      };
+      std::atomic<bool> _startCancelled{false};
+      shared::event::CEventHandler _startInstancesEventHandler;
    };
 }

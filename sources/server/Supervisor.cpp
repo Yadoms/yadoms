@@ -202,31 +202,43 @@ void CSupervisor::run()
                                                            translator);
 
       // Start the plugin manager (start all plugin instances)
-      pluginManager->start(boost::posix_time::minutes(2));
-
-      //start the rule manager
-      automationRulesManager->start();
-
-      //create and start the dateTime notification scheduler
-      dateTime::CDateTimeNotifier dateTimeNotificationService;
-      dateTimeNotificationService.start();
-
-      // Register to event logger started event
-      dataAccessLayer->getEventLogger()->addEvent(database::entities::ESystemEventCode::kStarted, "yadoms", std::string());
-
-      // Update the server state
-      shared::CServiceLocator::instance().get<IRunningInformation>()->setServerFullyLoaded();
-
-      // Main loop
-      YADOMS_LOG(information) << "############ Supervisor is running ############";
-      while (m_eventHandler.waitForEvents() != kStopRequested)
       {
+         std::lock_guard<std::mutex> lock(m_pluginManagerMutex);
+         m_pluginManager = pluginManager;
       }
+      if (!m_stopRequested)
+         pluginManager->start(boost::posix_time::minutes(2));
 
-      YADOMS_LOG(debug) << "Supervisor is stopping...";
+      if (!m_stopRequested)
+      {
+         //start the rule manager
+         automationRulesManager->start();
 
-      //stop datetime notification service
-      dateTimeNotificationService.stop();
+         //create and start the dateTime notification scheduler
+         dateTime::CDateTimeNotifier dateTimeNotificationService;
+         dateTimeNotificationService.start();
+
+         // Register to event logger started event
+         dataAccessLayer->getEventLogger()->addEvent(database::entities::ESystemEventCode::kStarted, "yadoms", std::string());
+
+         // Update the server state
+         shared::CServiceLocator::instance().get<IRunningInformation>()->setServerFullyLoaded();
+
+         // Main loop
+         YADOMS_LOG(information) << "############ Supervisor is running ############";
+         while (!m_stopRequested && m_eventHandler.waitForEvents() != kStopRequested)
+         {
+         }
+
+         YADOMS_LOG(debug) << "Supervisor is stopping...";
+
+         //stop datetime notification service
+         dateTimeNotificationService.stop();
+      }
+      else
+      {
+         YADOMS_LOG(debug) << "Supervisor is stopping (cancelled during startup)...";
+      }
 
       //stop web server
       //TODO ménage pocoBasedWebServer.reset();
@@ -243,6 +255,10 @@ void CSupervisor::run()
 
       //stop all plugins
       //force to stop all plugin, the reset() will call stop only at pluginManager deletion, which could happen in the future if it is used elsewhere
+      {
+         std::lock_guard<std::mutex> lock(m_pluginManagerMutex);
+         m_pluginManager.reset();
+      }
       pluginManager->stop();
       pluginManager.reset();
 
@@ -289,6 +305,12 @@ void CSupervisor::run()
 
 void CSupervisor::requestToStop()
 {
+   m_stopRequested = true;
+   {
+      std::lock_guard<std::mutex> lock(m_pluginManagerMutex);
+      if (const auto pluginManager = m_pluginManager.lock())
+         pluginManager->cancelStart();
+   }
    m_eventHandler.postEvent(kStopRequested);
 }
 

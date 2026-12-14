@@ -8,6 +8,14 @@
 #include "i18n/ITranslator.h"
 #include "web/IWebServer.h"
 #include "web/rest/service/IRestService.h"
+#include <atomic>
+#include <memory>
+#include <mutex>
+
+namespace pluginSystem
+{
+   class CManager;
+}
 
 
 //-----------------------------------------------------------------------------
@@ -82,4 +90,8 @@ private:
    boost::shared_ptr<const IPathProvider> m_pathProvider;
 
    const shared::versioning::CSemVer m_yadomsVersion;
+
+   std::atomic<bool> m_stopRequested{false};
+   mutable std::mutex m_pluginManagerMutex;
+   std::weak_ptr<pluginSystem::CManager> m_pluginManager;
 };

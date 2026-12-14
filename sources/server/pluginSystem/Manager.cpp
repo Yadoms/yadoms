@@ -69,6 +69,9 @@ namespace pluginSystem
 
    void CManager::start(const boost::posix_time::time_duration& timeout)
    {
+      if (_startCancelled)
+         return;
+
       std::set<int> startedInstanceIds;
 
       // Start all plugin instances
@@ -82,28 +85,37 @@ namespace pluginSystem
          startAllInstances(startedInstanceIds);
       }
 
+      if (_startCancelled)
+         return;
+
       // Wait for instances started or timeout
       YADOMS_LOG(debug) << "All plugin instances are started, wait for running...";
-      enum
+      _startInstancesEventHandler.createTimePoint(kStartInstancesTimeoutId,
+                                                  shared::currentTime::Provider().now() + timeout);
+      while (!_startCancelled)
       {
-         kStartInstancesTimeoutId = shared::event::kUserFirstId
-      };
-      shared::event::CEventHandler startInstancesEventHandler;
-      startInstancesEventHandler.createTimePoint(kStartInstancesTimeoutId,
-                                                 shared::currentTime::Provider().now() + timeout);
-      while (true)
-      {
-         switch (startInstancesEventHandler.waitForEvents(boost::posix_time::seconds(2)))
+         switch (_startInstancesEventHandler.waitForEvents(boost::posix_time::seconds(2)))
          {
+         case kStartCancelledId:
+            YADOMS_LOG(information) << "Plugin instances start cancelled";
+            return;
          case kStartInstancesTimeoutId:
             YADOMS_LOG(warning) << "Timeout starting plugin instances : some instance(s) are not running";
             return;
          case shared::event::kTimeout: // Every 2 seconds
             for (auto it = startedInstanceIds.begin(); it != startedInstanceIds.end();)
             {
-               if (getInstanceState(*it) == shared::plugin::yPluginApi::historization::EPluginState::kRunning)
+               const auto state = getInstanceState(*it);
+               if (state == shared::plugin::yPluginApi::historization::EPluginState::kRunning)
                {
                   YADOMS_LOG(debug) << "Plugin instance " << *it << " is running";
+                  it = startedInstanceIds.erase(it);
+               }
+               else if (state == shared::plugin::yPluginApi::historization::EPluginState::kError ||
+                        state == shared::plugin::yPluginApi::historization::EPluginState::kStopped ||
+                        !isInstanceRunning(*it))
+               {
+                  YADOMS_LOG(warning) << "Plugin instance " << *it << " failed to start or stopped (state=" << state.toString() << ")";
                   it = startedInstanceIds.erase(it);
                }
                else
@@ -118,6 +130,12 @@ namespace pluginSystem
          default: break;
          }
       }
+   }
+
+   void CManager::cancelStart()
+   {
+      _startCancelled = true;
+      _startInstancesEventHandler.postEvent(kStartCancelledId);
    }
 
    void CManager::stop()
@@ -146,6 +164,9 @@ namespace pluginSystem
       auto allInstancesStarted = true;
       for (const auto& instance : instances)
       {
+         if (_startCancelled)
+            break;
+
          try
          {
             if (instance->Category() == database::entities::EPluginCategory::kSystem)
