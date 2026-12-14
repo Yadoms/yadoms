@@ -19,18 +19,14 @@ namespace xplcore
                             const std::string& instanceId,
                             shared::event::CEventHandler* pHubFoundEventHandler,
                             int hubFoundEventCode)
-      : m_localThreadPool("XplService ThreaPool"),
-        m_taskManager(m_localThreadPool) //make sure task manager use its own threadpool, otherwise it could not be stopped properly
+      : m_xplTask(std::make_unique<CXplServiceTask>(networkInterface,
+                                                    CXplConstants::getYadomsVendorId(),
+                                                    deviceId,
+                                                    instanceId,
+                                                    pHubFoundEventHandler,
+                                                    hubFoundEventCode))
    {
-      m_xplTask = new CXplServiceTask(networkInterface,
-                                      CXplConstants::getYadomsVendorId(),
-                                      deviceId,
-                                      instanceId,
-                                      pHubFoundEventHandler,
-                                      hubFoundEventCode);
-
-      //task manager take the ownership
-      m_taskManager.start(m_xplTask);
+      m_thread = std::thread([this]() { m_xplTask->runTask(); });
    }
 
    CXplService::~CXplService()
@@ -46,18 +42,17 @@ namespace xplcore
 
    void CXplService::stop()
    {
+      if (!m_thread.joinable())
+         return;
+
       YADOMS_LOG(information) << "Ask for serviceTask to end." ;
       //cancel xpl task
       if (m_xplTask)
          m_xplTask->cancel();
 
-      //cancel all other ones
-      m_taskManager.cancelAll();
-
       YADOMS_LOG(information) << "Wait for all tasks to end." ;
-      m_taskManager.joinAll();
+      m_thread.join();
       YADOMS_LOG(information) << "CXplService stopped." ;
-      //do not delete m_xplTasks, before taskmanager has already done it
    }
 
    CXplActor CXplService::getActor() const

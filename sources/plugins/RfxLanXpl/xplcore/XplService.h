@@ -4,8 +4,8 @@
 #include "XplMessage.h"
 #include <shared/event/EventHandler.hpp>
 #include <shared/NetworkHelper.h>
-#include <Poco/TaskManager.h>
-#include <Poco/ThreadPool.h>
+#include <memory>
+#include <thread>
 #include "XplServiceTask.h"
 
 namespace xplcore
@@ -118,20 +118,14 @@ namespace xplcore
 
    private:
       //--------------------------------------------------------------
-      /// \brief			XplService thread pool (required for task manager)
+      /// \brief			XplService task
       //--------------------------------------------------------------
-      Poco::ThreadPool m_localThreadPool;
+      std::unique_ptr<CXplServiceTask> m_xplTask;
 
       //--------------------------------------------------------------
-      /// \brief			XplService task manager
+      /// \brief			XplService worker thread
       //--------------------------------------------------------------
-      Poco::TaskManager m_taskManager;
-
-      //--------------------------------------------------------------
-      /// \brief			XplService task pointer
-      ///               use pointer because taskManager take the ownership and destroy it at end
-      //--------------------------------------------------------------
-      CXplServiceTask* m_xplTask;
+      std::thread m_thread;
    };
 } // namespace xplcore
 

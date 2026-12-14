@@ -6,15 +6,15 @@
 #include <shared/event/EventHandler.hpp>
 #include <shared/NetworkHelper.h>
 #include <Poco/Net/DatagramSocket.h>
-#include <Poco/Task.h>
 #include <Poco/Net/SocketAddress.h>
+#include <atomic>
 
 namespace xplcore
 {
    //--------------------------------------------------------------
    /// \brief		  This class implements a Xpl service on a network interface
    //--------------------------------------------------------------
-   class CXplServiceTask : public Poco::Task
+   class CXplServiceTask
    {
    public:
       //--------------------------------------------------------------
@@ -41,7 +41,18 @@ namespace xplcore
       //--------------------------------------------------------------
       /// \brief		  The main working method (listen the xpl socket)
       //--------------------------------------------------------------
-      void runTask() override;
+      void runTask();
+
+      //--------------------------------------------------------------
+      /// \brief		  Request the task to stop
+      //--------------------------------------------------------------
+      void cancel();
+
+      //--------------------------------------------------------------
+      /// \brief		  Check if the task was cancelled
+      /// \return		  true if cancelled, false otherwise
+      //--------------------------------------------------------------
+      bool isCancelled() const;
 
       //--------------------------------------------------------------
       /// \brief		   Subscribe to receive all messages
@@ -195,6 +206,8 @@ namespace xplcore
 
       //xpl data
       CXplActor m_source;
+
+      std::atomic<bool> m_isCancelled{false};
    };
 } // namespace xplcore
 

@@ -26,8 +26,7 @@ namespace xplcore
                                     const std::string& instanceId,
                                     shared::event::CEventHandler* pHubFoundEventHandler,
                                     int hubFoundEventCode)
-      : Poco::Task(networkInterface.address.to_string()),
-        m_pHubFoundEventHandler(pHubFoundEventHandler),
+      : m_pHubFoundEventHandler(pHubFoundEventHandler),
         m_hubFoundEventCode(hubFoundEventCode),
         m_source(CXplActor::createActor(vendorId, deviceId, instanceId))
    {
@@ -42,6 +41,16 @@ namespace xplcore
    CXplActor CXplServiceTask::getActor() const
    {
       return m_source;
+   }
+
+   void CXplServiceTask::cancel()
+   {
+      m_isCancelled = true;
+   }
+
+   bool CXplServiceTask::isCancelled() const
+   {
+      return m_isCancelled;
    }
 
 
