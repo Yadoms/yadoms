@@ -1,7 +1,6 @@
 #include "stdafx.h"
 
 #include "PgsqlResultHandler.h"
-#include <Poco/DateTimeParser.h>
 #include <cstdint>
 
 #include <Poco/ByteOrder.h>

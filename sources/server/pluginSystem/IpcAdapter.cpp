@@ -9,7 +9,6 @@
 #include <plugin_IPC/yadomsToPlugin.pb.h>
 #include <shared/communication/SmallHeaderMessageCutter.h>
 #include <shared/communication/SmallHeaderMessageAssembler.h>
-#include <Poco/Net/HTTPClientSession.h>
 
 namespace pluginSystem
 {

@@ -5,7 +5,6 @@
 #include "ZWaveControllerFactory.h"
 #include "KeywordContainer.h"
 #include "ZWaveInternalState.h"
-#include <Poco/Thread.h>
 #include <shared/plugin/yPluginApi/IDeviceConfigurationSchemaRequest.h>
 #include <shared/plugin/yPluginApi/ISetDeviceConfiguration.h>
 #include "OpenZWaveHelpers.h"

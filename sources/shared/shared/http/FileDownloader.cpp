@@ -5,7 +5,6 @@
 #include <shared/exception/InvalidHash.hpp>
 #include <shared/exception/DownloadFailed.hpp>
 #include <shared/encryption/Md5.h>
-#include <Poco/StreamCopier.h>
 #include <fstream>
 #include <curlpp/Easy.hpp>
 #include <curlpp/Options.hpp>

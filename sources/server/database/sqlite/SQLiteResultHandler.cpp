@@ -1,80 +1,75 @@
 #include "stdafx.h"
 
 #include "SQLiteResultHandler.h"
-#include <Poco/DateTimeParser.h>
 
 
-namespace database
+using namespace database::sqlite;
+
+CSQLiteResultHandler::CSQLiteResultHandler(sqlite3_stmt* statement)
+   : _statement(statement)
 {
-   namespace sqlite
-   {
-      CSQLiteResultHandler::CSQLiteResultHandler(sqlite3_stmt* pStatement)
-         : m_pStatement(pStatement)
-      {
-      }
+}
 
-      // database::common::IResultHandler implementation
-      int CSQLiteResultHandler::getColumnCount()
-      {
-         return sqlite3_column_count(m_pStatement);
-      }
+// database::common::IResultHandler implementation
+int CSQLiteResultHandler::getColumnCount()
+{
+   return sqlite3_column_count(_statement);
+}
 
-      std::string CSQLiteResultHandler::getColumnName(const int columnIndex)
-      {
-         return std::string(sqlite3_column_name(m_pStatement, columnIndex));
-      }
+std::string CSQLiteResultHandler::getColumnName(const int columnIndex)
+{
+   return {sqlite3_column_name(_statement, columnIndex)};
+}
 
-      bool CSQLiteResultHandler::nextStep()
-      {
-         return sqlite3_step(m_pStatement) == SQLITE_ROW;
-      }
+bool CSQLiteResultHandler::nextStep()
+{
+   return sqlite3_step(_statement) == SQLITE_ROW;
+}
 
-      std::string CSQLiteResultHandler::extractValueAsString(const int columnIndex)
-      {
-         const auto str = reinterpret_cast<const char*>(sqlite3_column_text(m_pStatement, columnIndex));
-         if (str == nullptr)
-            return std::string();
-         return std::string(str);
-      }
+std::string CSQLiteResultHandler::extractValueAsString(const int columnIndex)
+{
+   const auto str = reinterpret_cast<const char*>(sqlite3_column_text(_statement, columnIndex));
+   if (str == nullptr)
+      return {};
+   return {str};
+}
 
-      int CSQLiteResultHandler::extractValueAsInt(const int columnIndex)
-      {
-         return sqlite3_column_int(m_pStatement, columnIndex);
-      }
+int CSQLiteResultHandler::extractValueAsInt(const int columnIndex)
+{
+   return sqlite3_column_int(_statement, columnIndex);
+}
 
-      float CSQLiteResultHandler::extractValueAsFloat(const int columnIndex)
-      {
-         return static_cast<float>(sqlite3_column_double(m_pStatement, columnIndex));
-      }
+float CSQLiteResultHandler::extractValueAsFloat(const int columnIndex)
+{
+   return static_cast<float>(sqlite3_column_double(_statement, columnIndex));
+}
 
-      double CSQLiteResultHandler::extractValueAsDouble(const int columnIndex)
-      {
-         return sqlite3_column_double(m_pStatement, columnIndex);
-      }
+double CSQLiteResultHandler::extractValueAsDouble(const int columnIndex)
+{
+   return sqlite3_column_double(_statement, columnIndex);
+}
 
-      const unsigned char* CSQLiteResultHandler::extractValueAsBlob(const int columnIndex)
-      {
-         return static_cast<const unsigned char*>(sqlite3_column_blob(m_pStatement, columnIndex));
-      }
+const unsigned char* CSQLiteResultHandler::extractValueAsBlob(const int columnIndex)
+{
+   return static_cast<const unsigned char*>(sqlite3_column_blob(_statement, columnIndex));
+}
 
-      bool CSQLiteResultHandler::extractValueAsBool(const int columnIndex)
-      {
-         return sqlite3_column_int(m_pStatement, columnIndex) == 1;
-      }
+bool CSQLiteResultHandler::extractValueAsBool(const int columnIndex)
+{
+   return sqlite3_column_int(_statement, columnIndex) == 1;
+}
 
-      bool CSQLiteResultHandler::isValueNull(const int columnIndex)
-      {
-         return sqlite3_column_type(m_pStatement, columnIndex) == SQLITE_NULL;
-      }
+bool CSQLiteResultHandler::isValueNull(const int columnIndex)
+{
+   return sqlite3_column_type(_statement, columnIndex) == SQLITE_NULL;
+}
 
-      boost::posix_time::ptime CSQLiteResultHandler::extractValueAsBoostTime(const int columnIndex)
-      {
-         return boost::posix_time::from_iso_string(extractValueAsString(columnIndex));
-      }
+boost::posix_time::ptime CSQLiteResultHandler::extractValueAsBoostTime(const int columnIndex)
+{
+   return boost::posix_time::from_iso_string(extractValueAsString(columnIndex));
+}
 
-      boost::shared_ptr<shared::CDataContainer> CSQLiteResultHandler::extractValueAsDataContainer(const int columnIndex)
-      {
-         return shared::CDataContainer::make(extractValueAsString(columnIndex));
-      }
-   } //namespace sqlite
-} //namespace database 
+boost::shared_ptr<shared::CDataContainer> CSQLiteResultHandler::extractValueAsDataContainer(const int columnIndex)
+{
+   return shared::CDataContainer::make(extractValueAsString(columnIndex));
+}
