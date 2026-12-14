@@ -1,8 +1,7 @@
 #include "stdafx.h"
 #include "KeywordManager.h"
 #include <shared/exception/EmptyResult.hpp>
-#include <Poco/Exception.h>
-#include <Poco/URI.h>
+#include <shared/http/UrlHelpers.h>
 #include "notification/Helpers.hpp"
 
 namespace dataAccessLayer
@@ -252,22 +251,14 @@ namespace dataAccessLayer
                                                                                       boost::shared_ptr<shared::CDataContainer> details)
    {
       // Validate keyword and capacity names. They must match URI pattern
-      try
+      if (!shared::http::CUrlHelpers::isValidUri(keyword.getCapacity().getName()))
       {
-         Poco::URI checkCapacity(keyword.getCapacity().getName());
-      }
-      catch (Poco::SyntaxException& ex)
-      {
-         throw shared::exception::COutOfRange("The capacity name does not match naming rules : " + ex.displayText());
+         throw shared::exception::COutOfRange("The capacity name does not match naming rules : " + keyword.getCapacity().getName());
       }
 
-      try
+      if (!shared::http::CUrlHelpers::isValidUri(keyword.getKeyword()))
       {
-         Poco::URI checkKeyword(keyword.getKeyword());
-      }
-      catch (Poco::SyntaxException& ex)
-      {
-         throw shared::exception::COutOfRange("The keyword name does not match naming rules : " + ex.displayText());
+         throw shared::exception::COutOfRange("The keyword name does not match naming rules : " + keyword.getKeyword());
       }
 
       auto keywordEntity(boost::make_shared<database::entities::CKeyword>());
