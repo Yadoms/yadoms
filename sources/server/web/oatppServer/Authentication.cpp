@@ -2,7 +2,7 @@
 #include "Authentication.h"
 
 #include <oatpp/web/server/handler/AuthorizationHandler.hpp>
-#include <Poco/MD5Engine.h>
+#include <shared/encryption/Md5.h>
 #include <shared/Log.h>
 
 using namespace web::oatpp_server;
@@ -74,9 +74,7 @@ bool CAuthentication::basicAuthenticate(const std::string& username,
 
    try
    {
-      Poco::MD5Engine md5;
-      md5.update(password);
-      const auto cypherPassword(Poco::DigestEngine::digestToHex(md5.digest()));
+      const auto cypherPassword(shared::encryption::CMd5::digest(password));
 
       return boost::iequals(username, m_currentAuthenticationUsername)
          && boost::equals(cypherPassword, m_currentAuthenticationPassword);

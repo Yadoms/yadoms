@@ -4,7 +4,6 @@
 #include <shared/versioning/SemVer.h>
 #include "IPathProvider.h"
 #include "dataAccessLayer/IDataAccessLayer.h"
-#include "dateTime/TimeZoneDatabase.h"
 #include "dateTime/TimeZoneProvider.h"
 #include "i18n/ITranslator.h"
 #include "web/IWebServer.h"
