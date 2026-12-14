@@ -1,6 +1,6 @@
 #pragma once
 
-#include <Poco/Util/WinRegistryKey.h>
+#include <windows.h>
 
 //--------------------------------------------------------------
 /// \brief	Utility class for platform specific code
@@ -22,22 +22,21 @@ public:
 
 private:
 
-   static void getPyLauncherPath(const HKEY& hKey,
+   static void getPyLauncherPath(HKEY hKey,
                                  boost::shared_ptr<std::vector<boost::filesystem::path>> paths);
 
-   static void fillPythonPath(Poco::Util::WinRegistryKey& winRegistryKey,
+   static void fillPythonPath(HKEY hKey,
                               boost::shared_ptr<std::vector<boost::filesystem::path>> paths,
                               bool defaultInstallDir = true);
 
-   static void getPythonCorePath(const HKEY& hKey,
+   static void getPythonCorePath(HKEY hKey,
                                  boost::shared_ptr<std::vector<boost::filesystem::path>> paths);
 
-
-   static void getPythonCorePath(Poco::Util::WinRegistryKey& winRegistryKey,
-                                 const HKEY& hKey,
+   static void getPythonCorePath(HKEY pythonCoreKey,
+                                 HKEY rootKey,
                                  boost::shared_ptr<std::vector<boost::filesystem::path>> paths);
 
-   static void fillPythonPathByPyCore(const HKEY& hKey, const std::string& subKey,
+   static void fillPythonPathByPyCore(HKEY hKey, const std::string& subKey,
                                       const std::string& installedPythonVersion,
                                       boost::shared_ptr<std::vector<boost::filesystem::path>> paths);
 
