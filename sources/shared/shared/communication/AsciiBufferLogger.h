@@ -16,7 +16,12 @@ namespace shared::communication
       //--------------------------------------------------------------
       explicit CAsciiBufferLogger(const std::string& logLevel = "information");
 
-      virtual ~CAsciiBufferLogger() = default;
+      CAsciiBufferLogger(const CAsciiBufferLogger&) = delete;
+      CAsciiBufferLogger(CAsciiBufferLogger&&) = delete;
+      CAsciiBufferLogger& operator=(const CAsciiBufferLogger&) = delete;
+      CAsciiBufferLogger& operator=(CAsciiBufferLogger&&) = delete;
+
+      ~CAsciiBufferLogger() override = default;
 
       // IBufferLogger implementation
       void logReceived(const CByteBuffer& data) override;

@@ -1,7 +1,7 @@
 ﻿#include "stdafx.h"
 #include "WebsocketListener.h"
 
-#include "web/poco/ws/FrameFactory.h"
+#include <shared/Log.h>
 
 using namespace web::oatpp_server;
 

@@ -11,4 +11,8 @@ add_subdirectory(../../../../sources/external-libs/libarchive libarchive)
 set(LIBARCHIVE_INCLUDE_DIR ${LIBARCHIVE_INCLUDE_DIR} PARENT_SCOPE)
 set(LIBARCHIVE_LIBRARY ${LIBARCHIVE_LIBRARY} PARENT_SCOPE)
 
+add_subdirectory(../../../../sources/external-libs/spdlog spdlog)
+set(SPDLOG_INCLUDE_DIR ${SPDLOG_INCLUDE_DIR} PARENT_SCOPE)
+set(SPDLOG_LIBRARY ${SPDLOG_LIBRARY} PARENT_SCOPE)
+
 

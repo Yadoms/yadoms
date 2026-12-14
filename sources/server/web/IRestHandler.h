@@ -2,17 +2,15 @@
 
 #include "rest/service/IRestService.h"
 
-namespace web {
-
+namespace web
+{
    //
    //\brief Interface for web server
    //
    class IRestHandler
    {
    public:
-      virtual ~IRestHandler()
-      {
-      }
+      virtual ~IRestHandler() = default;
 
       //-----------------------------------------
       ///\brief   Initialize the REST services
@@ -25,5 +23,4 @@ namespace web {
       //-----------------------------------------
       virtual void registerRestService(boost::shared_ptr<web::rest::service::IRestService> restService) =0;
    };
-
-} //namespace web
+}
