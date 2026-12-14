@@ -6,24 +6,26 @@
 
 namespace xplcore
 {
-   CXplHubConnectedPeripheral::CXplHubConnectedPeripheral(Poco::Net::SocketAddress& sender,
+   CXplHubConnectedPeripheral::CXplHubConnectedPeripheral(boost::asio::io_context& ioContext,
+                                                          const boost::asio::ip::udp::endpoint& sender,
                                                           unsigned short portNumber,
                                                           int interval,
                                                           const std::string& debugName)
       : m_portNumber(portNumber),
         m_interval(interval),
-        m_lastTimeSeen(shared::currentTime::Provider().now())
+        m_lastTimeSeen(shared::currentTime::Provider().now()),
+        m_socket(ioContext, boost::asio::ip::udp::v4())
    {
-      m_socket.setReuseAddress(true);
-      m_socket.setBroadcast(true);
-      //m_socket.bind(Poco::Net::SocketAddress(sender.host(), portNumber));
-      m_socket.connect(Poco::Net::SocketAddress(sender.host(), portNumber));
-      YADOMS_LOG(information) << "Peripheral " << debugName << " found @" << sender.host().toString() ;
+      m_socket.set_option(boost::asio::socket_base::reuse_address(true));
+      m_socket.set_option(boost::asio::socket_base::broadcast(true));
+      m_socket.connect(boost::asio::ip::udp::endpoint(sender.address(), portNumber));
+      YADOMS_LOG(information) << "Peripheral " << debugName << " found @" << sender.address().to_string() ;
    }
 
    CXplHubConnectedPeripheral::~CXplHubConnectedPeripheral()
    {
-      m_socket.close();
+      boost::system::error_code ec;
+      m_socket.close(ec);
    }
 
    int CXplHubConnectedPeripheral::getPortNumber() const
@@ -58,9 +60,8 @@ namespace xplcore
 
    void CXplHubConnectedPeripheral::sendMessage(const CXplMessage& message)
    {
-      //boost::asio::buffer buf(message.toString());
-      std::string buf = message.toString();
-      m_socket.sendBytes(buf.c_str(), buf.size());
+      const auto buf = message.toString();
+      m_socket.send(boost::asio::buffer(buf));
    }
 } // namespace xplcore
 

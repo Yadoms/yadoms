@@ -6,8 +6,7 @@
 #include <shared/StringExtension.h>
 #include <shared/ThreadBase.h>
 #include <shared/currentTime/Provider.h>
-#include <Poco/Net/SocketAddress.h>
-#include <Poco/Net/NetException.h>
+#include <boost/asio/steady_timer.hpp>
 #include <shared/Log.h>
 
 namespace xplcore
@@ -16,11 +15,12 @@ namespace xplcore
    
    CXplHub::CXplHub(const std::string& localIPOfTheInterfaceToUse)
       : CThreadBase("XplHub"),
-        m_socket(Poco::Net::SocketAddress(Poco::Net::IPAddress(), CXplHelper::XplProtocolPort), false),
+        m_socket(m_ioContext, boost::asio::ip::udp::v4()),
         m_stopHubRequested(false)
    {
-      m_socket.setBroadcast(true);
-      m_socket.setReuseAddress(true);
+      m_socket.set_option(boost::asio::socket_base::broadcast(true));
+      m_socket.set_option(boost::asio::socket_base::reuse_address(true));
+      m_socket.bind(boost::asio::ip::udp::endpoint(boost::asio::ip::address_v4::any(), CXplHelper::XplProtocolPort));
    }
 
    CXplHub::~CXplHub()
@@ -49,17 +49,36 @@ namespace xplcore
             else
             {
                boost::array<char, 2048> receiveBuffer;
+               boost::asio::ip::udp::endpoint sender;
+               boost::system::error_code receiveEc;
+               std::size_t bytesRead = 0;
+               bool received = false;
 
-               Poco::Net::SocketAddress sender;
-               auto ready = m_socket.poll(Poco::Timespan(1, 0), Poco::Net::Socket::SELECT_READ);
-               if (!ready)
+               boost::asio::steady_timer timer(m_ioContext, std::chrono::seconds(1));
+               timer.async_wait([&](const boost::system::error_code& ec) {
+                  if (!ec)
+                     m_socket.cancel();
+               });
+
+               m_socket.async_receive_from(
+                  boost::asio::buffer(receiveBuffer), sender,
+                  [&](const boost::system::error_code& ec, std::size_t len) {
+                     receiveEc = ec;
+                     bytesRead = len;
+                     received = true;
+                     timer.cancel();
+                  });
+
+               m_ioContext.restart();
+               m_ioContext.run();
+
+               if (!received || receiveEc == boost::asio::error::operation_aborted || bytesRead == 0)
                {
                   continue;
                }
-               auto bytesRead = m_socket.receiveFrom(receiveBuffer.c_array(), 2048, sender);
-               if (bytesRead == 0)
+               if (receiveEc)
                {
-                  continue;
+                  throw boost::system::system_error(receiveEc);
                }
 
                // Create an XplMsg object from the received data
@@ -85,7 +104,7 @@ namespace xplcore
 
 
    void CXplHub::onXplMessageReceived(CXplMessage& msg,
-                                      Poco::Net::SocketAddress& sender)
+                                      const boost::asio::ip::udp::endpoint& sender)
    {
       //the message is successfully parsed
       YADOMS_LOG(information) << "Received From : " << msg.getSource().toString() << "  message= " << msg.getMessageSchemaIdentifier().toString() ;
@@ -102,7 +121,7 @@ namespace xplcore
 
 
    void CXplHub::manageReceivedHeartbeatMessage(const CXplMessage& hbeatMessage,
-                                                Poco::Net::SocketAddress& sender)
+                                                const boost::asio::ip::udp::endpoint& sender)
    {
       //When the hub receives a hbeat.app or config.app message, the hub should extract the "remote-ip" value 
       //from the message body and compare the IP address with the list of addresses the hub is currently bound 
@@ -137,7 +156,8 @@ namespace xplcore
             {
                //it's a new peripheral, so we add it to the list
                YADOMS_LOG(information) << "New peripheral";
-               m_discoveredPeripherals.push_back(boost::make_shared<CXplHubConnectedPeripheral>(sender,
+               m_discoveredPeripherals.push_back(boost::make_shared<CXplHubConnectedPeripheral>(m_ioContext,
+                  sender,
                   port,
                   interval,
                   hbeatMessage.getSource().toString()));
@@ -163,12 +183,6 @@ namespace xplcore
          try
          {
             (*i)->sendMessage(msg);
-         }
-         catch (Poco::Net::NetException& netex)
-         {
-            //it's a new peripheral, so we add it to the list
-            YADOMS_LOG(error) << "broadcastMessage failed : " << netex.message() ;
-            YADOMS_LOG(error) << netex.displayText() ;
          }
          catch (std::exception& ex)
          {

@@ -1,7 +1,6 @@
 #pragma once
 
 #include <shared/DataContainer.h>
-#include <Poco/Net/SocketAddress.h>
 #include "http/HttpMethods.h"
 #include "http/httpContext.h"
 
@@ -25,7 +24,7 @@ public:
    /// \return     the preprocess answer of the request
    //--------------------------------------------------------------
    static boost::shared_ptr<shared::CDataContainer> readFileState(
-	   Poco::Net::SocketAddress socket,
+	   const std::string& socket,
        const boost::shared_ptr<shared::CDataContainer>& credentials,
        const std::string &file,
 	   http::httpContext& context,
@@ -40,7 +39,7 @@ public:
    /// \return     the answer of the request
    //--------------------------------------------------------------
    static boost::shared_ptr<shared::CDataContainer> setRelayState(
-	   Poco::Net::SocketAddress socket,
+	   const std::string& socket,
        const boost::shared_ptr<shared::CDataContainer>& credentials,
        const boost::shared_ptr<shared::CDataContainer>& parameters,
 	   http::httpContext& context);

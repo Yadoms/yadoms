@@ -1,8 +1,7 @@
 #pragma once
 
 #include "XplMessage.h"
-#include <Poco/Net/DatagramSocket.h>
-#include <Poco/Net/SocketAddress.h>
+#include <boost/asio.hpp>
 
 namespace xplcore
 {
@@ -16,7 +15,8 @@ namespace xplcore
       /// \param [in]   interval : The interval in minutes of hbeat is sent
       /// \param [in]   debugName : Name to use for debug logs
       //--------------------------------------------------------------
-      CXplHubConnectedPeripheral(Poco::Net::SocketAddress& sender,
+      CXplHubConnectedPeripheral(boost::asio::io_context& ioContext,
+                                 const boost::asio::ip::udp::endpoint& sender,
                                  unsigned short portNumber,
                                  int interval,
                                  const std::string& debugName);
@@ -71,7 +71,7 @@ namespace xplcore
       unsigned short m_portNumber;
       int m_interval;
       boost::posix_time::ptime m_lastTimeSeen;
-      Poco::Net::DatagramSocket m_socket;
+      boost::asio::ip::udp::socket m_socket;
    };
 } // namespace xplcore
 

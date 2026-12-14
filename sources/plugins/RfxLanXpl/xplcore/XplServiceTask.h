@@ -5,8 +5,7 @@
 #include "XplMessageFilter.h"
 #include <shared/event/EventHandler.hpp>
 #include <shared/NetworkHelper.h>
-#include <Poco/Net/DatagramSocket.h>
-#include <Poco/Net/SocketAddress.h>
+#include <boost/asio.hpp>
 #include <atomic>
 
 namespace xplcore
@@ -150,7 +149,7 @@ namespace xplcore
       /// \param [in]   sender   The sender
       //--------------------------------------------------------------
       void onXplMessageReceived(CXplMessage& msg,
-                                Poco::Net::SocketAddress& sender);
+                                const boost::asio::ip::udp::endpoint& sender);
 
       //--------------------------------------------------------------
       /// \brief			Treat a received heartbeat message
@@ -158,7 +157,7 @@ namespace xplcore
       /// \param [in]   sender   The sender
       //--------------------------------------------------------------
       void manageReceivedHeartBeatMessage(const CXplMessage& hbeatMessage,
-                                          Poco::Net::SocketAddress& sender);
+                                          const boost::asio::ip::udp::endpoint& sender);
 
       //--------------------------------------------------------------
       /// \brief			Send notification to all configured subscribers
@@ -182,10 +181,11 @@ namespace xplcore
       static const int HeartbeatFrequencyDuringSecondDiscoveryPhase = 30;
       static const int HeartbeatFrequencyDuringNormalRun = HeartbeatInterval * 60;
 
-      //poco objects
-      Poco::Net::DatagramSocket m_socket;
-      Poco::Net::SocketAddress m_localEndPoint;
-      Poco::Net::SocketAddress m_remoteEndPoint;
+      //asio objects
+      boost::asio::io_context m_ioContext;
+      boost::asio::ip::udp::socket m_socket;
+      boost::asio::ip::udp::endpoint m_localEndPoint;
+      boost::asio::ip::udp::endpoint m_remoteEndPoint;
       boost::posix_time::ptime m_nextHeartbeatTime;
 
       //--------------------------------------------------------------
