@@ -195,7 +195,7 @@ boost::shared_ptr<web::rest::IFormDataPartStringHandler> CRestRequest::createFor
    return boost::make_shared<CFormDataPartStringHandler>();
 }
 
-boost::shared_ptr<web::rest::IFormDataPartFileHandler> CRestRequest::createFormDataPartFileHandler(const boost::filesystem::path& path)
+boost::shared_ptr<web::rest::IFormDataPartFileHandler> CRestRequest::createFormDataPartFileHandler(const std::filesystem::path& path)
 {
    return boost::make_shared<CFormDataPartFileHandler>(path);
 }

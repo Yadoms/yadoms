@@ -23,7 +23,7 @@ namespace startupOptions
       /// \brief	    Get the log path
       /// \return     Configured log path
       //--------------------------------------------------------------
-      virtual boost::filesystem::path getLogPath() const = 0;
+      virtual std::filesystem::path getLogPath() const = 0;
 
       //--------------------------------------------------------------
       /// \brief	    Get the port number
@@ -65,13 +65,13 @@ namespace startupOptions
     /// \brief	    Get the certificate local file for the web-server in HTTPS
     /// \return     The certificate local file
     //--------------------------------------------------------------
-      virtual boost::filesystem::path getWebServerHttpsCertificateFile() const = 0;
+      virtual std::filesystem::path getWebServerHttpsCertificateFile() const = 0;
 
       //--------------------------------------------------------------
       /// \brief	    Get the private key local file for the web-server in HTTPS
       /// \return     The private key local file
       //--------------------------------------------------------------
-      virtual boost::filesystem::path getWebServerHttpsPrivateKeyFile() const = 0;
+      virtual std::filesystem::path getWebServerHttpsPrivateKeyFile() const = 0;
 
       //--------------------------------------------------------------
         /// \brief	    Get the path of the database file (sqlite only)

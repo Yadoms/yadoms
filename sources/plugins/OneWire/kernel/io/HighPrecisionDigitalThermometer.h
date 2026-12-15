@@ -15,7 +15,7 @@ namespace kernel
          /// \brief	Constructor
          /// \param[in]	devicePath Device path
          //--------------------------------------------------------------
-         explicit CHighPrecisionDigitalThermometer(const boost::filesystem::path& devicePath);
+         explicit CHighPrecisionDigitalThermometer(const std::filesystem::path& devicePath);
 
          //--------------------------------------------------------------
          /// \brief	Destructor
@@ -31,7 +31,7 @@ namespace kernel
          //--------------------------------------------------------------
          /// \brief	device path
          //--------------------------------------------------------------
-         const boost::filesystem::path m_devicePath;
+         const std::filesystem::path m_devicePath;
       };
    }
 } // namespace kernel::io

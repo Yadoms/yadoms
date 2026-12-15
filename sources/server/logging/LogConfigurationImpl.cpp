@@ -8,7 +8,7 @@ namespace logging
    CLogConfigurationImpl::~CLogConfigurationImpl() = default;
 
    void CLogConfigurationImpl::configure(const std::string& logLevel,
-                                         const boost::filesystem::path& logPath)
+                                         const std::filesystem::path& logPath)
    {
       shared::CLog::configure(logLevel, (logPath / "yadoms.log").string(), true);
    }

@@ -12,7 +12,7 @@ namespace update
    {
       void CWidget::install(CWorkerHelpers::WorkerProgressFunc progressCallback,
                             const std::string& downloadUrl,
-                            const boost::filesystem::path& widgetsPath)
+                            const std::filesystem::path& widgetsPath)
       {
          YADOMS_LOG(information) << "Installing new widget from " << downloadUrl;
 
@@ -23,7 +23,7 @@ namespace update
          /////////////////////////////////////////////
          //1. download package
          /////////////////////////////////////////////
-         boost::filesystem::path downloadedPackage;
+         std::filesystem::path downloadedPackage;
          try
          {
             YADOMS_LOG(information) << "Downloading widget package";
@@ -68,7 +68,7 @@ namespace update
       void CWidget::update(CWorkerHelpers::WorkerProgressFunc progressCallback,
                            const std::string& widgetName,
                            const std::string& downloadUrl,
-                           const boost::filesystem::path& widgetsPath)
+                           const std::filesystem::path& widgetsPath)
       {
          YADOMS_LOG(information) << "Updating widget " << widgetName << " from " << downloadUrl;
 
@@ -80,7 +80,7 @@ namespace update
          /////////////////////////////////////////////
          //1. download package
          /////////////////////////////////////////////
-         boost::filesystem::path downloadedPackage;
+         std::filesystem::path downloadedPackage;
          try
          {
             YADOMS_LOG(information) << "Downloading widget package";
@@ -123,7 +123,7 @@ namespace update
 
       void CWidget::remove(CWorkerHelpers::WorkerProgressFunc progressCallback,
                            const std::string& widgetName,
-                           const boost::filesystem::path& widgetsPath)
+                           const std::filesystem::path& widgetsPath)
       {
          YADOMS_LOG(information) << "Removing widget " << widgetName;
 
@@ -149,11 +149,11 @@ namespace update
          }
       }
 
-      CWidget::AvailableWidgetMap CWidget::getWidgetList(const boost::filesystem::path& widgetsPath)
+      CWidget::AvailableWidgetMap CWidget::getWidgetList(const std::filesystem::path& widgetsPath)
       {
          AvailableWidgetMap widgets;
 
-         for (auto& entry : boost::make_iterator_range(boost::filesystem::directory_iterator(widgetsPath), {}))
+         for (auto& entry : boost::make_iterator_range(std::filesystem::directory_iterator(widgetsPath), {}))
          {
             try
             {

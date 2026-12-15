@@ -6,9 +6,9 @@ namespace owfs
 {
    namespace io
    {
-      CSingleSwitch::CSingleSwitch(const boost::filesystem::path& devicePath)
-         :m_readDevicePath(devicePath / boost::filesystem::path("sensed")),
-         m_writeDevicePath(devicePath / boost::filesystem::path("PIO"))
+      CSingleSwitch::CSingleSwitch(const std::filesystem::path& devicePath)
+         :m_readDevicePath(devicePath / std::filesystem::path("sensed")),
+         m_writeDevicePath(devicePath / std::filesystem::path("PIO"))
       {
       }
 

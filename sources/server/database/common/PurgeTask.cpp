@@ -24,7 +24,7 @@ void CPurgeTask::run() const
    {
       if (_acquisitionLifetimeDays > 0)
       {
-         YADOMS_LOG_CONFIGURE("Database purge task");
+         YADOMS_LOG_CONFIGURE("Database purge task")
 
          //determine minimum datetime
          const boost::posix_time::ptime now(shared::currentTime::Provider().now().date());

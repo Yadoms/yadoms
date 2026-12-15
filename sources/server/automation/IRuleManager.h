@@ -45,7 +45,7 @@ namespace automation
       ///\param[in] interpreterName   Interpreter name
       ///\return              The interpreter path
       //-----------------------------------------------------
-      virtual boost::filesystem::path getInterpreterPath(const std::string& interpreterName) = 0;
+      virtual std::filesystem::path getInterpreterPath(const std::string& interpreterName) = 0;
 
       //-----------------------------------------------------
       ///\brief               Get all rules

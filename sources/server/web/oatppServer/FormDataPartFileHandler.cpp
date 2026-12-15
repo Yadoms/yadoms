@@ -5,7 +5,7 @@
 
 using namespace web::oatpp_server;
 
-CFormDataPartFileHandler::CFormDataPartFileHandler(const boost::filesystem::path& into)
+CFormDataPartFileHandler::CFormDataPartFileHandler(const std::filesystem::path& into)
    : m_reader(oatpp::web::mime::multipart::createFilePartReader(into.string().c_str()))
 {
 }

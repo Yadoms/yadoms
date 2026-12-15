@@ -43,18 +43,18 @@ namespace kernel
    {
       std::map<std::string, boost::shared_ptr<device::IDevice> > devices;
 
-      boost::filesystem::path slavesFile = m_configuration->getKernelMountPoint() / boost::filesystem::path("w1_bus_master1/w1_master_slaves");
+      std::filesystem::path slavesFile = m_configuration->getKernelMountPoint() / std::filesystem::path("w1_bus_master1/w1_master_slaves");
 
       scanNetworkNode(slavesFile, devices);
       return devices;
    }
 
-   void CEngine::scanNetworkNode(const boost::filesystem::path& slavesFile,
+   void CEngine::scanNetworkNode(const std::filesystem::path& slavesFile,
                                  std::map<std::string, boost::shared_ptr<device::IDevice> >& devices)
    {
       try
       {
-         if (!boost::filesystem::exists(slavesFile))
+         if (!std::filesystem::exists(slavesFile))
             return;
 
          std::string line;
@@ -91,14 +91,14 @@ namespace kernel
       boost::to_upper(id);
 
       // Device path
-      boost::filesystem::path devicePath = m_configuration->getKernelMountPoint() / line;
+      std::filesystem::path devicePath = m_configuration->getKernelMountPoint() / line;
 
       return createDevice(family, id, devicePath);
    }
 
    boost::shared_ptr<device::IDevice> CEngine::createDevice(EOneWireFamily family,
                                                             const std::string& id,
-                                                            const boost::filesystem::path& devicePath) const
+                                                            const std::filesystem::path& devicePath) const
    {
       boost::shared_ptr<device::IDevice> device;
 

@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "fileSystem.h"
 #include <filesystem>
-#include <boost/filesystem.hpp>
+#include <filesystem>
 #include <boost/test/unit_test.hpp>
 
 using namespace test_common;
@@ -110,7 +110,7 @@ void Filesystem::renameFile(const std::string& dir,
     std::filesystem::rename(oldFullPath, newFullPath);
 }
 
-boost::filesystem::path Filesystem::toBoost(const std::filesystem::path& path)
+std::filesystem::path Filesystem::toBoost(const std::filesystem::path& path)
 {
     return {path.string()};
 }

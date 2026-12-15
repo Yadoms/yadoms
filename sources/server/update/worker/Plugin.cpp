@@ -12,7 +12,7 @@ using namespace update::worker;
 void CPlugin::install(const CWorkerHelpers::WorkerProgressFunc& progressCallback,
                       const std::string& downloadUrl,
                       const std::shared_ptr<pluginSystem::CManager>& pluginManager,
-                      const boost::filesystem::path& pluginsPath)
+                      const std::filesystem::path& pluginsPath)
 {
    YADOMS_LOG(information) << "Installing new plugin from " << downloadUrl;
 
@@ -24,7 +24,7 @@ void CPlugin::install(const CWorkerHelpers::WorkerProgressFunc& progressCallback
    /////////////////////////////////////////////
    //1. download package
    /////////////////////////////////////////////
-   boost::filesystem::path downloadedPackage;
+   std::filesystem::path downloadedPackage;
    try
    {
       YADOMS_LOG(information) << "Downloading package";
@@ -78,7 +78,7 @@ void CPlugin::update(const CWorkerHelpers::WorkerProgressFunc& progressCallback,
                      const std::string& pluginName,
                      const std::string& downloadUrl,
                      const std::shared_ptr<pluginSystem::CManager>& pluginManager,
-                     const boost::filesystem::path& pluginsPath)
+                     const std::filesystem::path& pluginsPath)
 {
    YADOMS_LOG(information) << "Updating plugin " << pluginName << " from " << downloadUrl;
 
@@ -91,7 +91,7 @@ void CPlugin::update(const CWorkerHelpers::WorkerProgressFunc& progressCallback,
    /////////////////////////////////////////////
    //1. download package
    /////////////////////////////////////////////
-   boost::filesystem::path downloadedPackage;
+   std::filesystem::path downloadedPackage;
    try
    {
       YADOMS_LOG(information) << "Downloading package";
@@ -156,7 +156,7 @@ void CPlugin::update(const CWorkerHelpers::WorkerProgressFunc& progressCallback,
 void CPlugin::remove(const CWorkerHelpers::WorkerProgressFunc& progressCallback,
                      const std::string& pluginName,
                      const std::shared_ptr<pluginSystem::CManager>& pluginManager,
-                     const boost::filesystem::path& pluginsPath)
+                     const std::filesystem::path& pluginsPath)
 {
    YADOMS_LOG(information) << "Removing plugin " << pluginName;
 

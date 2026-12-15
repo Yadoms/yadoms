@@ -3,6 +3,7 @@
 
 #include <shared/compression/Extract.h>
 #include <shared/exception/NotSupported.hpp>
+#include <shared/tools/Random.h>
 #include <testCommon/zipArchive.h>
 
 #include <fstream>
@@ -13,36 +14,36 @@ namespace
    {
    public:
 	  CTemporaryDirectory()
-		 : m_path(boost::filesystem::temp_directory_path() /
-				  boost::filesystem::unique_path("yadoms-extract-test-%%%%-%%%%"))
+		 : m_path(std::filesystem::temp_directory_path() /
+				  ("yadoms-extract-test-" + shared::tools::CRandom::generateUUID()))
 	  {
-		 boost::filesystem::create_directories(m_path);
+		 std::filesystem::create_directories(m_path);
 	  }
 
 	  ~CTemporaryDirectory()
 	  {
-		 boost::system::error_code error;
-		 boost::filesystem::remove_all(m_path, error);
+		 std::error_code error;
+		 std::filesystem::remove_all(m_path, error);
 	  }
 
-	  const boost::filesystem::path& path() const
+	  const std::filesystem::path& path() const
 	  {
 		 return m_path;
 	  }
 
    private:
-	  boost::filesystem::path m_path;
+	  std::filesystem::path m_path;
    };
 
-   boost::filesystem::path createArchive(const boost::filesystem::path& archive)
+   std::filesystem::path createArchive(const std::filesystem::path& archive)
    {
 	  test_common::createStoredZipArchive(archive.string(), "nested/payload.txt", "archive payload");
 	  return archive;
    }
 
-   boost::filesystem::path findPayload(const boost::filesystem::path& directory)
+   std::filesystem::path findPayload(const std::filesystem::path& directory)
    {
-	  for (const auto& entry : boost::filesystem::recursive_directory_iterator(directory))
+	  for (const auto& entry : std::filesystem::recursive_directory_iterator(directory))
 	  {
 		 if (entry.path().filename() == "payload.txt")
 			return entry.path();
@@ -50,7 +51,7 @@ namespace
 	  return {};
    }
 
-   std::string readFile(const boost::filesystem::path& file)
+   std::string readFile(const std::filesystem::path& file)
    {
 	  std::ifstream input(file.string(), std::ios::binary);
 	  return std::string(std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>());
@@ -76,7 +77,7 @@ BOOST_AUTO_TEST_CASE(ExtractsArchiveBesideItWhenUsingHere)
 {
    CTemporaryDirectory tempDirectory;
    const auto packageDirectory = tempDirectory.path() / "packages";
-   boost::filesystem::create_directories(packageDirectory);
+   std::filesystem::create_directories(packageDirectory);
    const auto archive = createArchive(packageDirectory / "release.zip");
 
    shared::compression::CExtract extractor;

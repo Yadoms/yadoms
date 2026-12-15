@@ -17,7 +17,7 @@ namespace update
    {
       void CScriptInterpreter::install(CWorkerHelpers::WorkerProgressFunc progressCallback,
                                        const std::string& downloadUrl,
-                                       const boost::filesystem::path& scriptInterpretersPath)
+                                       const std::filesystem::path& scriptInterpretersPath)
       {
          YADOMS_LOG(information) << "Installing new scriptInterpreter from " << downloadUrl;
          progressCallback(true, 0.0f, i18n::CLabels::UpdateScriptInterpreterInstall, std::string(), shared::CDataContainer::make());
@@ -27,7 +27,7 @@ namespace update
          /////////////////////////////////////////////
          //1. download package
          /////////////////////////////////////////////
-         boost::filesystem::path downloadedPackage;
+         std::filesystem::path downloadedPackage;
          try
          {
             YADOMS_LOG(information) << "Downloading scriptInterpreter package";
@@ -84,7 +84,7 @@ namespace update
       void CScriptInterpreter::update(CWorkerHelpers::WorkerProgressFunc progressCallback,
                                       const std::string& scriptInterpreterName,
                                       const std::string& downloadUrl,
-                                      const boost::filesystem::path& scriptInterpretersPath)
+                                      const std::filesystem::path& scriptInterpretersPath)
       {
          YADOMS_LOG(information) << "Updating scriptInterpreter " << scriptInterpreterName << " from " << downloadUrl;
 
@@ -97,7 +97,7 @@ namespace update
          /////////////////////////////////////////////
          //1. download package
          /////////////////////////////////////////////
-         boost::filesystem::path downloadedPackage;
+         std::filesystem::path downloadedPackage;
          try
          {
             YADOMS_LOG(information) << "Downloading scriptInterpreter package";
@@ -170,7 +170,7 @@ namespace update
 
       void CScriptInterpreter::remove(CWorkerHelpers::WorkerProgressFunc progressCallback,
                                       const std::string& scriptInterpreterName,
-                                      const boost::filesystem::path& scriptInterpretersPath)
+                                      const std::filesystem::path& scriptInterpretersPath)
       {
          YADOMS_LOG(information) << "Removing scriptInterpreter " << scriptInterpreterName;
 

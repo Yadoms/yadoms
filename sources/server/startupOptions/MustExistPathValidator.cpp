@@ -9,7 +9,7 @@ namespace startupOptions
    
    void CMustExistPathValidator::validate(const Poco::Util::Option& option, const std::string& value)
    {
-      if (!boost::filesystem::exists(value))
+      if (!std::filesystem::exists(value))
          throw Poco::Util::OptionException();
    }
 

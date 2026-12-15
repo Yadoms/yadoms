@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Filesystem.h"
+#include "Random.h"
 
 #include "shared/Log.h"
 
@@ -8,8 +9,8 @@ namespace shared
 {
    namespace tools
    {
-      boost::filesystem::path CFilesystem::makeRelative(const boost::filesystem::path& from,
-                                                        const boost::filesystem::path& to)
+      std::filesystem::path CFilesystem::makeRelative(const std::filesystem::path& from,
+                                                        const std::filesystem::path& to)
       {
          // Start at the root path and while they are the same then do nothing then when they first
          // diverge take the entire from path, swap it with '..' segments, and then append the remainder of the to path.
@@ -24,7 +25,7 @@ namespace shared
          }
 
          // Replace from path segments with '..' (from => nearest common directory)
-         boost::filesystem::path finalPath;
+         std::filesystem::path finalPath;
          while (fromIter != from.end())
          {
             finalPath /= "..";
@@ -41,18 +42,18 @@ namespace shared
          return finalPath;
       }
 
-      uintmax_t CFilesystem::fileSize(const boost::filesystem::path& filePath)
+      uintmax_t CFilesystem::fileSize(const std::filesystem::path& filePath)
       {
          return file_size(filePath);
       }
 
-      uintmax_t CFilesystem::directorySize(const boost::filesystem::path& directory,
+      uintmax_t CFilesystem::directorySize(const std::filesystem::path& directory,
                                            bool recurse)
       {
          uintmax_t size = 0;
 
          const auto& path = directory;
-         for (auto itDir = boost::filesystem::directory_iterator(path); itDir != boost::filesystem::directory_iterator(); ++itDir)
+         for (auto itDir = std::filesystem::directory_iterator(path); itDir != std::filesystem::directory_iterator(); ++itDir)
          {
             if (is_directory(*itDir))
             {
@@ -67,45 +68,45 @@ namespace shared
       }
 
 
-      boost::filesystem::path CFilesystem::createTemporaryFolder()
+      std::filesystem::path CFilesystem::createTemporaryFolder()
       {
-         const auto tempPath = boost::filesystem::temp_directory_path() / boost::filesystem::unique_path();
+         const auto tempPath = std::filesystem::temp_directory_path() / CRandom::generateUUID();
          create_directories(tempPath);
          return tempPath;
       }
 
-      boost::filesystem::path CFilesystem::createTemporaryFilename()
+      std::filesystem::path CFilesystem::createTemporaryFilename()
       {
-         const auto tempPath = boost::filesystem::temp_directory_path();
+         const auto tempPath = std::filesystem::temp_directory_path();
          create_directories(tempPath);
-         return tempPath / boost::filesystem::unique_path();
+         return tempPath / CRandom::generateUUID();
       }
 
       bool CFilesystem::exists(const std::string& path)
       {
-         return boost::filesystem::exists(path);
+         return std::filesystem::exists(path);
       }
 
-      bool CFilesystem::exists(const boost::filesystem::path& path)
+      bool CFilesystem::exists(const std::filesystem::path& path)
       {
-         return boost::filesystem::exists(path);
+         return std::filesystem::exists(path);
       }
 
-      void CFilesystem::copyDirectoryContentTo(const boost::filesystem::path& sourceDirectory,
-                                               const boost::filesystem::path& destination)
+      void CFilesystem::copyDirectoryContentTo(const std::filesystem::path& sourceDirectory,
+                                               const std::filesystem::path& destination)
       {
-         if (!boost::filesystem::exists(sourceDirectory) || !is_directory(sourceDirectory))
+         if (!std::filesystem::exists(sourceDirectory) || !is_directory(sourceDirectory))
             throw std::runtime_error(
                "Copy directory failed : The folder (" + sourceDirectory.string() +
                ") to copy do not exists or is not a directory");
 
-         if (!boost::filesystem::exists(destination))
+         if (!std::filesystem::exists(destination))
             if (!create_directory(destination))
                throw std::runtime_error(
                   "Copy directory failed : destination directory " + destination.string() + " must exist");
 
-         for (boost::filesystem::directory_iterator file(sourceDirectory);
-              file != boost::filesystem::directory_iterator();
+         for (std::filesystem::directory_iterator file(sourceDirectory);
+              file != std::filesystem::directory_iterator();
               ++file)
          {
             try
@@ -119,29 +120,29 @@ namespace shared
                else
                {
                   // Found file: Copy
-                  copy_file(current, destination / current.filename(), boost::filesystem::copy_options::overwrite_existing);
+                  copy_file(current, destination / current.filename(), std::filesystem::copy_options::overwrite_existing);
                }
             }
-            catch (boost::filesystem::filesystem_error const& e)
+            catch (std::filesystem::filesystem_error const& e)
             {
                throw std::runtime_error(std::string("Copy directory failed : ") + e.what());
             }
          }
       }
 
-      bool CFilesystem::copyDirectoryRecursivelyTo(const boost::filesystem::path& source,
-                                                   const boost::filesystem::path& destination)
+      bool CFilesystem::copyDirectoryRecursivelyTo(const std::filesystem::path& source,
+                                                   const std::filesystem::path& destination)
       {
          try
          {
             // Check whether the function call is valid
-            if (!boost::filesystem::exists(source) || !is_directory(source))
+            if (!std::filesystem::exists(source) || !is_directory(source))
             {
                YADOMS_LOG(error) << "[CFilesystem::copyDir] : Source directory " << source.string() <<
                   " does not exist or is not a directory.";
                return false;
             }
-            if (boost::filesystem::exists(destination))
+            if (std::filesystem::exists(destination))
             {
                YADOMS_LOG(error) << "[CFilesystem::copyDir] : Destination directory " << destination.string() <<
                   " already exists.";
@@ -155,13 +156,13 @@ namespace shared
                return false;
             }
          }
-         catch (boost::filesystem::filesystem_error const& e)
+         catch (std::filesystem::filesystem_error const& e)
          {
             YADOMS_LOG(error) << "[CFilesystem::copyDir] : " << e.what();
             return false;
          }
          // Iterate through the source directory
-         for (boost::filesystem::directory_iterator file(source); file != boost::filesystem::directory_iterator(); ++file)
+         for (std::filesystem::directory_iterator file(source); file != std::filesystem::directory_iterator(); ++file)
          {
             try
             {
@@ -177,10 +178,10 @@ namespace shared
                else
                {
                   // Found file: Copy
-                  copy_file(current, destination / current.filename(), boost::filesystem::copy_options::overwrite_existing);
+                  copy_file(current, destination / current.filename(), std::filesystem::copy_options::overwrite_existing);
                }
             }
-            catch (boost::filesystem::filesystem_error const& e)
+            catch (std::filesystem::filesystem_error const& e)
             {
                YADOMS_LOG(error) << "[CFilesystem::copyDir] : " << e.what();
             }
@@ -188,29 +189,29 @@ namespace shared
          return true;
       }
 
-      void CFilesystem::remove(const boost::filesystem::path& path,
+      void CFilesystem::remove(const std::filesystem::path& path,
                                bool recursive)
       {
          if (!exists(path))
             return;
 
          if (recursive)
-            boost::filesystem::remove_all(path);
+            std::filesystem::remove_all(path);
          else
-            boost::filesystem::remove(path);
+            std::filesystem::remove(path);
       }
 
-      void CFilesystem::rename(const boost::filesystem::path& source,
-                               const boost::filesystem::path& destination)
+      void CFilesystem::rename(const std::filesystem::path& source,
+                               const std::filesystem::path& destination)
       {
-         return boost::filesystem::rename(source, destination);
+         return std::filesystem::rename(source, destination);
       }
 
-      void CFilesystem::makeExecutable(const boost::filesystem::path& file)
+      void CFilesystem::makeExecutable(const std::filesystem::path& file)
       {
-         boost::filesystem::permissions(file,
-                                        boost::filesystem::perms::add_perms
-                                        | boost::filesystem::perms::owner_exe | boost::filesystem::perms::group_exe);
+         std::filesystem::permissions(file,
+                                      std::filesystem::perms::owner_exec | std::filesystem::perms::group_exec,
+                                      std::filesystem::perm_options::add);
       }
    } // namespace tools 
 } // namespace shared

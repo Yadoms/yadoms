@@ -20,7 +20,7 @@ public:
         {
             test_common::Filesystem::removeDirectory(m_testDirectory);
         }
-        catch (boost::filesystem::filesystem_error&)
+        catch (std::filesystem::filesystem_error&)
         {
             // Under Windows, directory can be locked for a little duration after directory creation
             // So wait a bit and re-try
@@ -49,7 +49,7 @@ public:
         {
             test_common::Filesystem::removeDirectory(m_testDirectory);
         }
-        catch (boost::filesystem::filesystem_error&)
+        catch (std::filesystem::filesystem_error&)
         {
             // Under Windows, directory can be locked for a little duration after directory creation
             // So wait a bit and re-try

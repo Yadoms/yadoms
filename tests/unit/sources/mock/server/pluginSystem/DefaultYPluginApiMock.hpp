@@ -232,9 +232,9 @@ public:
       return m_defaultConfiguration;
    }
 
-   const boost::filesystem::path& getDataPath() const override
+   const std::filesystem::path& getDataPath() const override
    {
-      static const boost::filesystem::path path;
+      static const std::filesystem::path path;
       return path;
    }
 

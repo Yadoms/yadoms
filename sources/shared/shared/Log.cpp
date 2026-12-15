@@ -2,7 +2,7 @@
 #include "Log.h"
 #include "logInternal/LogStreamEnhanced.h"
 #include "process/CoutCerrConsoleLogChannel.h"
-#include <boost/filesystem.hpp>
+#include <filesystem>
 #include <spdlog/logger.h>
 #include <spdlog/sinks/daily_file_sink.h>
 #include <spdlog/spdlog.h>
@@ -55,10 +55,10 @@ namespace shared
             sinks.push_back(std::make_shared<process::CCoutCerrConsoleLogSink>());
          if (!logFilePath.empty())
          {
-            const boost::filesystem::path filePath(logFilePath);
+            const std::filesystem::path filePath(logFilePath);
             const auto directory = filePath.parent_path();
-            if (!directory.empty() && !boost::filesystem::exists(directory))
-               boost::filesystem::create_directories(directory);
+            if (!directory.empty() && !std::filesystem::exists(directory))
+               std::filesystem::create_directories(directory);
             sinks.push_back(std::make_shared<spdlog::sinks::daily_file_sink_mt>(logFilePath, 0, 0, false, 7));
          }
          if (sinks.empty())

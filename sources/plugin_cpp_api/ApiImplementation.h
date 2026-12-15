@@ -82,7 +82,7 @@ namespace plugin_cpp_api
                          const std::vector<boost::shared_ptr<const shared::plugin::yPluginApi::historization::IHistorizable>>& dataVect) override;
       boost::shared_ptr<const shared::plugin::information::IInformation> getInformation() const override;
       boost::shared_ptr<shared::CDataContainer> getConfiguration() override;
-      const boost::filesystem::path& getDataPath() const override;
+      const std::filesystem::path& getDataPath() const override;
       shared::event::CEventHandler& getEventHandler() override;
       boost::shared_ptr<const shared::plugin::information::IYadomsInformation> getYadomsInformation() const override;
       // [END] shared::script::yScriptApi::IYScriptApi implementation
@@ -92,7 +92,7 @@ namespace plugin_cpp_api
 
       void waitInitialized() const;
 
-      const boost::filesystem::path& getLogFile() const;
+      const std::filesystem::path& getLogFile() const;
       const std::string& getLogLevel() const;
 
    protected:
@@ -141,8 +141,8 @@ namespace plugin_cpp_api
       mutable boost::function1<bool, const plugin_IPC::toPlugin::msg&> m_onReceiveHook;
 
       boost::shared_ptr<shared::plugin::information::IInformation> m_pluginInformation;
-      boost::shared_ptr<const boost::filesystem::path> m_dataPath;
-      boost::shared_ptr<const boost::filesystem::path> m_logFile;
+      boost::shared_ptr<const std::filesystem::path> m_dataPath;
+      boost::shared_ptr<const std::filesystem::path> m_logFile;
       boost::shared_ptr<const std::string> m_logLevel;
    };
 } // namespace plugin_cpp_api	

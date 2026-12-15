@@ -31,7 +31,7 @@ namespace task::backup
       static void notifyProgress(const TaskProgressFunc& pFunctor,
                                  int progressPercentage,
                                  const std::string& message);
-      static void runRestoreScript(const boost::filesystem::path& tempDirectory);
+      static void runRestoreScript(const std::filesystem::path& tempDirectory);
       static void restartYadoms();
 
       const std::string _backupFileName;

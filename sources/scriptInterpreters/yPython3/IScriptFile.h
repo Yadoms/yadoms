@@ -17,13 +17,13 @@ public:
    /// \brief	Get the path name
    /// \return The path name
    //--------------------------------------------------------------
-   virtual const boost::filesystem::path& pathName() const = 0;
+   virtual const std::filesystem::path& pathName() const = 0;
 
    //--------------------------------------------------------------
    /// \brief	Get the parent path, as absolute path
    /// \return The parent path
    //--------------------------------------------------------------
-   virtual boost::filesystem::path abslouteParentPath() const = 0;
+   virtual std::filesystem::path abslouteParentPath() const = 0;
 
    //--------------------------------------------------------------
    /// \brief	Get the Python module name

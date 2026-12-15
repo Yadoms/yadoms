@@ -37,7 +37,7 @@ public:
    /// \param [in] packageJsonPath The package.json path
    //--------------------------------------------------------------
    void initializeWith(const boost::shared_ptr<shared::CDataContainer>& data,
-                       const boost::filesystem::path& packageJsonPath);
+                       const std::filesystem::path& packageJsonPath);
 
    //--------------------------------------------------------------
    /// \brief	    Just for test, not needed for real plugin

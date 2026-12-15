@@ -9,7 +9,7 @@ void CFakePluginConfiguration::initializeWith(const boost::shared_ptr<shared::CD
 }
 
 void CFakePluginConfiguration::initializeWith(const boost::shared_ptr<shared::CDataContainer>& data,
-                                              const boost::filesystem::path& packageJsonPath)
+                                              const std::filesystem::path& packageJsonPath)
 {
    m_configuration.initializeWith(data, packageJsonPath);
 }

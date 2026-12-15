@@ -32,7 +32,7 @@ namespace shared
       ///               This code must be executed in the module which the path is required,
       ///               so let it in the header file.
       //--------------------------------------------------------------
-      static inline boost::filesystem::path getModuleFullPath(void * ptr)
+      static inline std::filesystem::path getModuleFullPath(void * ptr)
       {
           void * ptrToUse = ptr;
           if(ptrToUse == NULL)
@@ -46,7 +46,7 @@ namespace shared
          } 
          
          /* We've got the path, construct a path from it */
-         return boost::filesystem::path(dl_info.dli_fname);
+         return std::filesystem::path(dl_info.dli_fname);
       }
 
       //--------------------------------------------------------------
@@ -54,7 +54,7 @@ namespace shared
       ///               This code must be executed in the module which the path is required,
       ///               so let it in the header file.
       //--------------------------------------------------------------
-      static inline boost::filesystem::path getModulePath(void * ptr = NULL)
+      static inline std::filesystem::path getModulePath(void * ptr = NULL)
       {
          return getModuleFullPath(ptr).parent_path();
       }

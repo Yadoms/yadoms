@@ -34,7 +34,7 @@ namespace pluginSystem
       //-----------------------------------------------------
       CYPluginApiImplementation(const boost::shared_ptr<const shared::plugin::information::IInformation>& pluginInformation,
                                 const boost::shared_ptr<const database::entities::CPlugin>& instanceData,
-                                boost::filesystem::path dataPath,
+                                std::filesystem::path dataPath,
                                 const boost::shared_ptr<IInstanceStateHandler>& instanceStateHandler,
                                 const boost::shared_ptr<database::IDataProvider>& dataProvider,
                                 const boost::shared_ptr<dataAccessLayer::IDeviceManager>& deviceManager,
@@ -113,7 +113,7 @@ namespace pluginSystem
                             IHistorizable>>& dataVect) override;
       boost::shared_ptr<const shared::plugin::information::IInformation> getInformation() const override;
       boost::shared_ptr<shared::CDataContainer> getConfiguration() override;
-      const boost::filesystem::path& getDataPath() const override;
+      const std::filesystem::path& getDataPath() const override;
       shared::event::CEventHandler& getEventHandler() override;
       boost::shared_ptr<const shared::plugin::information::IYadomsInformation> getYadomsInformation() const override;
       // [END] IYPluginApi implementation 
@@ -129,7 +129,7 @@ namespace pluginSystem
       //--------------------------------------------------------------
       /// \brief			The instance data path
       //--------------------------------------------------------------
-      const boost::filesystem::path _dataPath;
+      const std::filesystem::path _dataPath;
 
       //--------------------------------------------------------------
       /// \brief			The database accessor

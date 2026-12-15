@@ -67,7 +67,7 @@ namespace web
                         {
                            const auto localFilePath = m_rulesManager->getInterpreterPath(interpreter.first) / std::string(
                               "locales/" + requestedLocale + ".json");
-                           if (boost::filesystem::exists(localFilePath))
+                           if (std::filesystem::exists(localFilePath))
                            {
                               interpreterEntity.set("locales", shared::CDataContainer::make(localFilePath));
                               break;

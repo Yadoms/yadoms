@@ -11,7 +11,7 @@ namespace web::oatpp_server
    class CHttpPages final : public oatpp::web::server::HttpRequestHandler
    {
    public:
-      CHttpPages(boost::filesystem::path siteLocation,
+      CHttpPages(std::filesystem::path siteLocation,
                  boost::shared_ptr<IAuthentication> authentication);
       ~CHttpPages() override = default;
 
@@ -20,7 +20,7 @@ namespace web::oatpp_server
       // [END] oatpp::web::server::HttpRequestHandler Implementation
 
    private:
-      static std::string loadFile(const boost::filesystem::path& file);
+      static std::string loadFile(const std::filesystem::path& file);
       static const char* getMimeTypeFromPath(const std::string& path);
 
 
@@ -34,7 +34,7 @@ namespace web::oatpp_server
       static constexpr auto HeaderContentType = "Content-Type";
       static constexpr auto DefaultMimetype = "application/octet-stream";
 
-      const boost::filesystem::path m_siteLocation;
+      const std::filesystem::path m_siteLocation;
       boost::shared_ptr<IAuthentication> m_authentication;
    };
 }

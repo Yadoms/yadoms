@@ -39,7 +39,7 @@ void CRestore::onSetTaskId(const std::string& taskId)
 
 void CRestore::doWork(TaskProgressFunc pFunctor)
 {
-   boost::filesystem::path tempDirectory;
+   std::filesystem::path tempDirectory;
 
    try
    {
@@ -95,7 +95,7 @@ void CRestore::notifyProgress(const TaskProgressFunc& pFunctor,
       shared::CDataContainer::make());
 }
 
-void CRestore::runRestoreScript(const boost::filesystem::path& tempDirectory)
+void CRestore::runRestoreScript(const std::filesystem::path& tempDirectory)
 {
    static const auto ExecutablePath(BACKUP_RESTORATION_SCRIPT_FILENAME);
 

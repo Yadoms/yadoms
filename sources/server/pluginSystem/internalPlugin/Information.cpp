@@ -103,12 +103,12 @@ namespace pluginSystem
                    "email": {
                      "name": "Email",
                      "description": "L'adresse email du destinataire",
-                     "regexErrorMessage": "Doit correspondre à une adresse email valide"
+                     "regexErrorMessage": "Doit correspondre ï¿½ une adresse email valide"
                    },
                    "mobile" : {
                      "name": "Mobile",
-                     "description": "Le numéro de téléphone mobile du destinataire : (format international : +33601020304) ",
-                     "regexErrorMessage": "Doit correspondre à un numéro de téléphone valide : commence par +, pas d'espace, de tiret, de () "
+                     "description": "Le numï¿½ro de tï¿½lï¿½phone mobile du destinataire : (format international : +33601020304) ",
+                     "regexErrorMessage": "Doit correspondre ï¿½ un numï¿½ro de tï¿½lï¿½phone valide : commence par +, pas d'espace, de tiret, de () "
                    }
                  }
                })"));
@@ -138,9 +138,9 @@ namespace pluginSystem
          return m_package;
       }
 
-      const boost::filesystem::path& CInformation::getPath() const
+      const std::filesystem::path& CInformation::getPath() const
       {
-         static const boost::filesystem::path Dummy;
+         static const std::filesystem::path Dummy;
          return Dummy;
       }
 

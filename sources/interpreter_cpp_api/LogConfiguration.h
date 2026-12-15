@@ -12,7 +12,7 @@ namespace interpreter_cpp_api
       virtual ~CLogConfiguration();
 
       void configure(const std::string& logLevel,
-                     boost::filesystem::path& logfilepath);
+                     std::filesystem::path& logfilepath);
    };
 } // namespace interpreter_cpp_api
 

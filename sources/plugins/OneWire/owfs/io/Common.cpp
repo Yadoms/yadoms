@@ -8,7 +8,7 @@ namespace owfs
 {
    namespace io
    {
-      std::string CCommon::read(const boost::filesystem::path& valuePath)
+      std::string CCommon::read(const std::filesystem::path& valuePath)
       {
          YADOMS_LOG(debug) << "Read " << valuePath << "...";
          std::ifstream file(valuePath.string());
@@ -21,7 +21,7 @@ namespace owfs
          return sLine;
       }
 
-      void CCommon::write(const boost::filesystem::path& valuePath, const std::string& value)
+      void CCommon::write(const std::filesystem::path& valuePath, const std::string& value)
       {
          YADOMS_LOG(debug) << "Write " << valuePath << " to " << value;
          std::ofstream file(valuePath.string());

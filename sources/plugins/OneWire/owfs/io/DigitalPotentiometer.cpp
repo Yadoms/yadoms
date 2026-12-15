@@ -6,9 +6,9 @@ namespace owfs
 {
    namespace io
    {
-      CDigitalPotentiometer::CDigitalPotentiometer(const boost::filesystem::path& devicePath)
-         :m_modePath(devicePath / boost::filesystem::path("chargepump")),
-         m_dimPath(devicePath / boost::filesystem::path("wiper"))
+      CDigitalPotentiometer::CDigitalPotentiometer(const std::filesystem::path& devicePath)
+         :m_modePath(devicePath / std::filesystem::path("chargepump")),
+         m_dimPath(devicePath / std::filesystem::path("wiper"))
       {
       }
 

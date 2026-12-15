@@ -31,12 +31,12 @@ namespace plugin_cpp_api
       boost::shared_ptr<const shared::CDataContainer> getDeviceDynamicConfigurationSchema() const override;
       boost::shared_ptr<const shared::CDataContainer> getLabels(const std::vector<std::string>& locales) const override;
       boost::shared_ptr<const shared::CDataContainer> getPackage() const override;
-      const boost::filesystem::path& getPath() const override;
+      const std::filesystem::path& getPath() const override;
       // [END] shared::plugin::information::IInformation implementation
 
    private:
       boost::shared_ptr<const plugin_IPC::toPlugin::Information> m_buffer;
-      const boost::filesystem::path m_path;
+      const std::filesystem::path m_path;
       shared::versioning::CSemVer m_version;
    };
 } // namespace plugin_cpp_api	

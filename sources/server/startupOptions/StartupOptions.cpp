@@ -376,7 +376,7 @@ std::string CStartupOptions::getLogLevel() const
    return m_configContainer.getString("server.logLevel", "information");
 }
 
-boost::filesystem::path CStartupOptions::getLogPath() const
+std::filesystem::path CStartupOptions::getLogPath() const
 {
    return m_configContainer.getString("server.logPath", "logs");
 }
@@ -406,12 +406,12 @@ std::string CStartupOptions::getWebServerInitialPath() const
    return m_configContainer.getString("server.www", "www");
 }
 
-boost::filesystem::path CStartupOptions::getWebServerHttpsCertificateFile() const
+std::filesystem::path CStartupOptions::getWebServerHttpsCertificateFile() const
 {
    return m_configContainer.getString("openSSL.server.certificateFile", {});
 }
 
-boost::filesystem::path CStartupOptions::getWebServerHttpsPrivateKeyFile() const
+std::filesystem::path CStartupOptions::getWebServerHttpsPrivateKeyFile() const
 {
    return m_configContainer.getString("openSSL.server.privateKeyFile", {});
 }

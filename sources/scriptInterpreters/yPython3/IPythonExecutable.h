@@ -33,7 +33,7 @@ public:
    /// \brief	Get executable path
    /// \return the full (relative) Python executable path (empty if inSystemPath returns true)
    //--------------------------------------------------------------
-   virtual boost::filesystem::path path() const = 0;
+   virtual std::filesystem::path path() const = 0;
 
    //--------------------------------------------------------------
    /// \brief	Get executable filename

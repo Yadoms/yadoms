@@ -7,7 +7,7 @@ namespace owfs
 {
    namespace io
    {
-      CTemperatureIo::CTemperatureIo(const boost::filesystem::path& devicePath)
+      CTemperatureIo::CTemperatureIo(const std::filesystem::path& devicePath)
          :m_binaryIos(boost::make_shared<CMultiSwitch>(devicePath, CMultiSwitch::kUnitIsUppercaseLetter)),
          m_temperatureIo(boost::make_shared<CTemperature>(devicePath))
       {

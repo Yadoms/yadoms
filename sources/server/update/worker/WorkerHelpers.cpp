@@ -2,7 +2,6 @@
 #include "WorkerHelpers.h"
 #include <Poco/Exception.h>
 
-#include <Poco/Path.h>
 #include <shared/Log.h>
 #include <shared/DataContainer.h>
 #include <shared/http/UrlHelpers.h>
@@ -22,7 +21,7 @@ namespace update
 {
    namespace worker
    {
-      boost::filesystem::path CWorkerHelpers::downloadPackage(const std::string& downloadUrl,
+      std::filesystem::path CWorkerHelpers::downloadPackage(const std::string& downloadUrl,
                                                               WorkerProgressFunc callback,
                                                               const std::string& function,
                                                               float min,
@@ -40,7 +39,7 @@ namespace update
                                 });
       }
 
-      boost::filesystem::path CWorkerHelpers::downloadPackageAndVerify(const std::string& downloadUrl,
+      std::filesystem::path CWorkerHelpers::downloadPackageAndVerify(const std::string& downloadUrl,
                                                                        const std::string& md5Hash,
                                                                        WorkerProgressFunc callback,
                                                                        const std::string& function,
@@ -60,7 +59,7 @@ namespace update
                                          });
       }
 
-      boost::filesystem::path CWorkerHelpers::downloadPackage(const std::string& downloadUrl)
+      std::filesystem::path CWorkerHelpers::downloadPackage(const std::string& downloadUrl)
       {
          return downloadPackage(downloadUrl,
                                 [](const std::string& message, float progress)
@@ -70,7 +69,7 @@ namespace update
                                 });
       }
 
-      boost::filesystem::path CWorkerHelpers::downloadPackage(const std::string& downloadUrl,
+      std::filesystem::path CWorkerHelpers::downloadPackage(const std::string& downloadUrl,
                                                               shared::http::CFileDownloader::OnProgressFunc
                                                               progressReporter)
       {
@@ -88,7 +87,7 @@ namespace update
       }
 
 
-      boost::filesystem::path CWorkerHelpers::downloadPackageAndVerify(const std::string& downloadUrl,
+      std::filesystem::path CWorkerHelpers::downloadPackageAndVerify(const std::string& downloadUrl,
                                                                        const std::string& md5Hash,
                                                                        shared::http::CFileDownloader::OnProgressFunc
                                                                        progressReporter)
@@ -108,7 +107,7 @@ namespace update
       }
 
 
-      boost::filesystem::path CWorkerHelpers::deployPackage(const boost::filesystem::path& downloadedPackage,
+      std::filesystem::path CWorkerHelpers::deployPackage(const std::filesystem::path& downloadedPackage,
                                                             const std::string& outputDirectory)
       {
          /*
@@ -120,7 +119,7 @@ namespace update
          */
 
          //determine a random folder name (the folder name is the item name; but it it not known here)
-         boost::filesystem::path tempItemFolder(outputDirectory);
+         std::filesystem::path tempItemFolder(outputDirectory);
          tempItemFolder.append(shared::tools::CRandom::generateUUID());
 
          try
@@ -134,13 +133,12 @@ namespace update
             try
             {
                //read package.json file and get the item name
-               Poco::Path packageJsonPath(tempItemFolder.string());
-               packageJsonPath.append("package.json");
+               const auto packageJsonPath = tempItemFolder / "package.json";
 
-               YADOMS_LOG(debug) << "Read " << packageJsonPath.toString() << "...";
+               YADOMS_LOG(debug) << "Read " << packageJsonPath.string() << "...";
 
                shared::CDataContainer packageJson;
-               const auto packageJsonPathString = packageJsonPath.toString();
+               const auto packageJsonPathString = packageJsonPath.string();
                packageJson.deserializeFromFile(packageJsonPathString);
 
                //retrieve the plugin name
@@ -149,7 +147,7 @@ namespace update
 
                try
                {
-                  boost::filesystem::path realItemFolder(outputDirectory);
+                  std::filesystem::path realItemFolder(outputDirectory);
                   realItemFolder.append(itemName);
 
                   //if item directory already exists, remove it

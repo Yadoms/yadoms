@@ -1811,8 +1811,8 @@ void bench_cdatacontainer(unsigned int itemCount)
 		dcread.deserializeFromFile("benchmark.json");
 		MEASURE_DURATION_STOP("Reading file benchmark.json");
 
-		std::cout << "[ic=" << itemCount << "] " << "Filesize is " << boost::filesystem::file_size("benchmark.json") << " bytes\n";
-		boost::filesystem::remove("benchmark.json");
+		std::cout << "[ic=" << itemCount << "] " << "Filesize is " << std::filesystem::file_size("benchmark.json") << " bytes\n";
+		std::filesystem::remove("benchmark.json");
 	}
 	catch (...)
 	{

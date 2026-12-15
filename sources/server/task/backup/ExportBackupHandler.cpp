@@ -33,7 +33,7 @@ int CExportBackupHandler::maxTries()
    return 3;
 }
 
-bool CExportBackupHandler::checkEnoughSpace(const boost::filesystem::path& tempFolder)
+bool CExportBackupHandler::checkEnoughSpace(const std::filesystem::path& tempFolder)
 {
    uintmax_t neededSpace = 0;
 
@@ -64,10 +64,10 @@ bool CExportBackupHandler::checkEnoughSpace(const boost::filesystem::path& tempF
    YADOMS_LOG(information) << "  Total : " << neededSpace;
 
    // Apply 5% margin
-   return boost::filesystem::space(tempFolder).available > (neededSpace * 105 / 100);
+   return std::filesystem::space(tempFolder).available > (neededSpace * 105 / 100);
 }
 
-void CExportBackupHandler::collectDataTo(const boost::filesystem::path& tempFolder,
+void CExportBackupHandler::collectDataTo(const std::filesystem::path& tempFolder,
                                          std::function<void(int)> onProgressionPercentFct)
 {
    // Backup database (1 -> 70%)
@@ -94,7 +94,7 @@ void CExportBackupHandler::collectDataTo(const boost::filesystem::path& tempFold
    onProgressionPercentFct(95);
 
    // Backup yadoms.ini file (96 -> 100%)
-   boost::system::error_code ec;
-   boost::filesystem::copy_file("yadoms.ini", tempFolder / "yadoms.ini", ec);
+   std::error_code ec;
+   std::filesystem::copy_file("yadoms.ini", tempFolder / "yadoms.ini", ec);
    onProgressionPercentFct(100);
 }

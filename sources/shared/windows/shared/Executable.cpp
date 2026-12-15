@@ -13,7 +13,7 @@ namespace shared
 
    std::string CExecutable::ToExeName(const std::string& fileName)
    {
-      boost::filesystem::path exeFile(fileName);
+      std::filesystem::path exeFile(fileName);
       return exeFile.stem().string();
    }
 

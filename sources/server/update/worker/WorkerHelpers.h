@@ -3,7 +3,7 @@
 #include <shared/http/FileDownloader.h>
 #include <functional>
 #include <boost/optional/optional.hpp>
-#include <boost/filesystem/path.hpp>
+#include <filesystem>
 
 namespace update
 {
@@ -36,7 +36,7 @@ namespace update
          ///\param [in] max         The global progression when download ends
          ///\return The package local path
          //---------------------------------------------
-         static boost::filesystem::path downloadPackage(const std::string& downloadUrl,
+         static std::filesystem::path downloadPackage(const std::string& downloadUrl,
                                                         WorkerProgressFunc callback,
                                                         const std::string& function,
                                                         float min,
@@ -52,7 +52,7 @@ namespace update
          ///\param [in] max         The global progression when download ends
          ///\return The package local path
          //---------------------------------------------
-         static boost::filesystem::path downloadPackageAndVerify(const std::string& downloadUrl,
+         static std::filesystem::path downloadPackageAndVerify(const std::string& downloadUrl,
                                                                  const std::string& md5Hash,
                                                                  WorkerProgressFunc callback,
                                                                  const std::string& function,
@@ -64,7 +64,7 @@ namespace update
          ///\param [in] downloadUrl  The downloaded package URL
          ///\return The package local path
          //---------------------------------------------
-         static boost::filesystem::path downloadPackage(const std::string& downloadUrl);
+         static std::filesystem::path downloadPackage(const std::string& downloadUrl);
 
          //---------------------------------------------
          ///\brief   Download a package
@@ -72,7 +72,7 @@ namespace update
          ///\param [in] progressReporter  The progress report callback
          ///\return The package local path
          //---------------------------------------------
-         static boost::filesystem::path downloadPackage(const std::string& downloadUrl,
+         static std::filesystem::path downloadPackage(const std::string& downloadUrl,
                                                         shared::http::CFileDownloader::OnProgressFunc progressReporter);
 
          //---------------------------------------------
@@ -82,7 +82,7 @@ namespace update
          ///\param [in] progressReporter  The progress report callback
          ///\return The package local path
          //---------------------------------------------
-         static boost::filesystem::path downloadPackageAndVerify(const std::string& downloadUrl,
+         static std::filesystem::path downloadPackageAndVerify(const std::string& downloadUrl,
                                                                  const std::string& md5Hash,
                                                                  shared::http::CFileDownloader::OnProgressFunc
                                                                  progressReporter);
@@ -93,7 +93,7 @@ namespace update
          ///\param [in] outputDirectory  The output base path (plugins folder for example)
          ///\return The deployed directory
          //---------------------------------------------
-         static boost::filesystem::path deployPackage(const boost::filesystem::path& downloadedPackage,
+         static std::filesystem::path deployPackage(const std::filesystem::path& downloadedPackage,
                                                       const std::string& outputDirectory);
 
       private:

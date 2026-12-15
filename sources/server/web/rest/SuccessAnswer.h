@@ -10,7 +10,7 @@ namespace web::rest
       explicit CSuccessAnswer(const shared::CDataContainer& result);
       explicit CSuccessAnswer(std::string result,
                               const EContentType& contentType = EContentType::kPlainText);
-      explicit CSuccessAnswer(const boost::filesystem::path& file,
+      explicit CSuccessAnswer(const std::filesystem::path& file,
                               const EContentType& contentType = EContentType::kOctetStream);
       ~CSuccessAnswer() override = default;
 

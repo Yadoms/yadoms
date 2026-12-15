@@ -27,11 +27,11 @@ void CConfiguration::initializeWith(const boost::shared_ptr<shared::CDataContain
       {
          m_isOwfsMode = configurationData.get<bool>("linuxMode.content.owfs.radio");
          if (m_isOwfsMode)
-            m_owfsMountPoint = boost::filesystem::path(configurationData.get<std::string>("linuxMode.content.owfs.content.mountPoint"));
+            m_owfsMountPoint = std::filesystem::path(configurationData.get<std::string>("linuxMode.content.owfs.content.mountPoint"));
 
          m_isKernelMode = configurationData.get<bool>("linuxMode.content.kernel.radio");
          if (m_isKernelMode)
-            m_kernelMountPoint = boost::filesystem::path(configurationData.get<std::string>("linuxMode.content.kernel.content.mountPoint"));
+            m_kernelMountPoint = std::filesystem::path(configurationData.get<std::string>("linuxMode.content.kernel.content.mountPoint"));
       }
    }
    catch (const shared::exception::CException& e)
@@ -50,12 +50,12 @@ bool CConfiguration::isKernelMode() const
    return m_isKernelMode;
 }
 
-const boost::filesystem::path& CConfiguration::getOwfsMountPoint() const
+const std::filesystem::path& CConfiguration::getOwfsMountPoint() const
 {
    return m_owfsMountPoint;
 }
 
-const boost::filesystem::path& CConfiguration::getKernelMountPoint() const
+const std::filesystem::path& CConfiguration::getKernelMountPoint() const
 {
    return m_kernelMountPoint;
 }

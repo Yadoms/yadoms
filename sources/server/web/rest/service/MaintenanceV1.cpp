@@ -165,7 +165,7 @@ namespace web
                      shared::CDataContainer result;
                      result.createArray("backups");
                      // Check all subdirectories in plugin path
-                     for (boost::filesystem::directory_iterator i(backup); i != boost::filesystem::directory_iterator();
+                     for (std::filesystem::directory_iterator i(backup); i != std::filesystem::directory_iterator();
                           ++i)
                      {
                         if (is_regular_file(i->path()))
@@ -175,7 +175,10 @@ namespace web
 
                            auto fileSize = file_size(i->path());
 
-                           const auto lastWriteTimeT = last_write_time(i->path());
+                           const auto lastWriteFileTime = last_write_time(i->path());
+                           const auto sctp = std::chrono::time_point_cast<std::chrono::system_clock::duration>(
+                              lastWriteFileTime - std::filesystem::file_time_type::clock::now() + std::chrono::system_clock::now());
+                           const auto lastWriteTimeT = std::chrono::system_clock::to_time_t(sctp);
                            auto lastWriteTimePosix = boost::date_time::c_local_adjustor<boost::posix_time::ptime>::
                               utc_to_local(
                                  boost::posix_time::from_time_t(lastWriteTimeT));
@@ -219,8 +222,8 @@ namespace web
                   const auto backup = m_pathProvider->backupPath();
                   if (exists(backup / urlToDelete))
                   {
-                     boost::system::error_code ec;
-                     if (boost::filesystem::remove(backup / urlToDelete, ec))
+                     std::error_code ec;
+                     if (std::filesystem::remove(backup / urlToDelete, ec))
                         return poco::CRestResult::GenerateSuccess();
                      return poco::CRestResult::GenerateError(ec.message());
                   }
@@ -286,11 +289,11 @@ namespace web
             {
                const auto backupPath = m_pathProvider->backupPath();
 
-               boost::system::error_code ec;
+               std::error_code ec;
                std::string errors;
                std::vector<shared::CDataContainer> files;
                // Check all subdirectories in plugin path
-               for (boost::filesystem::directory_iterator i(backupPath); i != boost::filesystem::directory_iterator();
+               for (std::filesystem::directory_iterator i(backupPath); i != std::filesystem::directory_iterator();
                     ++i)
                {
                   if (is_regular_file(i->path()))
@@ -298,7 +301,7 @@ namespace web
                      if (!boost::starts_with(i->path().filename().string(), "backup_"))
                         continue;
 
-                     if (!boost::filesystem::remove(i->path(), ec))
+                     if (!std::filesystem::remove(i->path(), ec))
                         errors += ec.message() + '\n';
                   }
                }
@@ -441,7 +444,7 @@ namespace web
 
                if (!backupPath.empty() && exists(backupPath) && is_directory(backupPath))
                {
-                  for (boost::filesystem::directory_iterator i(backupPath); i != boost::filesystem::directory_iterator()
+                  for (std::filesystem::directory_iterator i(backupPath); i != std::filesystem::directory_iterator()
                        ; ++i)
                   {
                      if (i->path().filename().string() != "logs.zip")
@@ -451,7 +454,10 @@ namespace web
                      {
                         const auto fileSize = file_size(i->path());
 
-                        const auto lastWriteTimeT = last_write_time(i->path());
+                        const auto lastWriteFileTime = last_write_time(i->path());
+                        const auto sctp = std::chrono::time_point_cast<std::chrono::system_clock::duration>(
+                           lastWriteFileTime - std::filesystem::file_time_type::clock::now() + std::chrono::system_clock::now());
+                        const auto lastWriteTimeT = std::chrono::system_clock::to_time_t(sctp);
                         const auto lastWriteTimePosix = boost::date_time::c_local_adjustor<boost::posix_time::ptime>::
                            utc_to_local(
                               boost::posix_time::from_time_t(lastWriteTimeT));
@@ -488,9 +494,9 @@ namespace web
             {
                const auto backupPath = m_pathProvider->backupPath();
 
-               boost::system::error_code ec;
+               std::error_code ec;
                std::string errors;
-               for (boost::filesystem::directory_iterator i(backupPath); i != boost::filesystem::directory_iterator();
+               for (std::filesystem::directory_iterator i(backupPath); i != std::filesystem::directory_iterator();
                     ++i)
                {
                   if (is_regular_file(i->path()))
@@ -498,7 +504,7 @@ namespace web
                      if (i->path().filename().string() != "logs.zip")
                         continue;
 
-                     if (!boost::filesystem::remove(i->path(), ec))
+                     if (!std::filesystem::remove(i->path(), ec))
                         errors += ec.message() + '\n';
                   }
                }
@@ -565,7 +571,7 @@ namespace web
 
                if (!backupPath.empty() && exists(backupPath) && is_directory(backupPath))
                {
-                  for (boost::filesystem::directory_iterator i(backupPath); i != boost::filesystem::directory_iterator()
+                  for (std::filesystem::directory_iterator i(backupPath); i != std::filesystem::directory_iterator()
                        ; ++i)
                   {
                      if (i->path().filename().string() != "exportData.zip")
@@ -575,7 +581,10 @@ namespace web
                      {
                         const auto fileSize = file_size(i->path());
 
-                        const auto lastWriteTimeT = last_write_time(i->path());
+                        const auto lastWriteFileTime = last_write_time(i->path());
+                        const auto sctp = std::chrono::time_point_cast<std::chrono::system_clock::duration>(
+                           lastWriteFileTime - std::filesystem::file_time_type::clock::now() + std::chrono::system_clock::now());
+                        const auto lastWriteTimeT = std::chrono::system_clock::to_time_t(sctp);
                         const auto lastWriteTimePosix = boost::date_time::c_local_adjustor<boost::posix_time::ptime>::
                            utc_to_local(
                               boost::posix_time::from_time_t(lastWriteTimeT));

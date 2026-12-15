@@ -1,4 +1,4 @@
-﻿#include "stdafx.h"
+#include "stdafx.h"
 #include "Supervisor.h"
 #include <Poco/Net/NetException.h>
 #include <shared/Log.h>
@@ -320,12 +320,12 @@ std::unique_ptr<web::IWebServer> CSupervisor::createPocoBasedWebServer(
    bool useSsl,
    unsigned short securedPort,
    bool allowExternalAccess,
-   const boost::filesystem::path& webServerPath,
+   const std::filesystem::path& webServerPath,
    const boost::shared_ptr<std::vector<boost::shared_ptr<web::rest::service::IRestService>>>& restServices,
    const boost::shared_ptr<dataAccessLayer::IConfigurationManager>& configurationManager,
    bool skipPasswordCheck) const
 {
-   const auto aliases = boost::make_shared<std::map<std::string, boost::filesystem::path>>();
+   const auto aliases = boost::make_shared<std::map<std::string, std::filesystem::path>>();
    (*aliases)["plugins"] = m_pathProvider->pluginsPath();
    (*aliases)["scriptInterpreters"] = m_pathProvider->scriptInterpretersPath();
    (*aliases)["backups"] = m_pathProvider->backupPath();
@@ -359,9 +359,9 @@ std::unique_ptr<web::IWebServer> CSupervisor::createOatppBasedWebServer(
    unsigned short port,
    bool useHttps,
    unsigned short httpsPort,
-   const boost::filesystem::path& webServerPath,
-   const boost::filesystem::path& httpsLocalCertificateFile,
-   const boost::filesystem::path& httpsPrivateKeyFile,
+   const std::filesystem::path& webServerPath,
+   const std::filesystem::path& httpsLocalCertificateFile,
+   const std::filesystem::path& httpsPrivateKeyFile,
    const boost::shared_ptr<std::vector<boost::shared_ptr<web::rest::service::IRestService>>>& restServices,
    const boost::shared_ptr<dataAccessLayer::IConfigurationManager>& configurationManager,
    bool skipPasswordCheck,

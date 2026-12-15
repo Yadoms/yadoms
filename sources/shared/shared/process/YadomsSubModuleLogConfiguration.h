@@ -26,7 +26,7 @@ namespace shared
          /// \param [in] logfilepath   The log file path; spdlog rotates it daily.
          //--------------------------------------------------------------
          void configure(const std::string& logLevel,
-                        boost::filesystem::path& logfilepath);
+                        std::filesystem::path& logfilepath);
       };
    }
 } // namespace shared::process

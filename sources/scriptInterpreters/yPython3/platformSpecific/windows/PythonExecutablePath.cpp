@@ -9,9 +9,9 @@ const std::string CPythonExecutablePath::Python37StandardPath("C:\\python37");
 const std::string CPythonExecutablePath::InstallDir("InstallDir");
 const std::string CPythonExecutablePath::InstallPath("InstallPath");
 
-boost::shared_ptr<std::vector<boost::filesystem::path>> CPythonExecutablePath::getCommonPythonPaths()
+boost::shared_ptr<std::vector<std::filesystem::path>> CPythonExecutablePath::getCommonPythonPaths()
 {
-   auto paths = boost::make_shared<std::vector<boost::filesystem::path>>();
+   auto paths = boost::make_shared<std::vector<std::filesystem::path>>();
    try
    {
       getPyLauncherPath(HKEY_LOCAL_MACHINE, paths);
@@ -41,7 +41,7 @@ const std::string& CPythonExecutablePath::getExecutableName()
 }
 
 void CPythonExecutablePath::getPyLauncherPath(HKEY hKey,
-                                              boost::shared_ptr<std::vector<boost::filesystem::path>> paths)
+                                              boost::shared_ptr<std::vector<std::filesystem::path>> paths)
 {
    HKEY winRegistryKey32Bit = nullptr;
    if (RegOpenKeyExA(hKey, PyLauncher32BitPath.c_str(), 0, KEY_READ, &winRegistryKey32Bit) == ERROR_SUCCESS)
@@ -59,7 +59,7 @@ void CPythonExecutablePath::getPyLauncherPath(HKEY hKey,
 }
 
 void CPythonExecutablePath::fillPythonPath(HKEY hKey,
-                                           boost::shared_ptr<std::vector<boost::filesystem::path>> paths,
+                                           boost::shared_ptr<std::vector<std::filesystem::path>> paths,
                                            const bool defaultInstallDir)
 {
    DWORD dataType = 0;
@@ -98,7 +98,7 @@ void CPythonExecutablePath::fillPythonPath(HKEY hKey,
 }
 
 void CPythonExecutablePath::getPythonCorePath(HKEY hKey,
-                                              boost::shared_ptr<std::vector<boost::filesystem::path>> paths)
+                                              boost::shared_ptr<std::vector<std::filesystem::path>> paths)
 {
    HKEY pythonCoreKey = nullptr;
    if (RegOpenKeyExA(hKey, PythonCore32BitPath.c_str(), 0, KEY_READ, &pythonCoreKey) == ERROR_SUCCESS)
@@ -115,7 +115,7 @@ void CPythonExecutablePath::getPythonCorePath(HKEY hKey,
 
 void CPythonExecutablePath::getPythonCorePath(HKEY pythonCoreKey,
                                               HKEY rootKey,
-                                              boost::shared_ptr<std::vector<boost::filesystem::path>> paths)
+                                              boost::shared_ptr<std::vector<std::filesystem::path>> paths)
 {
    DWORD index = 0;
    char subKeyName[256];
@@ -138,7 +138,7 @@ void CPythonExecutablePath::getPythonCorePath(HKEY pythonCoreKey,
 void CPythonExecutablePath::fillPythonPathByPyCore(HKEY hKey,
                                                    const std::string& subKey,
                                                    const std::string& installedPythonVersion,
-                                                   boost::shared_ptr<std::vector<boost::filesystem::path>> paths)
+                                                   boost::shared_ptr<std::vector<std::filesystem::path>> paths)
 {
    const std::string versionKeyPath = subKey + "\\" + installedPythonVersion;
 

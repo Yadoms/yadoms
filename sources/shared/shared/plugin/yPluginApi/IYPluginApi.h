@@ -539,7 +539,7 @@ namespace shared::plugin::yPluginApi
             ///             This folder is unique per each plugin instance.
             ///             Note that this is folder is included in backup.
       //-----------------------------------------------------
-      virtual const boost::filesystem::path& getDataPath() const = 0;
+      virtual const std::filesystem::path& getDataPath() const = 0;
 
       //----------------------------------------------------------------------------------------------------------------
       //----------------------------------------------------------------------------------------------------------------

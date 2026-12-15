@@ -30,12 +30,12 @@ int CExportAcquisitionsHandler::maxTries()
    return 1;
 }
 
-bool CExportAcquisitionsHandler::checkEnoughSpace(const boost::filesystem::path& tempFolder)
+bool CExportAcquisitionsHandler::checkEnoughSpace(const std::filesystem::path& tempFolder)
 {
    return true;
 }
 
-void CExportAcquisitionsHandler::collectDataTo(const boost::filesystem::path& tempFolder,
+void CExportAcquisitionsHandler::collectDataTo(const std::filesystem::path& tempFolder,
                                                std::function<void(int)> onProgressionPercentFct)
 {
    std::ofstream outfile((tempFolder / "exportAcquisitions.csv").string());

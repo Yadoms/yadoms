@@ -19,7 +19,7 @@ namespace interpreter_cpp_api
       return m_scriptInstanceId;
    }
 
-   const boost::filesystem::path& CPurgeScriptLog::getScriptLogPath() const
+   const std::filesystem::path& CPurgeScriptLog::getScriptLogPath() const
    {
       return m_scriptLogPath;
    }

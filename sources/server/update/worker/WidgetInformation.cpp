@@ -6,7 +6,7 @@ namespace update
 {
    namespace worker
    {
-      CWidgetInformation::CWidgetInformation(const boost::filesystem::path& path)
+      CWidgetInformation::CWidgetInformation(const std::filesystem::path& path)
          : m_path(path)
       {
          shared::CDataContainer package;
@@ -62,7 +62,7 @@ namespace update
          return m_type;
       }
 
-      const boost::filesystem::path& CWidgetInformation::getPath() const
+      const std::filesystem::path& CWidgetInformation::getPath() const
       {
          return m_path;
       }

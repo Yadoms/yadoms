@@ -86,7 +86,7 @@ bool CExportData::isCancellable() const
 
 void CExportData::doWork(int currentTry)
 {
-   boost::filesystem::path tempFolder;
+   std::filesystem::path tempFolder;
    try
    {
       tempFolder = prepare();
@@ -148,9 +148,9 @@ void CExportData::doWork(int currentTry)
    doWork(currentTry);
 }
 
-boost::filesystem::path CExportData::prepare() const
+std::filesystem::path CExportData::prepare() const
 {
-   auto tempFolder = boost::filesystem::temp_directory_path() / "exportData";
+   auto tempFolder = std::filesystem::temp_directory_path() / "exportData";
 
    if (!_exportDataHandler->checkEnoughSpace(tempFolder.parent_path()))
    {
@@ -158,15 +158,15 @@ boost::filesystem::path CExportData::prepare() const
       throw shared::exception::CException("No enough space in " + tempFolder.string() + " to extract data");
    }
 
-   if (boost::filesystem::exists(tempFolder))
+   if (std::filesystem::exists(tempFolder))
    {
       YADOMS_LOG(debug) << "Deleting " << tempFolder << " and its content";
-      boost::filesystem::remove_all(tempFolder);
-      boost::filesystem::remove(tempFolder);
+      std::filesystem::remove_all(tempFolder);
+      std::filesystem::remove(tempFolder);
    }
 
    YADOMS_LOG(debug) << "Create " << tempFolder;
-   if (!boost::filesystem::create_directory(tempFolder))
+   if (!std::filesystem::create_directory(tempFolder))
    {
       YADOMS_LOG(error) << "Fail to create folder " << tempFolder;
       throw shared::exception::CException("fail to create export data folder");
@@ -175,11 +175,11 @@ boost::filesystem::path CExportData::prepare() const
    return tempFolder;
 }
 
-boost::filesystem::path CExportData::makeZipArchive(const boost::filesystem::path& tempFolder)
+std::filesystem::path CExportData::makeZipArchive(const std::filesystem::path& tempFolder)
 {
    // Create if needed the backup folder
-   if (!boost::filesystem::exists(_pathProvider->backupPath()))
-      boost::filesystem::create_directory(_pathProvider->backupPath());
+   if (!std::filesystem::exists(_pathProvider->backupPath()))
+      std::filesystem::create_directory(_pathProvider->backupPath());
 
    // Zip folder content (51 -> 98)
    auto dateAsIsoString = boost::posix_time::to_iso_string(shared::currentTime::Provider().now());
@@ -191,14 +191,14 @@ boost::filesystem::path CExportData::makeZipArchive(const boost::filesystem::pat
    (boost::format("%1%_%2%.zip.inprogress") % _exportDataHandler->taskName() %
       dateAsIsoString).str();
 
-   boost::filesystem::remove(zipFilenameFinal);
-   boost::filesystem::remove(zipFilename);
+   std::filesystem::remove(zipFilenameFinal);
+   std::filesystem::remove(zipFilename);
 
    try
    {
-      _fileCountToZip = std::count_if(boost::filesystem::recursive_directory_iterator(tempFolder),
-                                      boost::filesystem::recursive_directory_iterator(),
-                                      static_cast<bool(*)(const boost::filesystem::path&)>(boost::filesystem::is_regular_file));
+      _fileCountToZip = std::count_if(std::filesystem::recursive_directory_iterator(tempFolder),
+                                      std::filesystem::recursive_directory_iterator(),
+                                      static_cast<bool(*)(const std::filesystem::path&)>(std::filesystem::is_regular_file));
       _currentFileCount = 0;
 
       CArchivePtr archive(archive_write_new(), &archive_write_free);
@@ -209,11 +209,11 @@ boost::filesystem::path CExportData::makeZipArchive(const boost::filesystem::pat
       if (archive_write_open_filename(archive.get(), zipFilename.string().c_str()) != ARCHIVE_OK)
          throw std::runtime_error(getArchiveError(archive.get(), "Failed to open ZIP archive"));
 
-      for (const auto& sourcePath : boost::filesystem::recursive_directory_iterator(tempFolder))
+      for (const auto& sourcePath : std::filesystem::recursive_directory_iterator(tempFolder))
       {
          const auto status = sourcePath.symlink_status();
-         const auto isDirectory = boost::filesystem::is_directory(status);
-         const auto isRegularFile = boost::filesystem::is_regular_file(status);
+         const auto isDirectory = std::filesystem::is_directory(status);
+         const auto isRegularFile = std::filesystem::is_regular_file(status);
          if (!isDirectory && !isRegularFile)
             throw std::runtime_error("Unsupported export entry: " + sourcePath.path().string());
 
@@ -228,7 +228,7 @@ boost::filesystem::path CExportData::makeZipArchive(const boost::filesystem::pat
          std::ifstream input;
          if (isRegularFile)
          {
-            const auto fileSize = boost::filesystem::file_size(sourcePath.path());
+            const auto fileSize = std::filesystem::file_size(sourcePath.path());
             if (fileSize > static_cast<std::uintmax_t>(std::numeric_limits<la_int64_t>::max()))
                throw std::runtime_error("Export file is too large for ZIP format: " + sourcePath.path().string());
             archive_entry_set_size(entry.get(), static_cast<la_int64_t>(fileSize));
@@ -284,19 +284,19 @@ boost::filesystem::path CExportData::makeZipArchive(const boost::filesystem::pat
          throw std::runtime_error(getArchiveError(archive.get(), "Failed to finalize ZIP archive"));
 
       // Rename file from "{taskName}_{date}.zip.inprogress" to "{taskName}_{date}.zip"
-      boost::filesystem::rename(zipFilename, zipFilenameFinal);
+      std::filesystem::rename(zipFilename, zipFilenameFinal);
       return zipFilenameFinal;
    }
    catch (std::exception& ex)
    {
       YADOMS_LOG(error) << "Fail to create zip archive: " << ex.what();
-      boost::filesystem::remove(zipFilename);
+      std::filesystem::remove(zipFilename);
       throw;
    }
 }
 
-void CExportData::cleanup(const boost::filesystem::path& tempFolder)
+void CExportData::cleanup(const std::filesystem::path& tempFolder)
 {
-   boost::filesystem::remove_all(tempFolder);
-   boost::filesystem::remove(tempFolder);
+   std::filesystem::remove_all(tempFolder);
+   std::filesystem::remove(tempFolder);
 }

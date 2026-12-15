@@ -81,7 +81,7 @@ namespace interpreter_cpp_api
 
    void CInterpreterContext::waitDebugger(boost::shared_ptr<CApiImplementation> api) const
    {
-      if (boost::filesystem::exists(api->getInformation()->getPath() / "waitForDebuggerAtStart"))
+      if (std::filesystem::exists(api->getInformation()->getPath() / "waitForDebuggerAtStart"))
       {
          std::cout << "***********************************************" << std::endl;
          std::cout << " Wait for a debugger to attach current process " << std::endl;

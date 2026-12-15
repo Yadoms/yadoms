@@ -7,7 +7,7 @@ namespace shared
       //---------------------------------------------
       ///\brief Filesystem helpers
       //---------------------------------------------
-      class CFilesystem //TODO faire en sorte que ces fonctions soient utilisées partout dans le code plutôt que poco ou boost
+      class CFilesystem //TODO faire en sorte que ces fonctions soient utilisï¿½es partout dans le code plutï¿½t que poco ou boost
       {
       public:
          //---------------------------------------------
@@ -16,15 +16,15 @@ namespace shared
          ///\param [in] to  The reference path
          ///\return a new path pointing to 'from' and relative to 'to'
          //---------------------------------------------
-         static boost::filesystem::path makeRelative(const boost::filesystem::path& from,
-                                                     const boost::filesystem::path& to);
+         static std::filesystem::path makeRelative(const std::filesystem::path& from,
+                                                     const std::filesystem::path& to);
 
          //---------------------------------------------
          ///\brief Return file size
          ///\param filePath File path to return size
          ///\return the size in bytes
          //---------------------------------------------
-         static uintmax_t fileSize(const boost::filesystem::path& filePath);
+         static uintmax_t fileSize(const std::filesystem::path& filePath);
 
          //---------------------------------------------
          ///\brief Compute directory size
@@ -32,21 +32,21 @@ namespace shared
          ///\param [in] recurse True to compute directory tree size
          ///\return the size in bytes
          //---------------------------------------------
-         static uintmax_t directorySize(const boost::filesystem::path& directory,
+         static uintmax_t directorySize(const std::filesystem::path& directory,
                                         bool recurse = true);
 
          //---------------------------------------------
          ///\brief Get a temporary folder
          ///\return The temporary folder path
          //---------------------------------------------   
-         static boost::filesystem::path createTemporaryFolder();
+         static std::filesystem::path createTemporaryFolder();
 
          //---------------------------------------------
          ///\brief Get a temporary full path filename (file in temporary folder)
          ///\return The temporary filename
          ///\note Doesn't create the file
          //---------------------------------------------   
-         static boost::filesystem::path createTemporaryFilename();
+         static std::filesystem::path createTemporaryFilename();
 
          //---------------------------------------------
          ///\brief Check if a file/directory exists
@@ -60,15 +60,15 @@ namespace shared
          ///\param [in] path     The file/directory path to check
          ///\return true if exists, else false
          //---------------------------------------------   
-         static bool exists(const boost::filesystem::path& path);
+         static bool exists(const std::filesystem::path& path);
 
          //---------------------------------------------
          ///\brief Copy the directory content to a destination
          ///\param [in] sourceDirectory   The source directory (the directory itself is not copied; only its content)
          ///\param [in] destination       The destination directory 
          //---------------------------------------------   
-         static void copyDirectoryContentTo(const boost::filesystem::path& sourceDirectory,
-                                            const boost::filesystem::path& destination);
+         static void copyDirectoryContentTo(const std::filesystem::path& sourceDirectory,
+                                            const std::filesystem::path& destination);
 
          //---------------------------------------------
          ///\brief Copy the directory content to a destination recursively,
@@ -91,15 +91,15 @@ namespace shared
          //                      / file 4
          //
          //---------------------------------------------   
-         static bool copyDirectoryRecursivelyTo(const boost::filesystem::path& source,
-                                                const boost::filesystem::path& destination);
+         static bool copyDirectoryRecursivelyTo(const std::filesystem::path& source,
+                                                const std::filesystem::path& destination);
 
          //---------------------------------------------
          ///\brief Remove a file/directory 
          ///\param [in] path     The file/directory path to delete
          ///\param [in] recursive     if true remove directory content (only available for directories; ignored for files)
          //---------------------------------------------   
-         static void remove(const boost::filesystem::path& path,
+         static void remove(const std::filesystem::path& path,
                             bool recursive = true);
 
          //---------------------------------------------
@@ -107,14 +107,14 @@ namespace shared
          ///\param [in] source            The source file/directory
          ///\param [in] destination       The destination directory 
          //---------------------------------------------   
-         static void rename(const boost::filesystem::path& source,
-                            const boost::filesystem::path& destination);
+         static void rename(const std::filesystem::path& source,
+                            const std::filesystem::path& destination);
 
          //---------------------------------------------
          ///\brief Set file as executable
          ///\param [in] file              The file to add executable attribute
          //---------------------------------------------   
-         static void makeExecutable(const boost::filesystem::path& file);
+         static void makeExecutable(const std::filesystem::path& file);
       };
    } // namespace tools 
 } // namespace shared

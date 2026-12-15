@@ -240,7 +240,7 @@ void CZWave::checkVersionUpgrade(const boost::shared_ptr<yApi::IYPluginApi>& api
    const auto dataVersionFile = api->getDataPath() / "currentVersion.json";
    shared::CDataContainer dvc;
 
-   if(boost::filesystem::exists(dataVersionFile))
+   if(std::filesystem::exists(dataVersionFile))
    {
       try
       {
@@ -256,8 +256,8 @@ void CZWave::checkVersionUpgrade(const boost::shared_ptr<yApi::IYPluginApi>& api
                   YADOMS_LOG(information) << "The ZWave plugin started after an update. Cleaning " << api->getDataPath().string() << " folder...";
                   //an upgrade havve benn realized
                   //cleanup data folder
-                  boost::filesystem::remove_all(api->getDataPath());
-                  boost::filesystem::create_directory(api->getDataPath());
+                  std::filesystem::remove_all(api->getDataPath());
+                  std::filesystem::create_directory(api->getDataPath());
 
                   YADOMS_LOG(debug) << "The ZWave plugin started after an update. Cleaning " << api->getDataPath().string() << " folder... DONE";
                }

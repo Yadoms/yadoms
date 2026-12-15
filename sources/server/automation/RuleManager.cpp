@@ -111,7 +111,7 @@ namespace automation
       return m_interpreterManager->getInterpreters(includeNotAvailable);
    }
 
-   boost::filesystem::path CRuleManager::getInterpreterPath(const std::string& interpreterName)
+   std::filesystem::path CRuleManager::getInterpreterPath(const std::string& interpreterName)
    {
       for (const auto& interpreterInformation : m_interpreterManager->getAvailableInterpretersInformation())
       {

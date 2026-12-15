@@ -9,17 +9,17 @@ namespace automation
       {
       public:
          CPurgeScriptLog(int scriptProcessId,
-                         const boost::filesystem::path& scriptLogPath);
+                         const std::filesystem::path& scriptLogPath);
          virtual ~CPurgeScriptLog();
 
          // IPurgeScriptLog implementation
          int getScriptInstanceId() const override;
-         const boost::filesystem::path& getScriptLogPath() const override;
+         const std::filesystem::path& getScriptLogPath() const override;
          // [END] - IPurgeScriptLog implementation
 
       private:
          const int m_scriptProcessId;
-         const boost::filesystem::path& m_scriptLogPath;
+         const std::filesystem::path& m_scriptLogPath;
       };
    }
 } // namespace automation::interpreter

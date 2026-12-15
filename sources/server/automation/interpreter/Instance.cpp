@@ -19,7 +19,7 @@ namespace automation
 	namespace interpreter
 	{
       CInstance::CInstance(boost::shared_ptr<const shared::script::yInterpreterApi::IInformation> interpreterInformation,
-							 const boost::filesystem::path& logPath,
+							 const std::filesystem::path& logPath,
 							 boost::shared_ptr<shared::process::IProcess> process,
 							 boost::shared_ptr<IIpcAdapter> ipcAdapter)
          : m_interpreterInformation(std::move(interpreterInformation)),
@@ -120,9 +120,9 @@ namespace automation
 		}
 
 		void CInstance::startScript(int scriptInstanceId,
-									const boost::filesystem::path& scriptPath,
+									const std::filesystem::path& scriptPath,
 									const std::string& yScriptApiId,
-									const boost::filesystem::path& scriptLogPath) const
+									const std::filesystem::path& scriptLogPath) const
 		{
 			const auto request = boost::make_shared<CStartScript>(scriptInstanceId,
 																  scriptPath,
@@ -156,7 +156,7 @@ namespace automation
 		}
 
 		void CInstance::purgeScriptLog(int scriptInstanceId,
-									   const boost::filesystem::path& scriptLogPath) const
+									   const std::filesystem::path& scriptLogPath) const
 		{
 			const auto request(boost::make_shared<CPurgeScriptLog>(scriptInstanceId,
 																   scriptLogPath));

@@ -15,7 +15,7 @@ namespace owfs
          /// \brief	Constructor
          /// \param[in]	devicePath Device path
          //--------------------------------------------------------------
-         explicit CDigitalPotentiometer(const boost::filesystem::path& devicePath);
+         explicit CDigitalPotentiometer(const std::filesystem::path& devicePath);
 
          //--------------------------------------------------------------
          /// \brief	Destructor
@@ -34,8 +34,8 @@ namespace owfs
          //--------------------------------------------------------------
          /// \brief	OWFS device paths
          //--------------------------------------------------------------
-         const boost::filesystem::path m_modePath;
-         const boost::filesystem::path m_dimPath;
+         const std::filesystem::path m_modePath;
+         const std::filesystem::path m_dimPath;
       };
    }
 } // namespace owfs::io

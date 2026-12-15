@@ -765,7 +765,7 @@ void CMegatecUps::clearAutoTestRunningFlag() const
 {
 	try
 	{
-		boost::filesystem::remove(m_autoTestRunningFlagFilename);
+		std::filesystem::remove(m_autoTestRunningFlagFilename);
 	}
 	catch (const std::exception& e)
 	{
@@ -776,5 +776,5 @@ void CMegatecUps::clearAutoTestRunningFlag() const
 bool CMegatecUps::autoTestRunningFlagIsPresent() const
 {
 	// ReSharper disable once CppRedundantQualifier
-	return boost::filesystem::exists(m_autoTestRunningFlagFilename);
+	return std::filesystem::exists(m_autoTestRunningFlagFilename);
 }

@@ -10,7 +10,7 @@ namespace shared
 		CYadomsSubModuleLogConfiguration::~CYadomsSubModuleLogConfiguration() = default;
 
 		void CYadomsSubModuleLogConfiguration::configure(const std::string& logLevel,
-																		 boost::filesystem::path& logfilepath)
+																		 std::filesystem::path& logfilepath)
 		{
 			shared::CLog::configure(logLevel, logfilepath.string(), false);
 		}

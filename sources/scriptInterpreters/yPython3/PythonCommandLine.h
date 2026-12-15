@@ -14,8 +14,8 @@ public:
    /// \param[in] workingDirectory  From where to start Python
    /// \param[in] parameters        The command line arguments
    //--------------------------------------------------------------
-   CPythonCommandLine(const boost::filesystem::path& executablePath,
-                      const boost::filesystem::path& workingDirectory,
+   CPythonCommandLine(const std::filesystem::path& executablePath,
+                      const std::filesystem::path& workingDirectory,
                       const std::vector<std::string>& parameters);
 
    //--------------------------------------------------------------
@@ -24,14 +24,14 @@ public:
    virtual ~CPythonCommandLine();
 
    // ICommandLine Implementation
-   const boost::filesystem::path& executable() const override;
-   const boost::filesystem::path& workingDirectory() const override;
+   const std::filesystem::path& executable() const override;
+   const std::filesystem::path& workingDirectory() const override;
    const std::vector<std::string>& args() const override;
    // [END] ICommandLine Implementation
 
 private:
-   const boost::filesystem::path m_executable;
-   const boost::filesystem::path m_workingDirectory;
+   const std::filesystem::path m_executable;
+   const std::filesystem::path m_workingDirectory;
    const std::vector<std::string> m_args;
 };
 

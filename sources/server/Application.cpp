@@ -49,7 +49,7 @@ void CYadomsServer::initialize(Application& self)
 
    //first of all, change the working dir
    //in daemon mode, poco change dir to '/', (path provider create logs, data, dirs => so fails if working dir is '/')
-   const boost::filesystem::path workingDir(config().getString("application.path"));
+   const std::filesystem::path workingDir(config().getString("application.path"));
    current_path(workingDir.parent_path());
 
    m_pathProvider = boost::make_shared<CPathProvider>(m_startupOptions);

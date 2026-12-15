@@ -34,9 +34,9 @@ namespace web::oatpp_server
                  unsigned short port,
                  bool useHttps,
                  unsigned short httpsPort,
-                 const boost::filesystem::path& docRoot,
-                 const boost::filesystem::path& httpsLocalCertificateFile,
-                 const boost::filesystem::path& httpsPrivateKeyFile,
+                 const std::filesystem::path& docRoot,
+                 const std::filesystem::path& httpsLocalCertificateFile,
+                 const std::filesystem::path& httpsPrivateKeyFile,
                  const std::string& restKeywordBase,
                  boost::shared_ptr<std::vector<boost::shared_ptr<rest::service::IRestService>>> restServices,
                  const std::string& webSocketKeywordBase,
@@ -55,9 +55,9 @@ namespace web::oatpp_server
       void stop();
 
       static void refreshWebPagesRoutes(const std::shared_ptr<oatpp::web::server::HttpRouter>& httpRouter,
-                                        const boost::filesystem::path& docRoot,
+                                        const std::filesystem::path& docRoot,
                                         const boost::shared_ptr<IAuthentication>& authentication);
-      static void routeAllFiles(const boost::filesystem::path& rootFolder,
+      static void routeAllFiles(const std::filesystem::path& rootFolder,
                                 const std::shared_ptr<oatpp::web::server::HttpRouter>& httpRouter,
                                 const std::shared_ptr<CHttpPages>& pagesFiles);
       void refreshRestRoutes(const std::shared_ptr<oatpp::web::server::HttpRouter>& httpRouter,

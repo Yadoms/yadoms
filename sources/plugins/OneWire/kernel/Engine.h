@@ -39,7 +39,7 @@ namespace kernel
       /// \param[in] slavesFile The file containing the list of slave devices
       /// \param[inout] devices The list to complete with found devices
       //--------------------------------------------------------------
-      void scanNetworkNode(const boost::filesystem::path& slavesFile,
+      void scanNetworkNode(const std::filesystem::path& slavesFile,
                            std::map<std::string, boost::shared_ptr<device::IDevice> >& devices);
 
       //--------------------------------------------------------------
@@ -65,7 +65,7 @@ namespace kernel
       //--------------------------------------------------------------
       boost::shared_ptr<device::IDevice> createDevice(EOneWireFamily family,
                                                       const std::string& id,
-                                                      const boost::filesystem::path& devicePath) const;
+                                                      const std::filesystem::path& devicePath) const;
 
    private:
       //--------------------------------------------------------------

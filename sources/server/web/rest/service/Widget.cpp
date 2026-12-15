@@ -448,15 +448,15 @@ boost::shared_ptr<shared::serialization::IDataSerializable> CWidget::findWidgetP
          widgetPath += "/";
       widgetPath += "widgets";
 
-      const boost::filesystem::path someDir(widgetPath);
-      const boost::filesystem::directory_iterator endItr; // default construction yields past-the-end
+      const std::filesystem::path someDir(widgetPath);
+      const std::filesystem::directory_iterator endItr; // default construction yields past-the-end
 
-      if (boost::filesystem::exists(someDir) && boost::filesystem::is_directory(someDir))
+      if (std::filesystem::exists(someDir) && std::filesystem::is_directory(someDir))
       {
          result.createArray("package");
-         for (boost::filesystem::directory_iterator dirItr(someDir); dirItr != endItr; ++dirItr)
+         for (std::filesystem::directory_iterator dirItr(someDir); dirItr != endItr; ++dirItr)
          {
-            if (boost::filesystem::is_directory(*dirItr))
+            if (std::filesystem::is_directory(*dirItr))
             {
                //dirItr->m_path
                auto packageFile = dirItr->path().string();
@@ -464,9 +464,9 @@ boost::shared_ptr<shared::serialization::IDataSerializable> CWidget::findWidgetP
                   packageFile += "/";
                packageFile += "package.json";
 
-               boost::filesystem::path packageFileP(packageFile);
+               std::filesystem::path packageFileP(packageFile);
 
-               if (boost::filesystem::exists(packageFileP) && boost::filesystem::is_regular_file(packageFileP))
+               if (std::filesystem::exists(packageFileP) && std::filesystem::is_regular_file(packageFileP))
                {
                   std::ifstream ifs(packageFile.c_str(), std::ios::in);
                   std::stringstream ss;

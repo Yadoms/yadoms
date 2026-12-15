@@ -28,7 +28,7 @@ const std::map<std::string, std::string> CHttpPages::MimeTypes =
    {".ttf", "font/ttf"}
 };
 
-CHttpPages::CHttpPages(boost::filesystem::path siteLocation,
+CHttpPages::CHttpPages(std::filesystem::path siteLocation,
                        boost::shared_ptr<IAuthentication> authentication)
    : m_siteLocation(std::move(siteLocation)),
      m_authentication(std::move(authentication))
@@ -58,7 +58,7 @@ std::shared_ptr<oatpp::web::server::HttpRequestHandler::OutgoingResponse> CHttpP
    return response;
 }
 
-std::string CHttpPages::loadFile(const boost::filesystem::path& file)
+std::string CHttpPages::loadFile(const std::filesystem::path& file)
 {
    std::ifstream stream(file.string());
    std::string str;
@@ -76,7 +76,7 @@ std::string CHttpPages::loadFile(const boost::filesystem::path& file)
 
 const char* CHttpPages::getMimeTypeFromPath(const std::string& path)
 {
-   const auto find = MimeTypes.find(boost::filesystem::path(path).extension().string());
+   const auto find = MimeTypes.find(std::filesystem::path(path).extension().string());
    if (find == MimeTypes.end())
    {
       YADOMS_LOG(error) << "Mimetype not supported for page \'" << path << "\'";

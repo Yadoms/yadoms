@@ -7,7 +7,7 @@ namespace web::oatpp_server
    class CFormDataPartFileHandler final : public IOatppFormDataPartHandler, public rest::IFormDataPartFileHandler
    {
    public:
-      explicit CFormDataPartFileHandler(const boost::filesystem::path& into);
+      explicit CFormDataPartFileHandler(const std::filesystem::path& into);
       ~CFormDataPartFileHandler() override = default;
 
       // IFormDataPartFileHandler Implementation

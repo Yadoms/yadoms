@@ -32,8 +32,8 @@ namespace shared
             /// \param [in] packagePath The package path (default to "package.json" from module path)
             //--------------------------------------------------------------
             void initializeWith(const boost::shared_ptr<CDataContainer>& configurationData,
-                                const boost::filesystem::path& packagePath =
-                                   CFileSystemExtension::getModulePath() / boost::filesystem::path("package.json"))
+                                const std::filesystem::path& packagePath =
+                                   CFileSystemExtension::getModulePath() / std::filesystem::path("package.json"))
             {
                // Reload package file
                m_packageData->deserializeFromFile(packagePath.string());

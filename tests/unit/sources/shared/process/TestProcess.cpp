@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include <boost/test/unit_test.hpp>
-#include <boost/filesystem.hpp>
+#include <filesystem>
 #include <atomic>
 #include <chrono>
 #include <thread>
@@ -42,10 +42,10 @@ BOOST_AUTO_TEST_CASE(ExecuteAndReportExitCode)
 
 #ifdef _WIN32
    commandLine = boost::make_shared<shared::process::CNativeExecutableCommandLine>(
-      "cmd.exe", boost::filesystem::current_path(), std::vector<std::string>{"/d", "/s", "/c", "exit 7"});
+      "cmd.exe", std::filesystem::current_path(), std::vector<std::string>{"/d", "/s", "/c", "exit 7"});
 #else
    commandLine = boost::make_shared<shared::process::CNativeExecutableCommandLine>(
-      "/bin/sh", boost::filesystem::current_path(), std::vector<std::string>{"-c", "exit 7"});
+      "/bin/sh", std::filesystem::current_path(), std::vector<std::string>{"-c", "exit 7"});
 #endif
 
    {

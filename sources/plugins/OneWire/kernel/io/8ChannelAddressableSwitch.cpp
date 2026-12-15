@@ -7,8 +7,8 @@ namespace kernel
 {
    namespace io
    {
-      C8ChannelAddressableSwitch::C8ChannelAddressableSwitch(const boost::filesystem::path& devicePath)
-         :m_devicePath(devicePath / boost::filesystem::path("w1_slave"))
+      C8ChannelAddressableSwitch::C8ChannelAddressableSwitch(const std::filesystem::path& devicePath)
+         :m_devicePath(devicePath / std::filesystem::path("w1_slave"))
       {
       }
 

@@ -5,7 +5,7 @@
 namespace logging
 {
    CLogConfiguration::CLogConfiguration(const std::string& logLevel,
-                                        const boost::filesystem::path& logPath)
+                                        const std::filesystem::path& logPath)
       : m_configurator(boost::make_shared<CLogConfigurationImpl>())
    {
       m_configurator->configure(logLevel,

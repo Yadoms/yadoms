@@ -7,7 +7,7 @@ namespace owfs
 {
    namespace io
    {
-      CMultiSwitch::CMultiSwitch(const boost::filesystem::path& devicePath, EUnitRepresentation unitRepresentation)
+      CMultiSwitch::CMultiSwitch(const std::filesystem::path& devicePath, EUnitRepresentation unitRepresentation)
          :m_devicePath(devicePath), m_unitRepresentation(unitRepresentation)
       {
       }
@@ -31,7 +31,7 @@ namespace owfs
             throw shared::exception::CNotSupported("Not supported unit representation type");
          }
 
-         boost::filesystem::path readPath = m_devicePath / boost::filesystem::path(filename);
+         std::filesystem::path readPath = m_devicePath / std::filesystem::path(filename);
          std::string readValue = CCommon::read(readPath);
 
          // Caution : read value correspond to voltage level, inverted from the transistor state
@@ -54,7 +54,7 @@ namespace owfs
             throw shared::exception::CNotSupported("Not supported unit representation type");
          }
 
-         boost::filesystem::path writePath = m_devicePath / boost::filesystem::path(filename);
+         std::filesystem::path writePath = m_devicePath / std::filesystem::path(filename);
          CCommon::write(writePath, state ? "1" : "0");
       }
    }

@@ -112,7 +112,6 @@ set(BOOST_COMPONENTS
    atomic
    chrono
    date_time
-   filesystem
    process
    regex
    thread

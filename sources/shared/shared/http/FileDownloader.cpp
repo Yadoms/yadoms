@@ -17,8 +17,8 @@ namespace shared
 {
 	namespace http
 	{
-		boost::filesystem::path CFileDownloader::downloadFile(const std::string& url,
-															  const boost::filesystem::path& location,
+		std::filesystem::path CFileDownloader::downloadFile(const std::string& url,
+															  const std::filesystem::path& location,
                                                             OnProgressFunc reporter)
 		{
 			curlpp::Easy request;
@@ -111,8 +111,8 @@ namespace shared
 			return location;
 		}
 
-		boost::filesystem::path CFileDownloader::downloadFileAndVerify(const std::string& url,
-																	   const boost::filesystem::path& location,
+		std::filesystem::path CFileDownloader::downloadFileAndVerify(const std::string& url,
+																	   const std::filesystem::path& location,
 																	   const std::string& md5HashExpected,
                                                                      OnProgressFunc reporter)
 		{
@@ -126,7 +126,7 @@ namespace shared
 			{
 				//fail to verify checksum
 				//remove file
-				boost::filesystem::remove(result);
+				std::filesystem::remove(result);
 				throw exception::CInvalidHash(result, md5HashExpected, md5HashCalculated);
 			}
 

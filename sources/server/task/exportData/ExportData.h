@@ -30,9 +30,9 @@ namespace task::exportData
 
    private:
       void doWork(int currentTry = 0);
-      boost::filesystem::path prepare() const;
-      boost::filesystem::path makeZipArchive(const boost::filesystem::path& tempFolder);
-      static void cleanup(const boost::filesystem::path& tempFolder);
+      std::filesystem::path prepare() const;
+      std::filesystem::path makeZipArchive(const std::filesystem::path& tempFolder);
+      static void cleanup(const std::filesystem::path& tempFolder);
 
       //------------------------------------------
       ///\brief   Internal progress handler 

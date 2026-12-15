@@ -2,7 +2,7 @@
 #define RAPIDJSON_VALUE_DEFAULT_OBJECT_CAPACITY 1
 #include <boost/date_time.hpp>
 #include <boost/function.hpp>
-#include <boost/filesystem.hpp>
+#include <filesystem>
 #include <boost/optional.hpp>
 #include <boost/thread.hpp>
 #include <shared/exception/InvalidParameter.hpp>
@@ -211,8 +211,8 @@ namespace shared
       /// \brief		Constructor
       /// \param [in] inputFile    Initial data for this container (json file)
       //--------------------------------------------------------------
-      static boost::shared_ptr<CDataContainer> make(const boost::filesystem::path& inputFile);
-      static std::unique_ptr<CDataContainer> makeUnique(const boost::filesystem::path& inputFile);
+      static boost::shared_ptr<CDataContainer> make(const std::filesystem::path& inputFile);
+      static std::unique_ptr<CDataContainer> makeUnique(const std::filesystem::path& inputFile);
 
       //--------------------------------------------------------------
       /// \brief		Constructor

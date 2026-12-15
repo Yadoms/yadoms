@@ -13,7 +13,7 @@ namespace update::worker
       static void install(const CWorkerHelpers::WorkerProgressFunc& progressCallback,
                           const std::string& downloadUrl,
                           const std::shared_ptr<pluginSystem::CManager>& pluginManager,
-                          const boost::filesystem::path& pluginsPath);
+                          const std::filesystem::path& pluginsPath);
 
       //---------------------------------------------
       ///\brief                        Update a plugin
@@ -22,7 +22,7 @@ namespace update::worker
                          const std::string& pluginName,
                          const std::string& downloadUrl,
                          const std::shared_ptr<pluginSystem::CManager>& pluginManager,
-                         const boost::filesystem::path& pluginsPath);
+                         const std::filesystem::path& pluginsPath);
 
       //---------------------------------------------
       ///\brief                        Remove a plugin
@@ -30,6 +30,6 @@ namespace update::worker
       static void remove(const CWorkerHelpers::WorkerProgressFunc& progressCallback,
                          const std::string& pluginName,
                          const std::shared_ptr<pluginSystem::CManager>& pluginManager,
-                         const boost::filesystem::path& pluginsPath);
+                         const std::filesystem::path& pluginsPath);
    };
 }

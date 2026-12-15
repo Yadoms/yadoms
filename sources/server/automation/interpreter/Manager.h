@@ -36,7 +36,7 @@ namespace automation
          std::string getScriptContent(const std::string& interpreterType,
                                       const std::string& scriptPath) override;
          std::string getScriptTemplateContent(const std::string& interpreterType) override;
-         boost::filesystem::path getScriptLogFilename(int ruleId) const override;
+         std::filesystem::path getScriptLogFilename(int ruleId) const override;
          void updateScriptFile(const std::string& interpreterType,
                                const std::string& scriptPath,
                                const std::string& code) override;
@@ -69,7 +69,7 @@ namespace automation
          /// \note         This function just lists interpreter directory names.
          ///               It does not check if interpreter is valid (export expected functions)
          //--------------------------------------------------------------
-         std::vector<boost::filesystem::path> findInterpreterDirectories() const;
+         std::vector<std::filesystem::path> findInterpreterDirectories() const;
 
       private:
          //-----------------------------------------------------

@@ -49,14 +49,14 @@ namespace shared
       return std::make_unique<CDataContainer>(initialData);
    }
 
-   boost::shared_ptr<CDataContainer> CDataContainer::make(const boost::filesystem::path& inputFile)
+   boost::shared_ptr<CDataContainer> CDataContainer::make(const std::filesystem::path& inputFile)
    {
       auto container = boost::make_shared<CDataContainer>();
       container->deserializeFromFile(inputFile.string());
       return container;
    }
 
-   std::unique_ptr<CDataContainer> CDataContainer::makeUnique(const boost::filesystem::path& inputFile)
+   std::unique_ptr<CDataContainer> CDataContainer::makeUnique(const std::filesystem::path& inputFile)
    {
       auto container = std::make_unique<CDataContainer>();
       container->deserializeFromFile(inputFile.string());
@@ -345,7 +345,7 @@ namespace shared
 
       m_tree.RemoveAllMembers();
 
-      const auto fileSize(static_cast<size_t>(boost::filesystem::file_size(file)));
+      const auto fileSize(static_cast<size_t>(std::filesystem::file_size(file)));
       const auto buffer(boost::make_shared<char[]>(fileSize));
 
       const auto fp = fopen(file.c_str(), "rb");

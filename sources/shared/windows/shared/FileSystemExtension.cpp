@@ -7,7 +7,7 @@
 
 using namespace shared;
 
-boost::filesystem::path CFileSystemExtension::getModuleFullPath()
+std::filesystem::path CFileSystemExtension::getModuleFullPath()
 {
    std::vector<char> modulePath(MAX_PATH);
 
@@ -40,10 +40,10 @@ boost::filesystem::path CFileSystemExtension::getModuleFullPath()
    }
 
    /* We've got the path, construct a path from it */
-   return boost::filesystem::path(std::string(modulePath.begin(), modulePath.begin() + result));
+   return std::filesystem::path(std::string(modulePath.begin(), modulePath.begin() + result));
 }
 
-boost::filesystem::path CFileSystemExtension::getModulePath()
+std::filesystem::path CFileSystemExtension::getModulePath()
 {
    return getModuleFullPath().parent_path();
 }

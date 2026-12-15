@@ -31,7 +31,7 @@ namespace web::oatpp_server
       std::string body() const override;
       float acceptContentType(rest::EContentType contentType) const override;
       boost::shared_ptr<rest::IFormDataPartStringHandler> createFormDataPartStringHandler() override;
-      boost::shared_ptr<rest::IFormDataPartFileHandler> createFormDataPartFileHandler(const boost::filesystem::path& path) override;
+      boost::shared_ptr<rest::IFormDataPartFileHandler> createFormDataPartFileHandler(const std::filesystem::path& path) override;
       void readParts(const std::map<std::string, boost::shared_ptr<rest::IFormDataPartHandler>>& partsHandlers) override;
       // [END] rest::IRequest Implementation
 

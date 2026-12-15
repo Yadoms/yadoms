@@ -19,7 +19,7 @@ CSuccessAnswer::CSuccessAnswer(std::string result,
       throw std::invalid_argument("Binary types can not be used with string value");
 }
 
-CSuccessAnswer::CSuccessAnswer(const boost::filesystem::path& file,
+CSuccessAnswer::CSuccessAnswer(const std::filesystem::path& file,
                                const EContentType& contentType)
    : m_bodyIsFile(true),
      m_body(file.string()),

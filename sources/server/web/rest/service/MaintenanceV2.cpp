@@ -69,7 +69,7 @@ namespace web
 
                shared::CDataContainer result;
                result.createArray(resultArrayTag);
-               for (boost::filesystem::directory_iterator packageDir(packagePath); packageDir != boost::filesystem::directory_iterator(); ++
+               for (std::filesystem::directory_iterator packageDir(packagePath); packageDir != std::filesystem::directory_iterator(); ++
                     packageDir)
                {
                   if (!is_regular_file(packageDir->path()))
@@ -83,7 +83,10 @@ namespace web
 
                   auto fileSize = file_size(packageDir->path());
 
-                  const auto lastWriteTimeT = last_write_time(packageDir->path());
+                  const auto lastWriteFileTime = last_write_time(packageDir->path());
+                  const auto sctp = std::chrono::time_point_cast<std::chrono::system_clock::duration>(
+                     lastWriteFileTime - std::filesystem::file_time_type::clock::now() + std::chrono::system_clock::now());
+                  const auto lastWriteTimeT = std::chrono::system_clock::to_time_t(sctp);
                   const auto lastWriteTimePosix = boost::date_time::c_local_adjustor<boost::posix_time::ptime>::utc_to_local(
                      boost::posix_time::from_time_t(lastWriteTimeT));
 
@@ -161,13 +164,13 @@ namespace web
                   if (!exists(package))
                      return boost::make_shared<CNoContentAnswer>();
 
-                  boost::filesystem::remove(package);
+                  std::filesystem::remove(package);
                }
                else
                {
                   // Delete all packages
-                  for (boost::filesystem::directory_iterator packageDir(m_pathProvider->backupPath());
-                       packageDir != boost::filesystem::directory_iterator();
+                  for (std::filesystem::directory_iterator packageDir(m_pathProvider->backupPath());
+                       packageDir != std::filesystem::directory_iterator();
                        ++packageDir)
                   {
                      if (!is_regular_file(packageDir->path()))
@@ -176,8 +179,8 @@ namespace web
                      if (!boost::starts_with(packageDir->path().filename().string(), packageFilePrefix))
                         continue;
 
-                     boost::system::error_code ec;
-                     boost::filesystem::remove(packageDir->path(), ec);
+                     std::error_code ec;
+                     std::filesystem::remove(packageDir->path(), ec);
                   }
                }
 

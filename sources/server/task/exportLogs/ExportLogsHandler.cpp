@@ -28,7 +28,7 @@ int CExportLogsHandler::maxTries()
    return 3;
 }
 
-bool CExportLogsHandler::checkEnoughSpace(const boost::filesystem::path& tempFolder)
+bool CExportLogsHandler::checkEnoughSpace(const std::filesystem::path& tempFolder)
 {
    uintmax_t neededSpace = 0;
 
@@ -41,10 +41,10 @@ bool CExportLogsHandler::checkEnoughSpace(const boost::filesystem::path& tempFol
    YADOMS_LOG(information) << "  Total : " << neededSpace;
 
    // Apply 5% margin
-   return boost::filesystem::space(tempFolder).available > (neededSpace * 105 / 100);
+   return std::filesystem::space(tempFolder).available > (neededSpace * 105 / 100);
 }
 
-void CExportLogsHandler::collectDataTo(const boost::filesystem::path& tempFolder,
+void CExportLogsHandler::collectDataTo(const std::filesystem::path& tempFolder,
                                        std::function<void(int)> onProgressionPercentFct)
 {
    if (!shared::tools::CFilesystem::copyDirectoryRecursivelyTo(_pathProvider->logsPath(),

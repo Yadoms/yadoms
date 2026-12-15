@@ -96,7 +96,7 @@ namespace automation
          /// \param[in] ruleId   Rule id
          ///\return              Full path of the script log file
          //-----------------------------------------------------
-         virtual boost::filesystem::path getScriptLogFilename(int ruleId) const = 0;
+         virtual std::filesystem::path getScriptLogFilename(int ruleId) const = 0;
 
          //-----------------------------------------------------
          ///\brief               Update the script file (create if necessary)

@@ -19,14 +19,14 @@ namespace
       return operation + (message ? ": " + std::string(message) : std::string());
    }
 
-   boost::filesystem::path getSafeEntryPath(const char* entryName)
+   std::filesystem::path getSafeEntryPath(const char* entryName)
    {
       if (!entryName || !*entryName)
          throw shared::exception::CExtract("Archive contains an entry with an empty path");
 
       std::string normalizedName(entryName);
       std::replace(normalizedName.begin(), normalizedName.end(), '\\', '/');
-      const boost::filesystem::path relativePath(normalizedName);
+      const std::filesystem::path relativePath(normalizedName);
       if (relativePath.is_absolute() || relativePath.has_root_name() || relativePath.has_root_directory())
          throw shared::exception::CExtract("Archive contains an absolute entry path: " + normalizedName);
 
@@ -43,22 +43,22 @@ namespace
       return normalizedPath;
    }
 
-   void ensureSafeDirectories(const boost::filesystem::path& extractionRoot,
-                              const boost::filesystem::path& relativePath)
+   void ensureSafeDirectories(const std::filesystem::path& extractionRoot,
+                              const std::filesystem::path& relativePath)
    {
       auto currentPath = extractionRoot;
       for (const auto& component : relativePath.parent_path())
       {
          currentPath /= component;
-         boost::system::error_code error;
-         const auto status = boost::filesystem::symlink_status(currentPath, error);
-         if (!error && boost::filesystem::is_symlink(status))
+         std::error_code error;
+         const auto status = std::filesystem::symlink_status(currentPath, error);
+         if (!error && std::filesystem::is_symlink(status))
             throw shared::exception::CExtract("Archive entry traverses a symbolic link: " + currentPath.string());
-         if (error && error != boost::system::errc::no_such_file_or_directory)
-            throw boost::filesystem::filesystem_error("Failed to inspect extraction path", currentPath, error);
-         if (!boost::filesystem::exists(status))
-            boost::filesystem::create_directory(currentPath);
-         else if (!boost::filesystem::is_directory(status))
+         if (error && error != std::errc::no_such_file_or_directory)
+            throw std::filesystem::filesystem_error("Failed to inspect extraction path", currentPath, error);
+         if (!std::filesystem::exists(status))
+            std::filesystem::create_directory(currentPath);
+         else if (!std::filesystem::is_directory(status))
             throw shared::exception::CExtract("Archive entry parent is not a directory: " + currentPath.string());
       }
    }
@@ -68,14 +68,14 @@ using namespace shared::compression;
 
 CExtract::CExtract() = default;
 
-boost::filesystem::path CExtract::here(const boost::filesystem::path& compressedFile)
+std::filesystem::path CExtract::here(const std::filesystem::path& compressedFile)
 {
    return to(compressedFile,
              compressedFile.parent_path() / compressedFile.stem());
 }
 
-boost::filesystem::path CExtract::to(const boost::filesystem::path& compressedFile,
-                                     const boost::filesystem::path& extractPath)
+std::filesystem::path CExtract::to(const std::filesystem::path& compressedFile,
+                                     const std::filesystem::path& extractPath)
 {
    if (const auto filename = compressedFile.filename().string();
       !boost::iends_with(filename, ".zip") && !boost::iends_with(filename, ".tar.gz"))
@@ -93,8 +93,8 @@ boost::filesystem::path CExtract::to(const boost::filesystem::path& compressedFi
    if (archive_read_open_filename(reader.get(), compressedFile.string().c_str(), 10240) != ARCHIVE_OK)
       throw exception::CExtract(getArchiveError(reader.get(), "Failed to open archive"));
 
-   boost::filesystem::create_directories(extractPath);
-   const auto extractionRoot = boost::filesystem::canonical(extractPath);
+   std::filesystem::create_directories(extractPath);
+   const auto extractionRoot = std::filesystem::canonical(extractPath);
    archive_entry* entry = nullptr;
    int status;
    while ((status = archive_read_next_header(reader.get(), &entry)) == ARCHIVE_OK)
@@ -106,15 +106,15 @@ boost::filesystem::path CExtract::to(const boost::filesystem::path& compressedFi
       const auto fileType = archive_entry_filetype(entry);
       if (fileType == AE_IFDIR)
       {
-         boost::system::error_code error;
-         const auto currentStatus = boost::filesystem::symlink_status(outputPath, error);
-         if (!error && boost::filesystem::is_symlink(currentStatus))
+         std::error_code error;
+         const auto currentStatus = std::filesystem::symlink_status(outputPath, error);
+         if (!error && std::filesystem::is_symlink(currentStatus))
             throw exception::CExtract("Archive entry is a symbolic link: " + outputPath.string());
-         if (error && error != boost::system::errc::no_such_file_or_directory)
-            throw boost::filesystem::filesystem_error("Failed to inspect extraction path", outputPath, error);
-         if (!boost::filesystem::exists(currentStatus))
-            boost::filesystem::create_directory(outputPath);
-         else if (!boost::filesystem::is_directory(currentStatus))
+         if (error && error != std::errc::no_such_file_or_directory)
+            throw std::filesystem::filesystem_error("Failed to inspect extraction path", outputPath, error);
+         if (!std::filesystem::exists(currentStatus))
+            std::filesystem::create_directory(outputPath);
+         else if (!std::filesystem::is_directory(currentStatus))
             throw exception::CExtract("Archive directory conflicts with an existing file: " + outputPath.string());
          if (archive_read_data_skip(reader.get()) != ARCHIVE_OK)
             throw exception::CExtract(getArchiveError(reader.get(), "Failed to skip archive directory"));
@@ -123,13 +123,13 @@ boost::filesystem::path CExtract::to(const boost::filesystem::path& compressedFi
       if (fileType != AE_IFREG || archive_entry_symlink(entry) || archive_entry_hardlink(entry))
          throw exception::CExtract("Archive contains an unsupported entry type: " + relativePath.string());
 
-      boost::system::error_code outputStatusError;
-      const auto outputStatus = boost::filesystem::symlink_status(outputPath, outputStatusError);
-      if (!outputStatusError && boost::filesystem::is_symlink(outputStatus))
+      std::error_code outputStatusError;
+      const auto outputStatus = std::filesystem::symlink_status(outputPath, outputStatusError);
+      if (!outputStatusError && std::filesystem::is_symlink(outputStatus))
          throw exception::CExtract("Archive file would overwrite a symbolic link: " + outputPath.string());
-      if (outputStatusError && outputStatusError != boost::system::errc::no_such_file_or_directory)
-         throw boost::filesystem::filesystem_error("Failed to inspect extraction path", outputPath, outputStatusError);
-      if (!outputStatusError && boost::filesystem::exists(outputStatus) && !boost::filesystem::is_regular_file(outputStatus))
+      if (outputStatusError && outputStatusError != std::errc::no_such_file_or_directory)
+         throw std::filesystem::filesystem_error("Failed to inspect extraction path", outputPath, outputStatusError);
+      if (!outputStatusError && std::filesystem::exists(outputStatus) && !std::filesystem::is_regular_file(outputStatus))
          throw exception::CExtract("Archive file conflicts with an existing non-file: " + outputPath.string());
 
       std::ofstream output(outputPath.string(), std::ios::binary | std::ios::trunc);

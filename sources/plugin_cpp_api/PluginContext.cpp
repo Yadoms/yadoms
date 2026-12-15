@@ -79,7 +79,7 @@ namespace plugin_cpp_api
 
    void CPluginContext::waitDebugger(const boost::shared_ptr<CApiImplementation>& api)
    {
-      if (boost::filesystem::exists(api->getInformation()->getPath() / "waitForDebuggerAtStart"))
+      if (std::filesystem::exists(api->getInformation()->getPath() / "waitForDebuggerAtStart"))
       {
          api->setPluginState(yApi::historization::EPluginState::kWaitDebugger);
          std::cout << "***********************************************" << std::endl;

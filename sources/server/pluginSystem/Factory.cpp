@@ -111,12 +111,12 @@ namespace pluginSystem
                                                            instanceStateHandler);
    }
 
-   boost::filesystem::path CFactory::pluginLogFile(int instanceId) const
+   std::filesystem::path CFactory::pluginLogFile(int instanceId) const
    {
       return m_pathProvider->pluginsLogPath() / std::to_string(instanceId) / "plugin.log";
    }
 
-   boost::filesystem::path CFactory::pluginDataPath(int instanceId) const
+   std::filesystem::path CFactory::pluginDataPath(int instanceId) const
    {
       auto pluginDataPath(m_pathProvider->pluginsDataPath() / std::to_string(instanceId));
 
@@ -221,12 +221,12 @@ namespace pluginSystem
       return boost::make_shared<CIpcAdapter>(apiImplementation);
    }
 
-   bool CFactory::isValidPlugin(const boost::filesystem::path& directory) const
+   bool CFactory::isValidPlugin(const std::filesystem::path& directory) const
    {
       // Check if plugin is a native executable plugin
       const auto expectedExecutableName(shared::CExecutable::ToFileName(directory.filename().string()));
 
-      for (boost::filesystem::directory_iterator fileIterator(directory); fileIterator != boost::filesystem::
+      for (std::filesystem::directory_iterator fileIterator(directory); fileIterator != std::filesystem::
            directory_iterator(); ++fileIterator)
       {
          if (is_regular_file(fileIterator->status()) && // It's a file...
@@ -238,18 +238,18 @@ namespace pluginSystem
       return false;
    }
 
-   std::vector<boost::filesystem::path> CFactory::findPluginDirectories() const
+   std::vector<std::filesystem::path> CFactory::findPluginDirectories() const
    {
       // Look for all subdirectories in plugin path directory, where it contains library with same name,
       // for example a sub-directory "fakePlugin" containing a "fakePlugin.dll|so" file
-      std::vector<boost::filesystem::path> pluginDirectories;
+      std::vector<std::filesystem::path> pluginDirectories;
 
       if (exists(m_pathProvider->pluginsPath()) && is_directory(
          m_pathProvider->pluginsPath()))
       {
          // Check all subdirectories in plugin path
-         for (boost::filesystem::directory_iterator subDirIterator(m_pathProvider->pluginsPath());
-              subDirIterator != boost::filesystem::directory_iterator();
+         for (std::filesystem::directory_iterator subDirIterator(m_pathProvider->pluginsPath());
+              subDirIterator != std::filesystem::directory_iterator();
               ++subDirIterator)
          {
             if (is_directory(subDirIterator->status()) && isValidPlugin(subDirIterator->path()))

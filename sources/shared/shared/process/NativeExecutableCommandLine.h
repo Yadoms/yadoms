@@ -17,8 +17,8 @@ namespace shared
          /// \param[in] workingDirectory  From where to start executable
          /// \param[in] parameters        Command line arguments
          //--------------------------------------------------------------
-         CNativeExecutableCommandLine(const boost::filesystem::path& executablePath,
-                                      const boost::filesystem::path& workingDirectory,
+         CNativeExecutableCommandLine(const std::filesystem::path& executablePath,
+                                      const std::filesystem::path& workingDirectory,
                                       const std::vector<std::string>& parameters);
 
          //--------------------------------------------------------------
@@ -27,14 +27,14 @@ namespace shared
          virtual ~CNativeExecutableCommandLine();
 
          // ICommandLine Implementation
-         const boost::filesystem::path& executable() const override;
-         const boost::filesystem::path& workingDirectory() const override;
+         const std::filesystem::path& executable() const override;
+         const std::filesystem::path& workingDirectory() const override;
          const std::vector<std::string>& args() const override;
          // [END] ICommandLine Implementation
 
       private:
-         const boost::filesystem::path m_executablePath;
-         const boost::filesystem::path m_workingDirectory;
+         const std::filesystem::path m_executablePath;
+         const std::filesystem::path m_workingDirectory;
          const std::vector<std::string> m_args;
       };
    }

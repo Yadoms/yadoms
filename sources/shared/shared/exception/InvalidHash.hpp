@@ -9,12 +9,12 @@ namespace shared::exception
    class CInvalidHash : public CException
    {
    public:
-      explicit CInvalidHash(const boost::filesystem::path& fileChecked)
+      explicit CInvalidHash(const std::filesystem::path& fileChecked)
          : CException(std::string("Invalid MD5 hash for  : " + fileChecked.string()))
       {
       }
 
-      CInvalidHash(const boost::filesystem::path& fileChecked,
+      CInvalidHash(const std::filesystem::path& fileChecked,
                    const std::string& expectedHash,
                    const std::string& computedHash)
          : CException(std::string(

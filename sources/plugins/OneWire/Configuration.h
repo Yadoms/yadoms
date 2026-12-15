@@ -23,8 +23,8 @@ public:
    void initializeWith(const boost::shared_ptr<shared::CDataContainer> &data) override;
    bool isOwfsMode() const override;
    bool isKernelMode() const override;
-   const boost::filesystem::path& getOwfsMountPoint() const override;
-   const boost::filesystem::path& getKernelMountPoint() const override;
+   const std::filesystem::path& getOwfsMountPoint() const override;
+   const std::filesystem::path& getKernelMountPoint() const override;
    // [END] IConfiguration implementation
 
 private:
@@ -41,10 +41,10 @@ private:
    //--------------------------------------------------------------
    /// \brief	    OWFS mount point
    //--------------------------------------------------------------
-   boost::filesystem::path m_owfsMountPoint;
+   std::filesystem::path m_owfsMountPoint;
 
    //--------------------------------------------------------------
    /// \brief	    Kernel mount point
    //--------------------------------------------------------------
-   boost::filesystem::path m_kernelMountPoint;
+   std::filesystem::path m_kernelMountPoint;
 };

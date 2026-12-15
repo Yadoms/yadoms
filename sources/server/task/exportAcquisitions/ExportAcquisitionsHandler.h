@@ -25,8 +25,8 @@ namespace task::exportAcquisitions
       std::string taskName() const override;
       std::string i18nLabel() const override;
       int maxTries() override;
-      bool checkEnoughSpace(const boost::filesystem::path& tempFolder) override;
-      void collectDataTo(const boost::filesystem::path& tempFolder,
+      bool checkEnoughSpace(const std::filesystem::path& tempFolder) override;
+      void collectDataTo(const std::filesystem::path& tempFolder,
                          std::function<void(int)> onProgressionPercentFct) override;
       // [END] IExportDataHandler implementation
 

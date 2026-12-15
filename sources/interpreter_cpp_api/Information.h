@@ -25,12 +25,12 @@ namespace interpreter_cpp_api
       const std::string& getCredits() const override;
       bool isSupportedOnThisPlatform() const override;
       boost::shared_ptr<const shared::CDataContainer> getPackage() const override;
-      const boost::filesystem::path& getPath() const override;
+      const std::filesystem::path& getPath() const override;
       // [END] shared::script::yInterpreterApi::IInformation implementation
 
    private:
       boost::shared_ptr<const interpreter_IPC::toInterpreter::Information> m_buffer;
-      const boost::filesystem::path m_path;
+      const std::filesystem::path m_path;
    };
 } // namespace interpreter_cpp_api	
 

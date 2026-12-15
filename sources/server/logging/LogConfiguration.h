@@ -10,7 +10,7 @@ namespace logging
    {
    public:
       explicit CLogConfiguration(const std::string& logLevel,
-                                 const boost::filesystem::path& logPath);
+                                 const std::filesystem::path& logPath);
       ~CLogConfiguration() = default;
 
    private:

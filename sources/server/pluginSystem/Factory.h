@@ -39,8 +39,8 @@ namespace pluginSystem
                                                   boost::shared_ptr<dataAccessLayer::IDataAccessLayer> dataAccessLayer,
                                                   boost::shared_ptr<IQualifier> qualifier,
                                                   boost::function1<void, int> onPluginsStoppedFct) const override;
-      boost::filesystem::path pluginLogFile(int instanceId) const override;
-      boost::filesystem::path pluginDataPath(int instanceId) const override;
+      std::filesystem::path pluginLogFile(int instanceId) const override;
+      std::filesystem::path pluginDataPath(int instanceId) const override;
       // [END] IFactory Implementation
 
 
@@ -89,8 +89,8 @@ namespace pluginSystem
          boost::shared_ptr<database::IDataProvider> dataProvider,
          boost::shared_ptr<dataAccessLayer::IDataAccessLayer> dataAccessLayer) const;
 
-      bool isValidPlugin(const boost::filesystem::path& directory) const;
-      std::vector<boost::filesystem::path> findPluginDirectories() const;
+      bool isValidPlugin(const std::filesystem::path& directory) const;
+      std::vector<std::filesystem::path> findPluginDirectories() const;
 
       const shared::versioning::CSemVer m_yadomsVersion;
       boost::shared_ptr<const IPathProvider> m_pathProvider;

@@ -35,7 +35,7 @@ namespace database
          YADOMS_LOG(information) << "Initialize SQLite database";
          try
          {
-            if (!boost::filesystem::exists(m_dbFile.c_str()))
+            if (!std::filesystem::exists(m_dbFile.c_str()))
             {
                YADOMS_LOG(information) << "Database file is not found : " << m_dbFile;
                YADOMS_LOG(information) << "Yadoms will create a blank one";
@@ -82,7 +82,7 @@ namespace database
          boost::shared_ptr<shared::CDataContainer> results = shared::CDataContainer::make();
          results->set("type", "SQLite");
          results->set("version", sqlite3_libversion());
-         results->set("size", boost::filesystem::file_size(boost::filesystem::path(m_dbFile)));
+         results->set("size", std::filesystem::file_size(std::filesystem::path(m_dbFile)));
          return results;
       }
 
@@ -399,7 +399,7 @@ namespace database
 
       uintmax_t CSQLiteRequester::backupNeededSpace() const
       {
-         return boost::filesystem::file_size(m_dbFile);
+         return std::filesystem::file_size(m_dbFile);
       }
 
       void CSQLiteRequester::backupData(const std::string & backupFolder, ProgressFunc reporter) const
@@ -435,9 +435,9 @@ namespace database
          const auto backupfile = backupFolder + "/" + "yadoms.db3";
 
          //remove backup file if already exists
-         if (boost::filesystem::exists(backupfile))
+         if (std::filesystem::exists(backupfile))
          {
-            boost::filesystem::remove(backupfile);
+            std::filesystem::remove(backupfile);
          }
 
          // Open the database file identified by zFilename.

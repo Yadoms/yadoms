@@ -43,8 +43,8 @@ namespace pluginSystem
       /// \param[in] proxyBypass    The proxy bypass regex
       //--------------------------------------------------------------
       virtual void postInit(boost::shared_ptr<const shared::plugin::information::IInformation> information,
-                            const boost::filesystem::path& dataPath,
-                            const boost::filesystem::path& logFile,
+                            const std::filesystem::path& dataPath,
+                            const std::filesystem::path& logFile,
                             const std::string& logLevel,
                             const std::optional<std::string>& proxyHost,
                             const std::optional<std::uint16_t>& proxyPort,

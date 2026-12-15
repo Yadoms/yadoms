@@ -11,9 +11,9 @@ namespace shared::compression
       CExtract();
       virtual ~CExtract() = default;
 
-      static boost::filesystem::path here(const boost::filesystem::path& compressedFile);
+      static std::filesystem::path here(const std::filesystem::path& compressedFile);
 
-      static boost::filesystem::path to(const boost::filesystem::path& compressedFile,
-                                        const boost::filesystem::path& extractPath);
+      static std::filesystem::path to(const std::filesystem::path& compressedFile,
+                                        const std::filesystem::path& extractPath);
    };
 }

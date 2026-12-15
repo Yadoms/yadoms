@@ -17,9 +17,9 @@ namespace automation
       {
       }
 
-      boost::filesystem::path CProperties::buildScriptPath(boost::shared_ptr<const database::entities::CRule> ruleData) const
+      std::filesystem::path CProperties::buildScriptPath(boost::shared_ptr<const database::entities::CRule> ruleData) const
       {
-         boost::filesystem::path scriptPath("scripts");
+         std::filesystem::path scriptPath("scripts");
 
          if (m_modelBased)
          {
@@ -45,7 +45,7 @@ namespace automation
          return m_interpreterName;
       }
 
-      boost::filesystem::path CProperties::scriptPath() const
+      std::filesystem::path CProperties::scriptPath() const
       {
          return m_scriptPath;
       }

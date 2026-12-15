@@ -72,9 +72,9 @@ public:
         return {};
     }
 
-    const boost::filesystem::path& getPath() const override
+    const std::filesystem::path& getPath() const override
     {
-        static boost::filesystem::path emptyPath; // NOLINT(clang-diagnostic-unique-object-duplication)
+        static std::filesystem::path emptyPath; // NOLINT(clang-diagnostic-unique-object-duplication)
         return emptyPath;
     }
 

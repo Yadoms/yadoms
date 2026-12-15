@@ -9,8 +9,8 @@ const std::string CScriptFile::Module(ScriptName);
 const std::string CScriptFile::PythonExtension("py");
 const std::string CScriptFile::ScriptEntryPoint("yMain");
 
-CScriptFile::CScriptFile(const boost::filesystem::path& scriptPath)
-   :m_scriptFile(scriptPath / boost::filesystem::path(ScriptName).replace_extension(PythonExtension))
+CScriptFile::CScriptFile(const std::filesystem::path& scriptPath)
+   :m_scriptFile(scriptPath / std::filesystem::path(ScriptName).replace_extension(PythonExtension))
 {
 }
 
@@ -18,14 +18,14 @@ CScriptFile::~CScriptFile()
 {
 }
 
-const boost::filesystem::path& CScriptFile::pathName() const
+const std::filesystem::path& CScriptFile::pathName() const
 {
    return m_scriptFile;
 }
 
-boost::filesystem::path CScriptFile::abslouteParentPath() const
+std::filesystem::path CScriptFile::abslouteParentPath() const
 {
-   return boost::filesystem::absolute(m_scriptFile).parent_path();
+   return std::filesystem::absolute(m_scriptFile).parent_path();
 }  
 
 const std::string& CScriptFile::module() const
@@ -40,12 +40,12 @@ const std::string& CScriptFile::entryPoint() const
 
 bool CScriptFile::exists() const
 {
-   return boost::filesystem::exists(m_scriptFile);
+   return std::filesystem::exists(m_scriptFile);
 }
 
 std::string CScriptFile::pythonFileRead(const std::string& filename)
 {
-   if (!boost::filesystem::exists(filename))
+   if (!std::filesystem::exists(filename))
       throw shared::exception::CInvalidParameter(filename);
 
    std::ifstream file(filename.c_str());

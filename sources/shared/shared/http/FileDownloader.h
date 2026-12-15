@@ -27,8 +27,8 @@ namespace shared
          ///\param [in] reporter          A function pointer for reporting progress (can be used with CFileDownloader::reportProgressToLog)
          ///\return The downloaded location
          //---------------------------------
-         static boost::filesystem::path downloadFile(const std::string& url,
-                                                     const boost::filesystem::path& location,
+         static std::filesystem::path downloadFile(const std::string& url,
+                                                     const std::filesystem::path& location,
                                                      OnProgressFunc reporter);
 
          //---------------------------------
@@ -42,8 +42,8 @@ namespace shared
          ///\throw   shared::exception::CException : if url is not valid
          ///\throw   shared::exception::CException : if md5 hash is not valid
          //---------------------------------
-         static boost::filesystem::path downloadFileAndVerify(const std::string& url,
-                                                              const boost::filesystem::path& location,
+         static std::filesystem::path downloadFileAndVerify(const std::string& url,
+                                                              const std::filesystem::path& location,
                                                               const std::string& md5HashExpected,
                                                               OnProgressFunc reporter);
       };

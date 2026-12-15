@@ -30,7 +30,7 @@ namespace shared
             ///\brief Get the script log path (useful when script is not running)
             ///\return The script log path
             //-----------------------------------------------------
-            virtual const boost::filesystem::path& getScriptLogPath() const = 0;
+            virtual const std::filesystem::path& getScriptLogPath() const = 0;
          };
       }
    }

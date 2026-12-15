@@ -8,12 +8,12 @@
 namespace interpreter_cpp_api
 {
 	CScriptLogger::CScriptLogger(const int scriptInstanceId,
-										  const boost::filesystem::path& scriptLogPath)
+										  const std::filesystem::path& scriptLogPath)
 		: m_loggerName("Rule." + std::to_string(scriptInstanceId)),
 		  m_scriptLogPath(scriptLogPath)
 	{
 		const auto directory = scriptLogPath.parent_path();
-		if (!boost::filesystem::exists(directory) && !boost::filesystem::create_directories(directory))
+		if (!std::filesystem::exists(directory) && !std::filesystem::create_directories(directory))
 			throw std::runtime_error(std::string("Cannot create directory ") + directory.string());
 		m_logger = createLogger();
 	}
@@ -62,14 +62,14 @@ namespace interpreter_cpp_api
 		m_logger = createLogger();
 	}
 
-	void CScriptLogger::purgeLogFile(const boost::filesystem::path& scriptLogDirectory)
+	void CScriptLogger::purgeLogFile(const std::filesystem::path& scriptLogDirectory)
 	{
 		// Remove current and rotated files
-		for (auto& entry : boost::make_iterator_range(boost::filesystem::directory_iterator(scriptLogDirectory), {}))
+		for (auto& entry : boost::make_iterator_range(std::filesystem::directory_iterator(scriptLogDirectory), {}))
 		{
 			try
 			{
-				boost::filesystem::remove_all(entry);
+				std::filesystem::remove_all(entry);
 			}
 			catch (std::exception& exception)
 			{

@@ -9,7 +9,7 @@ using namespace pluginSystem;
 CYPluginApiImplementation::CYPluginApiImplementation(
    const boost::shared_ptr<const shared::plugin::information::IInformation>& pluginInformation,
    const boost::shared_ptr<const database::entities::CPlugin>& instanceData,
-   boost::filesystem::path dataPath,
+   std::filesystem::path dataPath,
    const boost::shared_ptr<IInstanceStateHandler>& instanceStateHandler,
    const boost::shared_ptr<database::IDataProvider>& dataProvider,
    const boost::shared_ptr<dataAccessLayer::IDeviceManager>& deviceManager,
@@ -362,7 +362,7 @@ boost::shared_ptr<shared::CDataContainer> CYPluginApiImplementation::getConfigur
    return _instanceData->Configuration;
 }
 
-const boost::filesystem::path& CYPluginApiImplementation::getDataPath() const
+const std::filesystem::path& CYPluginApiImplementation::getDataPath() const
 {
    return _dataPath;
 }

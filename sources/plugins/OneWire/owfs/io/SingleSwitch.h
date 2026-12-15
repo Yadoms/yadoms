@@ -15,7 +15,7 @@ namespace owfs
          /// \brief	Constructor
          /// \param[in]	devicePath Device path
          //--------------------------------------------------------------
-         explicit CSingleSwitch(const boost::filesystem::path& devicePath);
+         explicit CSingleSwitch(const std::filesystem::path& devicePath);
 
          //--------------------------------------------------------------
          /// \brief	Destructor
@@ -32,8 +32,8 @@ namespace owfs
          //--------------------------------------------------------------
          /// \brief	OWFS device path
          //--------------------------------------------------------------
-         const boost::filesystem::path m_readDevicePath;
-         const boost::filesystem::path m_writeDevicePath;
+         const std::filesystem::path m_readDevicePath;
+         const std::filesystem::path m_writeDevicePath;
       };
    }
 } // namespace owfs::io

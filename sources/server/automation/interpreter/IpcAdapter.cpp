@@ -245,7 +245,7 @@ namespace automation
 		}
 
 		void CIpcAdapter::postInit(boost::shared_ptr<const shared::script::yInterpreterApi::IInformation> information,
-								   const boost::filesystem::path& logFile,
+								   const std::filesystem::path& logFile,
 								   const std::string& logLevel)
 		{
 			YADOMS_LOG(debug) << "interpreter::CIpcAdapter::postInit...";

@@ -229,7 +229,7 @@ namespace interpreter_cpp_api
     {
         m_interpreterInformation = boost::make_shared<CInformation>(
             boost::make_shared<const interpreter_IPC::toInterpreter::Information>(msg.interpreterinformation()));
-        m_logFile = boost::make_shared<const boost::filesystem::path>(msg.logfile());
+        m_logFile = boost::make_shared<const std::filesystem::path>(msg.logfile());
         m_logLevel = boost::make_shared<const std::string>(msg.loglevel());
         setInitialized();
     }
@@ -351,7 +351,7 @@ namespace interpreter_cpp_api
         return m_interpreterInformation;
     }
 
-    const boost::filesystem::path& CApiImplementation::getLogFile() const
+    const std::filesystem::path& CApiImplementation::getLogFile() const
     {
         if (!m_logFile)
             throw std::runtime_error("Interpreter instance log file path not available");

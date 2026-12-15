@@ -249,7 +249,7 @@ namespace pluginSystem
          {
             remove_all(_factory->pluginLogFile(instanceId).parent_path());
          }
-         catch (boost::filesystem::filesystem_error& ex)
+         catch (std::filesystem::filesystem_error& ex)
          {
             YADOMS_LOG(warning) << "Unable to remove plugin log file " << ex.path1() << " : " << ex.what();
          }
@@ -259,7 +259,7 @@ namespace pluginSystem
          {
             remove_all(_factory->pluginDataPath(instanceId));
          }
-         catch (boost::filesystem::filesystem_error& ex)
+         catch (std::filesystem::filesystem_error& ex)
          {
             YADOMS_LOG(warning) << "Unable to remove plugin instance data path " << ex.path1() << " : " << ex.what();
          }

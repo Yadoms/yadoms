@@ -184,7 +184,7 @@ private:
 	void declareDevice(boost::shared_ptr<yApi::IYPluginApi> api,
 	                   const std::string& model) const;
 
-	boost::filesystem::path m_autoTestRunningFlagFilename;
+	std::filesystem::path m_autoTestRunningFlagFilename;
 	void setAutoTestRunningFlag() const;
 	void clearAutoTestRunningFlag() const;
 	bool autoTestRunningFlagIsPresent() const;

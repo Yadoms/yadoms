@@ -43,7 +43,7 @@ namespace web::rest
       /// @brief Create form data part handler for file
          /// @param path Folder where file will be created
          /// @return Created form data part handler
-      virtual boost::shared_ptr<IFormDataPartFileHandler> createFormDataPartFileHandler(const boost::filesystem::path& path) = 0;
+      virtual boost::shared_ptr<IFormDataPartFileHandler> createFormDataPartFileHandler(const std::filesystem::path& path) = 0;
 
       /// @brief Read multipart parts using configurer handlers
          /// @param partsHandlers The part handlers map (pair of part-name / part-handler)

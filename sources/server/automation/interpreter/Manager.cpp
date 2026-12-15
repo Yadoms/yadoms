@@ -106,25 +106,25 @@ namespace automation
          return tools::CSupportedPlatformsChecker::isSupported(container.get<shared::CDataContainer>("supportedPlatforms"));
       }
 
-      std::vector<boost::filesystem::path> CManager::findInterpreterDirectories() const
+      std::vector<std::filesystem::path> CManager::findInterpreterDirectories() const
       {
          // Look for all subdirectories in m_interpretersPath directory, where it contains interpreter executable file with same name,
          // for example a sub-directory "Python" containing a "python.exe" file (Windows) / "python" (other platforms)
-         std::vector<boost::filesystem::path> interpreters;
+         std::vector<std::filesystem::path> interpreters;
 
          if (exists(m_pathProvider->scriptInterpretersPath()) && is_directory(
             m_pathProvider->scriptInterpretersPath()))
          {
-            for (boost::filesystem::directory_iterator subDirIterator(m_pathProvider->scriptInterpretersPath());
-                 subDirIterator != boost::filesystem::directory_iterator();
+            for (std::filesystem::directory_iterator subDirIterator(m_pathProvider->scriptInterpretersPath());
+                 subDirIterator != std::filesystem::directory_iterator();
                  ++subDirIterator)
             {
                if (is_directory(subDirIterator->status()))
                {
                   // Sub-directory, check if it is a interpreter (= contains a executable file with same name)
                   const auto expectedExecutableName(shared::CExecutable::ToFileName(subDirIterator->path().filename().string()));
-                  for (boost::filesystem::directory_iterator fileIterator(subDirIterator->path());
-                       fileIterator != boost::filesystem::directory_iterator();
+                  for (std::filesystem::directory_iterator fileIterator(subDirIterator->path());
+                       fileIterator != std::filesystem::directory_iterator();
                        ++fileIterator)
                   {
                      if (is_regular_file(fileIterator->status()) && // It's a file...
@@ -290,20 +290,20 @@ namespace automation
                                       const std::string& code)
       {
          // First build directory tree
-         boost::filesystem::remove_all(scriptPath);
+         std::filesystem::remove_all(scriptPath);
 
          // Create directory chain
-         boost::system::error_code ec;
+         std::error_code ec;
          auto triesCount = 0;
          do
          {
             // Under Windows, create_directories immediately called after remove_all can raise error. So retry until it works.
-            boost::filesystem::create_directories(scriptPath, ec);
+            std::filesystem::create_directories(scriptPath, ec);
             if (++triesCount > 3)
                throw shared::exception::CException("Unable to create directories");
             boost::this_thread::sleep(boost::posix_time::milliseconds(200));
          }
-         while (ec != boost::system::errc::success);
+         while (ec);
 
          // Create the file and put the code in (delegated to the interpreter)
          const auto scriptInterpreter = getAvailableInterpreterInstance(interpreterType);
@@ -317,15 +317,15 @@ namespace automation
       {
          if (doBackup)
          {
-            if (!boost::filesystem::exists(scriptPath))
+            if (!std::filesystem::exists(scriptPath))
                return; // To remove reference to non existing scripts (in case of database import, without associated scripts)
             const auto backupPath(scriptPath + ".bak");
-            boost::filesystem::remove_all(backupPath);
-            boost::filesystem::rename(scriptPath, backupPath);
+            std::filesystem::remove_all(backupPath);
+            std::filesystem::rename(scriptPath, backupPath);
          }
          else
          {
-            boost::filesystem::remove_all(scriptPath);
+            std::filesystem::remove_all(scriptPath);
          }
       }
 
@@ -352,7 +352,7 @@ namespace automation
                                                       getScriptLogFilename(ruleId));
       }
 
-      boost::filesystem::path CManager::getScriptLogFilename(int ruleId) const
+      std::filesystem::path CManager::getScriptLogFilename(int ruleId) const
       {
          return m_pathProvider->scriptsLogPath() / std::to_string(ruleId) / "rule.log";
       }

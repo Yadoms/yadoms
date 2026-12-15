@@ -67,7 +67,7 @@ namespace tools
       std::stringstream buffer;
       buffer << infile.rdbuf();
       auto content = shared::CStringExtension::replaceAllSubstrings(buffer.str(), "\r\n", "\n");
-      const auto normalizedScriptPath(boost::filesystem::path(scriptPath).parent_path() / (std::string("normalized_") + boost::filesystem::path(scriptPath).filename().string()));
+      const auto normalizedScriptPath(std::filesystem::path(scriptPath).parent_path() / (std::string("normalized_") + std::filesystem::path(scriptPath).filename().string()));
       std::ofstream outfile(normalizedScriptPath.string(), std::ios::out | std::ios::trunc);
       outfile << content;
       outfile.close();

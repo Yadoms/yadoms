@@ -5,8 +5,8 @@ namespace shared
 {
    namespace process
    {
-      CNativeExecutableCommandLine::CNativeExecutableCommandLine(const boost::filesystem::path& executablePath,
-                                                                 const boost::filesystem::path& workingDirectory,
+      CNativeExecutableCommandLine::CNativeExecutableCommandLine(const std::filesystem::path& executablePath,
+                                                                 const std::filesystem::path& workingDirectory,
                                                                  const std::vector<std::string>& parameters)
          : m_executablePath(executablePath),
            m_workingDirectory(workingDirectory),
@@ -18,12 +18,12 @@ namespace shared
       {
       }
 
-      const boost::filesystem::path& CNativeExecutableCommandLine::executable() const
+      const std::filesystem::path& CNativeExecutableCommandLine::executable() const
       {
          return m_executablePath;
       }
 
-      const boost::filesystem::path& CNativeExecutableCommandLine::workingDirectory() const
+      const std::filesystem::path& CNativeExecutableCommandLine::workingDirectory() const
       {
          return m_workingDirectory;
       }

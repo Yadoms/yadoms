@@ -32,7 +32,7 @@ namespace automation
 
          void postStopRequest() override;
          void postInit(boost::shared_ptr<const shared::script::yInterpreterApi::IInformation> information,
-                       const boost::filesystem::path& logFile,
+                       const std::filesystem::path& logFile,
                        const std::string& logLevel) override;
 
          void postAvailableRequest(boost::shared_ptr<shared::script::yInterpreterApi::IAvalaibleRequest> request) override;

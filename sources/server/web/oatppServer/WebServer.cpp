@@ -174,9 +174,9 @@ CWebServer::CWebServer(const std::string& address,
                        unsigned short port,
                        bool useHttps,
                        unsigned short httpsPort,
-                       const boost::filesystem::path& docRoot,
-                       const boost::filesystem::path& httpsLocalCertificateFile,
-                       const boost::filesystem::path& httpsPrivateKeyFile,
+                       const std::filesystem::path& docRoot,
+                       const std::filesystem::path& httpsLocalCertificateFile,
+                       const std::filesystem::path& httpsPrivateKeyFile,
                        const std::string& restKeywordBase,
                        boost::shared_ptr<std::vector<boost::shared_ptr<rest::service::IRestService>>> restServices,
                        const std::string& webSocketKeywordBase,
@@ -297,7 +297,7 @@ void CWebServer::stop()
 }
 
 void CWebServer::refreshWebPagesRoutes(const std::shared_ptr<oatpp::web::server::HttpRouter>& httpRouter,
-                                       const boost::filesystem::path& docRoot,
+                                       const std::filesystem::path& docRoot,
                                        const boost::shared_ptr<IAuthentication>& authentication)
 {
    const auto pagesFiles = std::make_shared<CHttpPages>(docRoot,
@@ -307,13 +307,13 @@ void CWebServer::refreshWebPagesRoutes(const std::shared_ptr<oatpp::web::server:
    routeAllFiles(docRoot, httpRouter, pagesFiles);
 }
 
-void CWebServer::routeAllFiles(const boost::filesystem::path& rootFolder,
+void CWebServer::routeAllFiles(const std::filesystem::path& rootFolder,
                                const std::shared_ptr<oatpp::web::server::HttpRouter>& httpRouter,
                                const std::shared_ptr<CHttpPages>& pagesFiles)
 {
-   for (boost::filesystem::recursive_directory_iterator end, dir(rootFolder); dir != end; ++dir)
+   for (std::filesystem::recursive_directory_iterator end, dir(rootFolder); dir != end; ++dir)
    {
-      if (dir->status().type() == boost::filesystem::directory_file)
+      if (dir->is_directory())
          continue;
 
       auto relativeUrl = relative(dir->path(), rootFolder).string();

@@ -40,7 +40,7 @@
 
 namespace owfs
 {
-static const boost::filesystem::path OwfsBaseDir("/mnt/1wire/uncached");
+static const std::filesystem::path OwfsBaseDir("/mnt/1wire/uncached");
 
 CEngine::CEngine(boost::shared_ptr<yApi::IYPluginApi> api,
                  boost::shared_ptr<const IConfiguration> configuration)
@@ -68,19 +68,19 @@ std::map<std::string, boost::shared_ptr<device::IDevice>> CEngine::scanNetwork()
    return devices;
 }
 
-void CEngine::scanNetworkNode(const boost::filesystem::path &nodePath,
+void CEngine::scanNetworkNode(const std::filesystem::path &nodePath,
                               std::map<std::string, boost::shared_ptr<device::IDevice>> &devices)
 {
    try
    {
-      if (!boost::filesystem::exists(nodePath))
+      if (!std::filesystem::exists(nodePath))
          return;
 
-      if (!boost::filesystem::is_directory(nodePath))
+      if (!std::filesystem::is_directory(nodePath))
          return;
 
-      static const boost::filesystem::directory_iterator endDirectoryIterator;
-      for (boost::filesystem::directory_iterator dir(nodePath); dir != endDirectoryIterator; ++dir)
+      static const std::filesystem::directory_iterator endDirectoryIterator;
+      for (std::filesystem::directory_iterator dir(nodePath); dir != endDirectoryIterator; ++dir)
       {
          // Check dir
          if (!isValidDir(*dir))
@@ -96,8 +96,8 @@ void CEngine::scanNetworkNode(const boost::filesystem::path &nodePath,
             if (device->ident()->family() == kMicrolanCoupler)
             {
                // Scan in "main" and "aux" dir
-               scanNetworkNode(nodePath / boost::filesystem::path("main"), devices);
-               scanNetworkNode(nodePath / boost::filesystem::path("aux"), devices);
+               scanNetworkNode(nodePath / std::filesystem::path("main"), devices);
+               scanNetworkNode(nodePath / std::filesystem::path("aux"), devices);
             }
          }
          catch (shared::exception::CInvalidParameter &)
@@ -111,16 +111,16 @@ void CEngine::scanNetworkNode(const boost::filesystem::path &nodePath,
          }
       }
    }
-   catch (const boost::filesystem::filesystem_error &ex)
+   catch (const std::filesystem::filesystem_error &ex)
    {
       YADOMS_LOG(error) << "1-Wire, OWFS mode, unable to scan 1-wire network : " << ex.what();
    }
 }
 
-bool CEngine::isValidDir(const boost::filesystem::path &path) const
+bool CEngine::isValidDir(const std::filesystem::path &path) const
 {
    // Check dirent type
-   if (!boost::filesystem::is_directory(path))
+   if (!std::filesystem::is_directory(path))
       return false;
 
    // Check dir name format (must be something like xx.xxxxxxxxxxxx where x is hexa)
@@ -131,7 +131,7 @@ bool CEngine::isValidDir(const boost::filesystem::path &path) const
    return true;
 }
 
-boost::shared_ptr<device::IDevice> CEngine::createDevice(const boost::filesystem::path &devicePath) const
+boost::shared_ptr<device::IDevice> CEngine::createDevice(const std::filesystem::path &devicePath) const
 {
    const std::string filename = devicePath.filename().string();
 
@@ -163,7 +163,7 @@ boost::shared_ptr<device::IDevice> CEngine::createDevice(const boost::filesystem
 
 boost::shared_ptr<device::IDevice> CEngine::createDevice(EOneWireFamily family,
                                                          const std::string &id,
-                                                         const boost::filesystem::path &devicePath) const
+                                                         const std::filesystem::path &devicePath) const
 {
    boost::shared_ptr<device::IDevice> device;
 

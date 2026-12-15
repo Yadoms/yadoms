@@ -6,7 +6,7 @@
 
 using namespace pluginSystem;
 
-CInformation::CInformation(const boost::filesystem::path& pluginPath)
+CInformation::CInformation(const std::filesystem::path& pluginPath)
    : _path(pluginPath),
      _isSupportedOnThisPlatform(true),
      _package(shared::CDataContainer::make())
@@ -186,7 +186,7 @@ boost::shared_ptr<const shared::CDataContainer> CInformation::getLabels(const st
          try
          {
             const auto labelFilePath = getPath() / std::string("locales/" + shortLocale + ".json");
-            if (!boost::filesystem::exists(labelFilePath))
+            if (!std::filesystem::exists(labelFilePath))
                continue;
 
             _labelsCache[shortLocale] = shared::CDataContainer::make(labelFilePath);
@@ -216,7 +216,7 @@ boost::shared_ptr<const shared::CDataContainer> CInformation::getPackage() const
    return _package;
 }
 
-const boost::filesystem::path& CInformation::getPath() const
+const std::filesystem::path& CInformation::getPath() const
 {
    return _path;
 }

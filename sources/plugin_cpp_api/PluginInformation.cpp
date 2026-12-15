@@ -90,7 +90,7 @@ namespace plugin_cpp_api
       return boost::make_shared<const shared::CDataContainer>(m_buffer->packagefilecontent());
    }
 
-   const boost::filesystem::path& CPluginInformation::getPath() const
+   const std::filesystem::path& CPluginInformation::getPath() const
    {
       return m_path;
    }

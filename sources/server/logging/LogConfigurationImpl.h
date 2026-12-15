@@ -9,7 +9,7 @@ namespace logging
       CLogConfigurationImpl();
       virtual ~CLogConfigurationImpl();
       void configure(const std::string& logLevel,
-                     const boost::filesystem::path& logPath);
+                     const std::filesystem::path& logPath);
    };
 } // namespace logging
 

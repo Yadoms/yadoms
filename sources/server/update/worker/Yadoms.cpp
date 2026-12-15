@@ -3,7 +3,6 @@
 #include <boost/algorithm/string.hpp>
 #include <shared/Log.h>
 #include <shared/ServiceLocator.h>
-#include <Poco/Path.h>
 #include <Poco/Process.h>
 #include <shared/compression/Extract.h>
 #include "i18n/Labels.h"
@@ -111,7 +110,7 @@ namespace update
       }
 
 
-      void CYadoms::step4RunUpdaterProcess(const boost::filesystem::path& extractedPackageLocation,
+      void CYadoms::step4RunUpdaterProcess(const std::filesystem::path& extractedPackageLocation,
                                            const std::string& commandToRun,
                                            boost::shared_ptr<IRunningInformation>& runningInformation)
       {
@@ -121,7 +120,7 @@ namespace update
          //create the argument list
          Poco::Process::Args args;
          args.push_back(std::to_string(boost::process::current_pid()));
-         args.push_back(Poco::Path(runningInformation->getExecutablePath()).parent().toString());
+         args.push_back(std::filesystem::path(runningInformation->getExecutablePath()).parent_path().string());
 
          //run updater script
          YADOMS_LOG(debug) << "Launch script \"" << executablePath.string() << "\" with args " << boost::algorithm::join(args, ", ");

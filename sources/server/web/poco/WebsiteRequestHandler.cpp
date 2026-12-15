@@ -55,7 +55,7 @@ namespace web::poco
 
 	void CWebsiteRequestHandler::configureAlias(const std::string& alias, const std::string& documentsPath)
 	{
-		if (boost::filesystem::is_directory(boost::filesystem::path(documentsPath)))
+		if (std::filesystem::is_directory(std::filesystem::path(documentsPath)))
 		{
 			std::string realAlias = alias;
 			if (!istarts_with(realAlias, "/"))
@@ -89,7 +89,7 @@ namespace web::poco
 			extension = fullpath.substr(last_dot_pos + 1);
 		}
 
-		if (boost::filesystem::exists(fullpath) && m_cacheManager.checkCache(fullpath, request, response) == CWebsiteCacheManager::kNothingChanged)
+		if (std::filesystem::exists(fullpath) && m_cacheManager.checkCache(fullpath, request, response) == CWebsiteCacheManager::kNothingChanged)
 		{
 			//etag has not changed, so just answer "not modified"
 			//(the browser is allowed to use local file from its cache and update expiration date)
