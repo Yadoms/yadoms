@@ -152,11 +152,6 @@ void CYadomsServer::displayVersion()
       BOOST_VERSION % 100) << std::endl;
    std::cout << "    " << OPENSSL_VERSION_TEXT << std::endl;
 
-   const std::string version = Poco::format("%d.%d.%d",
-                                            static_cast<int>(Poco::Environment::libraryVersion() >> 24),
-                                            static_cast<int>((Poco::Environment::libraryVersion() >> 16) & 0xFF),
-                                            static_cast<int>((Poco::Environment::libraryVersion() >> 8) & 0xFF));
-   std::cout << "    poco: " << version << std::endl;
    std::cout << "    protobuf: " << GOOGLE_PROTOBUF_VERSION_SUFFIX << " " << google::protobuf::internal::
       VersionString(GOOGLE_PROTOBUF_VERSION) << std::endl;
 }
