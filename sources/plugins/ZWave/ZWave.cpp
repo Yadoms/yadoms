@@ -119,12 +119,12 @@ void CZWave::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
    catch (shared::exception::CException& ex)
    {
       YADOMS_LOG(error) << "The ZWave plugin fails. shared exception : " << ex.what();
-      api->setPluginState(yApi::historization::EPluginState::kError, (boost::format("Shared exception : %1%") % ex.what()).str());
+      api->setPluginState(yApi::historization::EPluginState::kError, fmt::format("Shared exception : {}", ex.what()));
    }
    catch (std::exception& ex)
    {
       YADOMS_LOG(error) << "The ZWave plugin fails. exception : " << ex.what();
-      api->setPluginState(yApi::historization::EPluginState::kError, (boost::format("Exception : %1%") % ex.what()).str());
+      api->setPluginState(yApi::historization::EPluginState::kError, fmt::format("Exception : {}", ex.what()));
    }
    catch (...)
    {

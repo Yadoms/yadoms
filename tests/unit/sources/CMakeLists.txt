@@ -257,7 +257,7 @@ source_group(testCommon testCommon/*.*)
 ## Output
 ##################################################################################################
 add_executable(yadomsTests ${YADOMS_TESTS_SRC})
-target_compile_definitions(yadomsTests PRIVATE LIBARCHIVE_STATIC SPDLOG_COMPILED_LIB FMT_UNICODE=0)
+target_compile_definitions(yadomsTests PRIVATE LIBARCHIVE_STATIC SPDLOG_COMPILED_LIB SPDLOG_FMT_EXTERNAL FMT_UNICODE=0)
 add_precompiled_header(yadomsTests stdafx.h)
 
 ##################################################################################################
@@ -289,6 +289,7 @@ include_directories(
    ${Poco_INCLUDE_DIRS}
    ${LIBARCHIVE_INCLUDE_DIR}
    ${ZLIB_INCLUDE_DIR}
+   ${FMT_INCLUDE_DIR}
    ${SPDLOG_INCLUDE_DIR}
    ${YADOMS_INCL_DIR}
    .
@@ -298,12 +299,12 @@ include_directories(
 ##################################################################################################
 ## Link
 ##################################################################################################
-target_link_libraries(yadomsTests ${LIBS} ${LIBARCHIVE_LIBRARY} ${ZLIB_LIBRARY} ${SPDLOG_LIBRARY} ${CMAKE_DL_LIBS})
+target_link_libraries(yadomsTests ${LIBS} ${LIBARCHIVE_LIBRARY} ${ZLIB_LIBRARY} ${SPDLOG_LIBRARY} ${FMT_LIBRARY} ${CMAKE_DL_LIBS})
 if(WIN32)
    target_link_libraries(yadomsTests xmllite.lib)
 endif()
 
-add_dependencies(yadomsTests libarchive_build spdlog_build)
+add_dependencies(yadomsTests libarchive_build fmt_build spdlog_build)
 if(WIN32)
    add_dependencies(yadomsTests zlib_build)
 endif()

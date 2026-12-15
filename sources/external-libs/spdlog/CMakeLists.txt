@@ -9,6 +9,8 @@ set(SPDLOG_BUILD_ARGS
    -DSPDLOG_BUILD_BENCH=OFF
    -DSPDLOG_INSTALL=OFF
    -DSPDLOG_BUILD_PIC=ON
+   -DSPDLOG_FMT_EXTERNAL=ON
+   -DCMAKE_PREFIX_PATH=${FMT_INSTALL_DIR}
 )
 if(MSVC)
    list(APPEND SPDLOG_BUILD_ARGS "-DCMAKE_MSVC_RUNTIME_LIBRARY=${CMAKE_MSVC_RUNTIME_LIBRARY}")
@@ -20,6 +22,7 @@ if(CMAKE_TOOLCHAIN_FILE)
 endif()
 
 ExternalProject_Add(spdlog_build
+   DEPENDS        fmt_build
    GIT_REPOSITORY https://github.com/gabime/spdlog.git
    GIT_TAG        v1.15.3
    GIT_CONFIG     advice.detachedHead=false

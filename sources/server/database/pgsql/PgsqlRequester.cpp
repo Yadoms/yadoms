@@ -94,25 +94,25 @@ namespace database
          switch (mode)
          {
          case kPing:
-            result = (boost::format("host=%1% port=%2% application_name=Yadoms")
-               % startupOptions->getDatabasePostgresqlHost()
-               % startupOptions->getDatabasePostgresqlPort()).str();
+            result = fmt::format("host={} port={} application_name=Yadoms",
+               startupOptions->getDatabasePostgresqlHost(),
+               startupOptions->getDatabasePostgresqlPort());
             break;
          case kMasterDb:
-            result = (boost::format("host=%1% port=%2% user=%3% password=%4% dbname=postgres application_name=Yadoms")
-               % startupOptions->getDatabasePostgresqlHost()
-               % startupOptions->getDatabasePostgresqlPort()
-               % startupOptions->getDatabasePostgresqlLogin()
-               % startupOptions->getDatabasePostgresqlPassword()).str();
+            result = fmt::format("host={} port={} user={} password={} dbname=postgres application_name=Yadoms",
+               startupOptions->getDatabasePostgresqlHost(),
+               startupOptions->getDatabasePostgresqlPort(),
+               startupOptions->getDatabasePostgresqlLogin(),
+               startupOptions->getDatabasePostgresqlPassword());
             break;
          case kNormal:
          default:
-            result = (boost::format("host=%1% port=%2% user=%3% password=%4% dbname=%5% application_name=Yadoms")
-               % startupOptions->getDatabasePostgresqlHost()
-               % startupOptions->getDatabasePostgresqlPort()
-               % startupOptions->getDatabasePostgresqlLogin()
-               % startupOptions->getDatabasePostgresqlPassword()
-               % startupOptions->getDatabasePostgresqlDbName()).str();
+            result = fmt::format("host={} port={} user={} password={} dbname={} application_name=Yadoms",
+               startupOptions->getDatabasePostgresqlHost(),
+               startupOptions->getDatabasePostgresqlPort(),
+               startupOptions->getDatabasePostgresqlLogin(),
+               startupOptions->getDatabasePostgresqlPassword(),
+               startupOptions->getDatabasePostgresqlDbName());
             break;
          }
 
@@ -266,7 +266,7 @@ namespace database
             version /= 100;
             const auto major = version % 100;
 
-            results->set("version", (boost::format("%1%.%2%.%3%") % major % minor % revision).str());
+            results->set("version", fmt::format("{}.{}.{}", major, minor, revision));
 
             results->set("host", m_pgsqlLibrary->PQhost(pcon));
             results->set("port", m_pgsqlLibrary->PQport(pcon));

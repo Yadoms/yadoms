@@ -11,6 +11,11 @@ add_subdirectory(../../../../sources/external-libs/libarchive libarchive)
 set(LIBARCHIVE_INCLUDE_DIR ${LIBARCHIVE_INCLUDE_DIR} PARENT_SCOPE)
 set(LIBARCHIVE_LIBRARY ${LIBARCHIVE_LIBRARY} PARENT_SCOPE)
 
+add_subdirectory(../../../../sources/external-libs/fmt fmt)
+set(FMT_INSTALL_DIR ${FMT_INSTALL_DIR} PARENT_SCOPE)
+set(FMT_INCLUDE_DIR ${FMT_INCLUDE_DIR} PARENT_SCOPE)
+set(FMT_LIBRARY ${FMT_LIBRARY} PARENT_SCOPE)
+
 add_subdirectory(../../../../sources/external-libs/spdlog spdlog)
 set(SPDLOG_INCLUDE_DIR ${SPDLOG_INCLUDE_DIR} PARENT_SCOPE)
 set(SPDLOG_LIBRARY ${SPDLOG_LIBRARY} PARENT_SCOPE)

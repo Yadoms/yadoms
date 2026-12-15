@@ -64,8 +64,7 @@ namespace update
          return downloadPackage(downloadUrl,
                                 [](const std::string& message, float progress)
                                 {
-                                   YADOMS_LOG(information) << "Downloading " << message << " : " << boost::
-                                      format("%11.0f") % progress << " %";
+                                   YADOMS_LOG(information) << "Downloading " << message << " : " << fmt::format("{:11.0f}", progress) << " %";
                                 });
       }
 

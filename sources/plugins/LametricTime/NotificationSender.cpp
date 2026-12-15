@@ -1,4 +1,4 @@
-#include <boost/format.hpp>
+#include <fmt/format.h>
 #include "NotificationSender.h"
 #include "shared/http/HttpRestHelpers.h"
 #include "shared/Log.h"
@@ -48,8 +48,7 @@ void CNotificationSender::displayText(const std::string& text,
    }
    catch (std::exception& e)
    {
-      const auto message = (boost::format("Fail to send Post http request or interpret answer \"%1%\" : %2%") % url %
-         e.what()).str();
+      const auto message = fmt::format("Fail to send Post http request or interpret answer \"{}\" : {}", url, e.what());
       YADOMS_LOG(error) << "Fail to send Post http request or interpret answer " << url << " : " << e.what();
    }
 }

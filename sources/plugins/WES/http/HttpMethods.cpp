@@ -97,7 +97,7 @@ namespace http
             return true;
          }
 
-         const auto message = (boost::format("content not yet managed : %1%") % contentType).str();
+         const auto message = fmt::format("content not yet managed : {}", contentType);
          YADOMS_LOG(error) << message;
          throw shared::exception::CException(message);
       }
@@ -107,7 +107,7 @@ namespace http
          throw shared::exception::CException("HTTP : unauthorized access");
       }
 
-      const auto message = (boost::format("Invalid HTTP result : %1%") % statusCode).str();
+      const auto message = fmt::format("Invalid HTTP result : {}", statusCode);
       YADOMS_LOG(error) << message;
       throw shared::exception::CException(message);
    }

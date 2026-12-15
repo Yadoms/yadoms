@@ -186,10 +186,9 @@ std::filesystem::path CExportData::makeZipArchive(const std::filesystem::path& t
    boost::replace_all(dateAsIsoString, ",", "_");
 
    auto zipFilenameFinal = _pathProvider->backupPath() /
-      (boost::format("%1%_%2%.zip") % _exportDataHandler->taskName() % dateAsIsoString).str();
+      fmt::format("{}_{}.zip", _exportDataHandler->taskName(), dateAsIsoString);
    const auto zipFilename = _pathProvider->backupPath() /
-   (boost::format("%1%_%2%.zip.inprogress") % _exportDataHandler->taskName() %
-      dateAsIsoString).str();
+      fmt::format("{}_{}.zip.inprogress", _exportDataHandler->taskName(), dateAsIsoString);
 
    std::filesystem::remove(zipFilenameFinal);
    std::filesystem::remove(zipFilename);

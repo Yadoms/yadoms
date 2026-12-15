@@ -2,7 +2,6 @@
 #include "OperatingSystem.h"
 #include <sys/utsname.h>
 #include <boost/algorithm/string.hpp>
-#include <Poco/StringTokenizer.h>
 #include <shared/exception/Exception.hpp>
 #include <shared/StringExtension.h>
 #include <shared/Log.h>
@@ -37,15 +36,17 @@ namespace tools
    shared::versioning::CSemVer COperatingSystem::getVersion()
    {
       // getOsVersion() returns version like "3.18.7-v7+"
-      Poco::StringTokenizer tokenizer(getOsVersion(), ".-+");
-      if (tokenizer.count() < 3)
+      std::vector<std::string> tokens;
+      const auto osVersion = getOsVersion();
+      boost::split(tokens, osVersion, boost::is_any_of(".-+"));
+      if (tokens.size() < 3)
          throw shared::exception::CException("Unable to get OS version");
 
       try
       {
-         int major = boost::lexical_cast<int>(tokenizer[0]);
-         int minor = boost::lexical_cast<int>(tokenizer[1]);
-         int buildNumber = boost::lexical_cast<int>(tokenizer[2]);
+         int major = boost::lexical_cast<int>(tokens[0]);
+         int minor = boost::lexical_cast<int>(tokens[1]);
+         int buildNumber = boost::lexical_cast<int>(tokens[2]);
          shared::versioning::CSemVer version(major, minor, buildNumber);
          return version;         
       }

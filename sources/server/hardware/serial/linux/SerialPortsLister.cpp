@@ -38,7 +38,7 @@ namespace hardware
                if (std::filesystem::is_directory(*dirIter) && std::filesystem::exists(*dirIter / "device"))
                {
                   std::string friendlyName((*dirIter).path().filename().string());            // friendlyName is something like "tty0"
-                  std::string portName((boost::format("/dev/%1%") % friendlyName).str()); // portName is "/dev/tty0"
+                  std::string portName(fmt::format("/dev/{}", friendlyName)); // portName is "/dev/tty0"
                   (*serialPorts)[portName]=friendlyName;
                }
             }

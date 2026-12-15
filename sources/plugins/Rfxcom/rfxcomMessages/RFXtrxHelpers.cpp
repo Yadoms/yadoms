@@ -40,16 +40,16 @@ void CheckReceivedMessage(const RBUF& rbuf,
                           boost::shared_ptr<ISequenceNumber> sequenceNumberChecker)
 {
    if (rbufSize != expectedSize && expectedSize != DONT_CHECK_SIZE)
-      throw shared::exception::CException((boost::format("Wrong message size, received : %1% byte(s), expected : %2%") % rbufSize % expectedSize).str());
+      throw shared::exception::CException(fmt::format("Wrong message size, received : {} byte(s), expected : {}", rbufSize, expectedSize));
 
    if (expectedType != rbuf.RXRESPONSE.packettype)
-      throw shared::exception::CException((boost::format("Wrong message type, received : %1%, expected : %2%") % static_cast<unsigned int>(rbuf.RXRESPONSE.packettype) % expectedType).str());
+      throw shared::exception::CException(fmt::format("Wrong message type, received : {}, expected : {}", static_cast<unsigned int>(rbuf.RXRESPONSE.packettype), expectedType));
 
    if (expectedSubType != DONT_CHECK_SUBTYPE && expectedSubType != rbuf.RXRESPONSE.subtype)
-      throw shared::exception::CException((boost::format("Wrong message subtype, received : %1%, expected : %2%") % static_cast<unsigned int>(rbuf.RXRESPONSE.subtype) % expectedSubType).str());
+      throw shared::exception::CException(fmt::format("Wrong message subtype, received : {}, expected : {}", static_cast<unsigned int>(rbuf.RXRESPONSE.subtype), expectedSubType));
 
    if (expectedSize != DONT_CHECK_SIZE && (expectedSize - 1) != rbuf.RXRESPONSE.packetlength)
-      throw shared::exception::CException((boost::format("Wrong message length, received : %1%, expected : %2% (total_message_size - 1)") % static_cast<unsigned int>(rbuf.RXRESPONSE.packetlength) % (expectedSize - 1)).str());
+      throw shared::exception::CException(fmt::format("Wrong message length, received : {}, expected : {} (total_message_size - 1)", static_cast<unsigned int>(rbuf.RXRESPONSE.packetlength), (expectedSize - 1)));
 
    if (!sequenceNumberChecker->isExpected(rbuf.RXRESPONSE.seqnbr))
    {

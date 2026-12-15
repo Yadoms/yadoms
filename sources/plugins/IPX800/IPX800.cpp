@@ -190,7 +190,7 @@ void CIPX800::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
 					data->sendSuccess(m_factory->bindSlotsX24D());
 				else
 				{
-					std::string errorMessage = (boost::format("unknown query : %1%") % data->getData().getQuery()).str();
+					std::string errorMessage = fmt::format("unknown query : {}", data->getData().getQuery());
 					data->sendError(errorMessage);
 					YADOMS_LOG(error) << errorMessage;
 				}

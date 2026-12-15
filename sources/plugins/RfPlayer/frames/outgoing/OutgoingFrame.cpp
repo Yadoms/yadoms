@@ -42,14 +42,13 @@ namespace frames
                }
                else
                {
-                  std::string addr = (boost::format("%1%%2%") % config->get<std::string>("identifier.content.idx10form.content.groupCode") % config->
-                     get<int>("identifier.content.idx10form.content.unitCode")).str();
+                  std::string addr = fmt::format("{}{}", config->get<std::string>("identifier.content.idx10form.content.groupCode"), config->get<int>("identifier.content.idx10form.content.unitCode"));
                   return CAsciiCommand::generateCommandByAddress(m_protocol, cmd, addr);
                }
             }
             else
             {
-               std::string addr = (boost::format("%1%%2%") % config->get<std::string>("groupCode") % config->get<int>("unitCode")).str();
+               std::string addr = fmt::format("{}{}", config->get<std::string>("groupCode"), config->get<int>("unitCode"));
                return CAsciiCommand::generateCommandByAddress(m_protocol, cmd, addr);
             }
          }

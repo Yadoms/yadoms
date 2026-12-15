@@ -56,6 +56,7 @@ set(plugin_cpp_api_ALL_INCLUDE_DIRS
    ${SHARED_INCL_DIR}
    ${BOOST_INCL_DIR}
    ${Poco_INCLUDE_DIRS}
+   ${FMT_INCLUDE_DIR}
    ${PROTOBUF_INCLUDE_DIRS}
    ${plugin_IPC_INCLUDE_DIRS}
    ${CMAKE_CURRENT_SOURCE_DIR}/plugin_cpp_api
@@ -70,7 +71,7 @@ target_link_libraries(plugin_cpp_api
    ${CMAKE_DL_LIBS}
    ${plugin_IPC_LIBRARY}
    )
-add_dependencies(plugin_cpp_api spdlog_build)
+add_dependencies(plugin_cpp_api fmt_build spdlog_build)
 
 if(COTIRE_USE)
    set_target_properties(plugin_cpp_api PROPERTIES COTIRE_CXX_PREFIX_HEADER_INIT "stdafx.h")

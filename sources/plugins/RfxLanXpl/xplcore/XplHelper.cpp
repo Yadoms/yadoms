@@ -132,7 +132,7 @@ namespace xplcore
    {
       //create the regex from : ^RegexStringVendorId-RegexStringDeviceId.RegexStringInstanceId$
       //result :  "^(?<vendor>[a-z0-9]{1,8})-(?<device>[a-z0-9]{1,8})\\.(?<instance>[a-z0-9-]{1,16})$"
-      auto regexString = (boost::format("^(?<vendor>%1%)-(?<device>%2%)\\.(?<instance>%3%)$") % RegexStringVendorId % RegexStringDeviceId % RegexStringInstanceId).str();
+      auto regexString = fmt::format("^(?<vendor>{})-(?<device>{})\\.(?<instance>{})$", RegexStringVendorId, RegexStringDeviceId, RegexStringInstanceId);
       boost::regex xplActorParseRegex(regexString);
 
       //check if it matches regex, and the result contains 4 fields (the first is the initial regex, the last 3 are vendor, device and instanceId)

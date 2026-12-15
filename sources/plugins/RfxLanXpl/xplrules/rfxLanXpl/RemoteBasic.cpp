@@ -181,7 +181,7 @@ namespace xplrules { namespace rfxLanXpl {
 
    std::string CRemoteBasic::generateVirtualDeviceIdentifier()
    {
-      return (boost::format("%1%") % shared::tools::CRandom::generate()).str();
+      return fmt::format("{}", shared::tools::CRandom::generate());
    }
    // [END] ICommandRule implemntation
 

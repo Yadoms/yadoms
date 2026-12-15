@@ -168,7 +168,7 @@ boost::shared_ptr<shared::CDataContainer> CHelpers::getNetworkInterfacesV2(bool 
          continue;
 
       result->set(networkInterface.name,
-                  (boost::format("%1% (%2%)") % networkInterface.displayName % networkInterface.address.to_string()).str(),
+                  fmt::format("{} ({})", networkInterface.displayName, networkInterface.address.to_string()),
                   0x00);
    }
 

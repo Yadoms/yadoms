@@ -19,7 +19,7 @@
 #include <boost/bind/bind.hpp>
 #include <boost/date_time/posix_time/posix_time.hpp>
 #include <filesystem>
-#include <boost/format.hpp>
+#include <fmt/format.h>
 #include <boost/lexical_cast.hpp>
 #include <boost/make_shared.hpp>
 #include <boost/preprocessor.hpp>

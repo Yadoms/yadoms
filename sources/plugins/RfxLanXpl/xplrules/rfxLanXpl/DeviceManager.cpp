@@ -80,11 +80,11 @@ namespace xplrules
                return commandRule->generateVirtualDeviceIdentifier();
             }
 
-            auto errorMessage = (boost::format("The protocol %1% for RfxCOMLAn do not support commands") % protocolIdentifier).str();
+            auto errorMessage = fmt::format("The protocol {} for RfxCOMLAn do not support commands", protocolIdentifier);
             throw shared::exception::CException(errorMessage);
          }
 
-         auto errorMessage = (boost::format("The protocol %1% for RfxCOMLAn is not supported") % protocolIdentifier).str();
+         auto errorMessage = fmt::format("The protocol {} for RfxCOMLAn is not supported", protocolIdentifier);
          throw shared::exception::CException(errorMessage);
       }
    } //namespace rfxLanXpl

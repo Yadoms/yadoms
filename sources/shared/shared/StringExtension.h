@@ -1,6 +1,5 @@
 #pragma once
 #include "exception/Exception.hpp"
-#include <cstdarg>
 #include <ostream>
 #include <string_view>
 #include <vector>
@@ -13,34 +12,6 @@ namespace shared
    class CStringExtension
    {
    public:
-      /////////////////////////////////////////////////////////////////////////////////////////////////////////
-      /////////////////////////////////////////////////////////////////////////////////////////////////////////
-      /////////////////////////////////////////////////////////////////////////////////////////////////////////
-      // Formatting methods
-      /////////////////////////////////////////////////////////////////////////////////////////////////////////
-      /////////////////////////////////////////////////////////////////////////////////////////////////////////
-      /////////////////////////////////////////////////////////////////////////////////////////////////////////
-      static std::string format(const char* szFormat, va_list& argPtr)
-      {
-         char c;
-         const auto nSize = vsnprintf(&c, 1, szFormat, argPtr);
-         const auto str = static_cast<char*>(malloc(sizeof(char) * (nSize + 1)));
-         vsnprintf(str, nSize + 1, szFormat, argPtr);
-         std::string result(str);
-
-         return result;
-      }
-
-      static std::string format(const char* szFormat, ...)
-      {
-         va_list args;
-         va_start(args, szFormat);
-         const std::string stringResult = format(szFormat, args);
-         va_end(args);
-
-         return stringResult;
-      }
-
       static std::string removeEol(const std::string& line)
       {
          const auto len = line.size();

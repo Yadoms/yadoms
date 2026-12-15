@@ -113,6 +113,7 @@ MACRO(PLUGIN_INCLDIR _targetName)
       ${SHARED_INCL_DIR}
       ${BOOST_INCL_DIR}
       ${Poco_INCLUDE_DIRS}
+      ${FMT_INCLUDE_DIR}
       ${plugin_cpp_api_INCLUDE_DIR}
       ${ARGN}
       )
@@ -141,7 +142,7 @@ MACRO(PLUGIN_LINK _targetName)
       protobuf::libprotobuf
       ${ARGN}
       )
-   add_dependencies(${_targetName} spdlog_build)
+   add_dependencies(${_targetName} fmt_build spdlog_build)
    unset(_pluginPocoTargets)
 
    string(REPLACE "-" "_" ComponentCompatibleName ${_targetName})

@@ -193,7 +193,7 @@ void CWES::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
                }
                else
                {
-                  std::string errorMessage = (boost::format("unknown query : %1%") % data->getData().getQuery()).str();
+                  std::string errorMessage = fmt::format("unknown query : {}", data->getData().getQuery());
                   data->sendError(errorMessage);
                   YADOMS_LOG(error) << errorMessage;
                }

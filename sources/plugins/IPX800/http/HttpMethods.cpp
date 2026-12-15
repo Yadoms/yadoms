@@ -56,14 +56,14 @@ namespace http
          }
          else
          {
-            auto message = (boost::format("Invalid HTTP result : %1%") % statusCode).str();
+            auto message = fmt::format("Invalid HTTP result : {}", statusCode);
             YADOMS_LOG(error) << message ;
             throw CInvalidHTTPResultException(message);
          }
       }
       catch (const curlpp::LibcurlRuntimeError& e)
       {
-         auto message = (boost::format("Fail to send get http request \"%1%\" : %2%") % url % e.what()).str();
+         auto message = fmt::format("Fail to send get http request \"{}\" : {}", url, e.what());
          YADOMS_LOG(error) << message ;
          throw CFailedSendingException(message);
       }

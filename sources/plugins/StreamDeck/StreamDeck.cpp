@@ -133,7 +133,7 @@ void CStreamDeck::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
             }
             else
             {
-               const auto errorMessage = (boost::format("unknown query : %1%") % request->getData().getQuery()).str();
+               const auto errorMessage = fmt::format("unknown query : {}", request->getData().getQuery());
                request->sendError(errorMessage);
                YADOMS_LOG(error) << errorMessage;
             }

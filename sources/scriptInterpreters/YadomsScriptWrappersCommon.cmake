@@ -47,7 +47,7 @@ ENDMACRO()
 
 MACRO(SCRIPT_API_WRAPPER_LINK _targetName)
    TARGET_LINK_LIBRARIES(${_targetName} yadoms-shared ${ARGN})
-   add_dependencies(${_targetName} spdlog_build)
+   add_dependencies(${_targetName} fmt_build spdlog_build)
 
 	if(COTIRE_USE)
    

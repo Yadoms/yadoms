@@ -133,7 +133,7 @@ boost::shared_ptr<shared::CDataContainer> CIPX800Factory::bindSlotsX8R()
       // Add only not used slots
       if (!X8RSlotused[counter])
       {
-         ev.set(boost::lexical_cast<std::string>(counter + 1), (boost::format("SLOT%1%") % (counter + 1)).str());
+         ev.set(boost::lexical_cast<std::string>(counter + 1), fmt::format("SLOT{}", counter + 1));
          if (defaultValue.empty())
             defaultValue = boost::lexical_cast<std::string>(counter + 1);
       }
@@ -159,7 +159,7 @@ boost::shared_ptr<shared::CDataContainer> CIPX800Factory::bindSlotsX8D()
       // Add only not used slots
       if (!X8DSlotused[counter])
       {
-         ev.set(boost::lexical_cast<std::string>(counter + 1), (boost::format("SLOT%1%") % (counter + 1)).str());
+         ev.set(boost::lexical_cast<std::string>(counter + 1), fmt::format("SLOT{}", counter + 1));
 
          if (defaultValue.empty())
             defaultValue = boost::lexical_cast<std::string>(counter + 1);
@@ -186,7 +186,7 @@ boost::shared_ptr<shared::CDataContainer> CIPX800Factory::bindSlotsX24D()
       // Add only not used slots
       if (!X8DSlotused[counter * 3] && !X8DSlotused[counter * 3 + 1] && !X8DSlotused[counter * 3 + 2])
       {
-         ev.set(boost::lexical_cast<std::string>(counter + 1), (boost::format("SLOT%1%") % (counter + 1)).str());
+         ev.set(boost::lexical_cast<std::string>(counter + 1), fmt::format("SLOT{}", counter + 1));
 
          if (defaultValue.empty())
             defaultValue = boost::lexical_cast<std::string>(counter + 1);

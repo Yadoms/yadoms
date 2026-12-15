@@ -1,4 +1,4 @@
-#include <boost/format.hpp>
+#include <fmt/format.h>
 #include <boost/regex.hpp>
 #include "HueBridgeDiscovery.h"
 #include "shared/http/ssdp/DiscoverService.h"
@@ -75,8 +75,7 @@ CHueInformations CHueBridgeDiscovery::getHueInformations()
    }
    catch (std::exception& e)
    {
-      const auto message = (boost::format("Fail to send Get http request or interpret answer \"%1%\"") %
-         e.what()).str();
+      const auto message = fmt::format("Fail to send Get http request or interpret answer \"{}\"", e.what());
       YADOMS_LOG(error) << message;
    }
    return bridgeInformations;

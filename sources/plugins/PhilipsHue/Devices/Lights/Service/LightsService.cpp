@@ -1,4 +1,4 @@
-#include <boost/format.hpp>
+#include <fmt/format.h>
 #include "LightsService.h"
 #include "shared/Log.h"
 #include "shared/http/HttpRestHelpers.h"
@@ -8,7 +8,6 @@
 #include "../../Utils/HueLightsResponseType.h"
 
 #include <boost/asio/steady_timer.hpp>
-#include <boost/format.hpp>
 
 CLightsService::CLightsService(boost::shared_ptr<CUrlManager>& urlManager)
    : m_urlManager(urlManager)
@@ -117,7 +116,7 @@ std::map<int, CHueLightInformations> CLightsService::getAllLights()
    catch (std::exception& e)
    {
       const auto message =
-         (boost::format("Fail to send Get http request or interpret answer \"%1%\" : %2%") % lightUrl % e.what()).str();
+         fmt::format("Fail to send Get http request or interpret answer \"{}\" : {}", lightUrl, e.what());
       YADOMS_LOG(error) << "Fail to send Get http request or interpret answer " << lightUrl << " : " << e.what();
       throw;
    }
@@ -208,7 +207,7 @@ CHueLightInformations CLightsService::getLightAttributesAndState(const int id)
    catch (std::exception& e)
    {
       const auto message =
-         (boost::format("Fail to send Get http request or interpret answer \"%1%\" : %2%") % lightUrl % e.what()).str();
+         fmt::format("Fail to send Get http request or interpret answer \"{}\" : {}", lightUrl, e.what());
       YADOMS_LOG(error) << "Fail to send Get http request or interpret answer " << lightUrl << " : " << e.what();
       throw;
    }
@@ -656,9 +655,7 @@ void CLightsService::searchForNewLights()
    }
    catch (std::exception& e)
    {
-      const auto message = (boost::format("Fail to send Get http request or interpret answer \"%1%\" : %2%") % lightUrl
-         %
-         e.what()).str();
+      const auto message = fmt::format("Fail to send Get http request or interpret answer \"{}\" : {}", lightUrl, e.what());
       YADOMS_LOG(error) << "Fail to send Get http request or interpret answer " << lightUrl << " : " << e.what();
       throw std::runtime_error(message);
    }

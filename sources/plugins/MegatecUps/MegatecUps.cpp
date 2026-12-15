@@ -493,7 +493,7 @@ void CMegatecUps::processDataReceived(boost::shared_ptr<yApi::IYPluginApi> api,
 				if (messageStartPos == std::string::npos)
 				{
 					// None of starting characters found, the message is definitively bad...
-					throw CProtocolException((boost::format("invalid start byte : %1%") % message[0]).str());
+					throw CProtocolException(fmt::format("invalid start byte : {}", message[0]));
 				}
 
 				// Remove bad part of the message, and retry

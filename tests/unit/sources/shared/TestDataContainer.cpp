@@ -179,7 +179,7 @@ BOOST_AUTO_TEST_CASE(CollectionContainer)
 	//check vector of std::string
 	std::vector<std::string> vstr;
 	for (unsigned int i = 0; i < 10; ++i)
-		vstr.push_back((boost::format("string %1%") % i).str());
+		vstr.push_back(fmt::format("string {}", i));
 	test.set("vectorstring", vstr);
 
 	auto vstr2 = test.get<std::vector<std::string>>("vectorstring");
@@ -265,7 +265,7 @@ static boost::shared_ptr<shared::serialization::IDataSerializable> maketest(cons
 	std::vector<std::string> pluginCollection;
 
 	for (unsigned int i = 0; i < testcount; ++i)
-		pluginCollection.push_back((boost::format("plugin %1%") % i).str());
+		pluginCollection.push_back(fmt::format("plugin {}", i));
 
 	result->set("data.plugins", pluginCollection);
 
@@ -493,7 +493,7 @@ BOOST_AUTO_TEST_CASE(DataCopy)
 		shared::CDataContainer test;
 		std::vector<std::string> vstr;
 		for (unsigned int i = 0; i < testcount; ++i)
-			vstr.push_back((boost::format("string %1%") % i).str());
+			vstr.push_back(fmt::format("string {}", i));
 		test.set("vectorstring", vstr);
 		dc = test;
 	}
@@ -502,7 +502,7 @@ BOOST_AUTO_TEST_CASE(DataCopy)
 	BOOST_CHECK_EQUAL(vstr2.size(), testcount);
 	for (unsigned int i = 0; i < vstr2.size(); ++i)
 	{
-		std::string loc = (boost::format("string %1%") % i).str();
+		std::string loc = fmt::format("string {}", i);
 		BOOST_CHECK_EQUAL(vstr2[i] == loc, true);
 	}
 
@@ -515,7 +515,7 @@ BOOST_AUTO_TEST_CASE(DataCopy)
 	BOOST_CHECK_EQUAL(vstr.size(), testcount);
 	for (unsigned int i = 0; i < vstr.size(); ++i)
 	{
-		std::string loc = (boost::format("plugin %1%") % i).str();
+		std::string loc = fmt::format("plugin {}", i);
 		BOOST_CHECK_EQUAL(vstr[i] == loc, true);
 	}
 }
@@ -557,7 +557,7 @@ BOOST_AUTO_TEST_CASE(DataCopy3)
 		shared::CDataContainer test;
 		std::vector<std::string> vstr;
 		for (unsigned int i = 0; i < testcount; ++i)
-			vstr.push_back((boost::format("string %1%") % i).str());
+			vstr.push_back(fmt::format("string {}", i));
 		test.set("vectorstring", vstr);
 		dc = test.copy();
 	}
@@ -566,7 +566,7 @@ BOOST_AUTO_TEST_CASE(DataCopy3)
 	BOOST_CHECK_EQUAL(vstr2.size(), testcount);
 	for (unsigned int i = 0; i < vstr2.size(); ++i)
 	{
-		std::string loc = (boost::format("string %1%") % i).str();
+		std::string loc = fmt::format("string {}", i);
 		BOOST_CHECK_EQUAL(vstr2[i] == loc, true);
 	}
 
@@ -579,7 +579,7 @@ BOOST_AUTO_TEST_CASE(DataCopy3)
 	BOOST_CHECK_EQUAL(vstr.size(), testcount);
 	for (unsigned int i = 0; i < vstr.size(); ++i)
 	{
-		std::string loc = (boost::format("plugin %1%") % i).str();
+		std::string loc = fmt::format("plugin {}", i);
 		BOOST_CHECK_EQUAL(vstr[i] == loc, true);
 	}
 }

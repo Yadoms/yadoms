@@ -153,7 +153,7 @@ namespace xplrules
 
       std::string CAcBasic::generateVirtualDeviceIdentifier()
       {
-         return (boost::format("0x%1$08X-%2%") % shared::tools::CRandom::generate() % shared::tools::CRandom::generate()).str();
+         return fmt::format("0x{:08X}-{}", shared::tools::CRandom::generate(), shared::tools::CRandom::generate());
       }
 
       // [END] ICommandRule implemntation

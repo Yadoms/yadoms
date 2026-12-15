@@ -15,7 +15,7 @@
 #include <boost/asio.hpp>
 #include <boost/assign.hpp>
 #include <filesystem>
-#include <boost/format.hpp>
+#include <fmt/format.h>
 #include <boost/lexical_cast.hpp>
 #include <boost/random/independent_bits.hpp>
 #include <boost/signals2.hpp>

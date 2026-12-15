@@ -30,7 +30,7 @@ void CEnumTypeInfo::initialize(OpenZWave::ValueID& vID)
    
    shared::CDataContainer resultValues;
    for (auto i = values.begin(); i != values.end(); ++i)
-      resultValues.set( (boost::format("%1%") % i->first).str(), i->second);
+      resultValues.set(fmt::format("{}", i->first), i->second);
 
    m_data->set("values", resultValues);
 

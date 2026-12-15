@@ -163,7 +163,7 @@ boost::shared_ptr<shared::CDataContainer> CConfigurationSchemaFactory::generateF
 
 std::string CConfigurationSchemaFactory::generateDescription(boost::shared_ptr<shared::CDataContainer> zwaveTypeInfo, ECommandClass commandclass)
 {
-   std::string descr = (boost::format("0x%02X %s") % commandclass.toInteger() % commandclass.toString()).str();
+   std::string descr = fmt::format("0x{:02X} {}", commandclass.toInteger(), commandclass.toString());
    if (zwaveTypeInfo->containsValue("description")) {
       descr += " : " + zwaveTypeInfo->get<std::string>("description");
    }

@@ -22,7 +22,7 @@ bool COpenZWaveNodeKeywordColor::sendCommand(const std::string& commandData)
    m_keyword->set(value);
 
    //it must be converted to "#11223344"
-   const std::string toRgbwFormat = (boost::format("#%08X") % value).str();
+   const std::string toRgbwFormat = fmt::format("#{:08X}", value);
    return realSendCommand<std::string>(toRgbwFormat);
 
 }

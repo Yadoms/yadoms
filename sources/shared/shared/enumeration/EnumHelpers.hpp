@@ -1,6 +1,6 @@
 #pragma once
 
-#include <boost/format.hpp>
+#include <fmt/format.h>
 #include <boost/preprocessor.hpp>
 #include <boost/algorithm/string/predicate.hpp>
 #include <boost/type_traits/is_enum.hpp>

@@ -89,7 +89,7 @@ namespace incoming {
             out << "    " << " InfoType : INFOS_TYPE0" << std::endl;
 
             out << "    " << " Used by X10 / DOMIA LITE protocol / PARROT" << std::endl;
-            out << "    " << " ID=" << (boost::format("0x%0X%") % pFrame->infos.type0.id).str() << std::endl;
+            out << "    " << " ID=" << fmt::format("0x{:X}", pFrame->infos.type0.id) << std::endl;
             out << "    " << " ID HOME=" << static_cast<char>(0x30 + ((pFrame->infos.type0.id & 0x00F0) >> 4)) << std::endl;
             out << "    " << " ID DEVICE=" << (pFrame->infos.type0.id & 0x000F) << std::endl;
 
@@ -251,7 +251,7 @@ namespace incoming {
 
       }
 
-      m_deviceName = (boost::format("%1%") % (channel >> 8)).str();
+      m_deviceName = fmt::format("{}", (channel >> 8));
       m_deviceDetails->set("adr_channel", channel);
       m_deviceDetails->set("idPhy", idPhy);
    }
@@ -350,7 +350,7 @@ namespace incoming {
             //Used for X10 / DomiaLight
             char houseCode = static_cast<char>((pFrame->infos.type0.id & 0x00F0) >> 4) + 0x30;
             unsigned char device = static_cast<unsigned char>(pFrame->infos.type0.id & 0x000F);
-            m_deviceName = (boost::format("%1%%2%") % houseCode % device).str();
+            m_deviceName = fmt::format("{}{}", houseCode, device);
             m_deviceDetails->set("id", pFrame->infos.type0.id);
 
             auto stateKeyword = boost::make_shared<specificHistorizers::incoming::CType0State>("state");
@@ -365,7 +365,7 @@ namespace incoming {
          case INFOS_TYPE1:
          {
             unsigned int device = (pFrame->infos.type1.idMsb << 16) + pFrame->infos.type1.idLsb;
-            m_deviceName = (boost::format("%1%") % device).str();
+            m_deviceName = fmt::format("{}", device);
             m_deviceDetails->set("id", device);
 
             auto stateKeyword = boost::make_shared<specificHistorizers::incoming::CType1State>("state");
@@ -380,7 +380,7 @@ namespace incoming {
          {
             //VISONIC alarm systems
             unsigned int device = (pFrame->infos.type2.idMsb << 16) + pFrame->infos.type2.idLsb;
-            m_deviceName = (boost::format("%1%") % (device)).str();
+            m_deviceName = fmt::format("{}", device);
 
             if (pFrame->infos.type2.subtype == 0)
             {
@@ -422,7 +422,7 @@ namespace incoming {
          {
             //Somfy RTS protocol
             unsigned int device = (pFrame->infos.type3.idMsb << 16) + pFrame->infos.type3.idLsb;
-            m_deviceName = (boost::format("%1%") % (device)).str();
+            m_deviceName = fmt::format("{}", device);
 
 
             if (pFrame->infos.type3.subtype == 0)
@@ -529,7 +529,7 @@ namespace incoming {
                   m_deviceModel += " CM180i";
                   break;
                }
-               m_deviceName = (boost::format("%1%") % (pFrame->infos.type8.idChannel >> 4)).str();
+               m_deviceName = fmt::format("{}", (pFrame->infos.type8.idChannel >> 4));
                m_deviceDetails->set("adr_channel", pFrame->infos.type8.idChannel);
 
                manageOregonBatteryFromQualifier(pFrame->infos.type8.qualifier);
@@ -599,7 +599,7 @@ namespace incoming {
             unsigned int device = (pFrame->infos.type10.idMsb << 16) + pFrame->infos.type10.idLsb;
             m_deviceDetails->set("id", device);
             m_deviceDetails->set("area", static_cast<int>(area));
-            m_deviceName = (boost::format("%1%") % device).str();
+            m_deviceName = fmt::format("{}", device);
 
             auto batteryLevelKeyword = boost::make_shared<yApi::historization::CBatteryLevel>("battery");
             batteryLevelKeyword->set((pFrame->infos.type10.qualifier & 0x0004) == 0 ? 100 : 0);
@@ -647,7 +647,7 @@ namespace incoming {
          case INFOS_TYPE11:
          {
             unsigned int device = (pFrame->infos.type11.idMsb << 16) + pFrame->infos.type11.idLsb;
-            m_deviceName = (boost::format("%1%") % device).str();
+            m_deviceName = fmt::format("{}", device);
             if (pFrame->infos.type11.subtype == 0)
             {
                m_deviceModel +=  "Alarm detector/sensor";
