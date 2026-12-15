@@ -3,7 +3,6 @@
 #include <boost/algorithm/string.hpp>
 #include <shared/Log.h>
 #include <shared/ServiceLocator.h>
-#include <Poco/Process.h>
 #include <shared/compression/Extract.h>
 #include "i18n/Labels.h"
 #include <shared/process/SoftwareStop.h> 
@@ -118,19 +117,21 @@ namespace update
          const auto executablePath(extractedPackageLocation / commandToRun);
 
          //create the argument list
-         Poco::Process::Args args;
+         std::vector<std::string> args;
          args.push_back(std::to_string(boost::process::current_pid()));
          args.push_back(std::filesystem::path(runningInformation->getExecutablePath()).parent_path().string());
 
          //run updater script
          YADOMS_LOG(debug) << "Launch script \"" << executablePath.string() << "\" with args " << boost::algorithm::join(args, ", ");
-         const auto handle = tools::COperatingSystem::launchNativeScript(executablePath.string(), args);
+         auto process = tools::COperatingSystem::launchNativeScript(executablePath.string(), args);
 
          //the update command is running, wait for 5 seconds and ensure it is always running
          boost::this_thread::sleep(boost::posix_time::seconds(5));
 
-         if (!Poco::Process::isRunning(handle))
+         if (!process.running())
             throw shared::exception::CException("The update command script terminated prematurely");
+
+         process.detach();
       }
    } // namespace worker
 } // namespace update

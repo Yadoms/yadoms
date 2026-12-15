@@ -1,9 +1,10 @@
 #include "stdafx.h"
 #include "Process.h"
-#include <Poco/Process.h>
-#include <Poco/PipeStream.h>
-#include <Poco/Exception.h>
+#include <boost/asio/io_context.hpp>
+#include <boost/asio/readable_pipe.hpp>
+#include <boost/process.hpp>
 #include <chrono>
+#include <functional>
 #include <thread>
 #include <shared/Log.h>
 #if defined(WIN32) || defined(_WIN32)
@@ -40,15 +41,16 @@ namespace shared
 				try
 				{
 					boost::lock_guard<boost::recursive_mutex> lock(m_processMutex);
-					if (m_processHandle && Poco::Process::isRunning(*m_processHandle))
+					boost::system::error_code ec;
+					if (m_process && m_process->running(ec))
 					{
-						Poco::Process::kill(*m_processHandle);
+						m_process->terminate(ec);
 						const auto timeout = std::chrono::steady_clock::now() + std::chrono::seconds(10);
-						while (m_processHandle->tryWait() == -1)
+						while (m_process->running(ec))
 						{
 							if (std::chrono::steady_clock::now() > timeout)
 							{
-								YADOMS_LOG(error) << "Process " << m_commandLine->executable() << " (pid " << m_processHandle->id()
+								YADOMS_LOG(error) << "Process " << m_commandLine->executable() << " (pid " << m_process->id()
 														<< ") doesn't end after kill";
 								return;
 							}
@@ -56,10 +58,9 @@ namespace shared
 						}
 					}
 				}
-				catch (Poco::NotFoundException&) {}
-				catch (Poco::RuntimeException&) {}
+				catch (const std::exception&) {}
 
-				if (m_processMonitorThread)
+				if (m_processMonitorThread && m_processMonitorThread->joinable())
 					m_processMonitorThread->join();
 			}
 
@@ -72,10 +73,21 @@ namespace shared
 				boost::lock_guard<boost::recursive_mutex> lock(m_processMutex);
 				try
 				{
-					Poco::Process::Args args(m_commandLine->args().begin(), m_commandLine->args().end());
 					YADOMS_LOG(debug) << "Start process " << m_commandLine->executable() << " from " << m_commandLine->workingDirectory();
 
-					Poco::Pipe outPipe, errPipe;
+					auto executable = m_commandLine->executable();
+					if (!executable.has_parent_path() &&
+						(m_commandLine->workingDirectory().empty() ||
+						 !std::filesystem::exists(m_commandLine->workingDirectory() / executable)))
+					{
+						const auto found = boost::process::environment::find_executable(boost::filesystem::path(executable.native()));
+						if (!found.empty())
+							executable = std::filesystem::path(found.native());
+					}
+
+					const boost::filesystem::path boostExecutable(executable.native());
+					const boost::filesystem::path boostWorkingDir(m_commandLine->workingDirectory().native());
+
 #if defined(WIN32) || defined(_WIN32)
 					// Inherit CTRL+C ignore flag in child processes so Ctrl-C in Yadoms console
 					// doesn't abruptly terminate plugins with 0xC000013A before clean IPC shutdown.
@@ -85,22 +97,53 @@ namespace shared
 						~CScopedIgnoreCtrlC() { SetConsoleCtrlHandler(nullptr, FALSE); }
 					} ignoreCtrlCGuard;
 #endif
-					m_processHandle = boost::make_shared<Poco::ProcessHandle>(
-						Poco::Process::launch(m_commandLine->executable().string(), args,
-													 m_commandLine->workingDirectory().string(), nullptr,
-													 logger ? &outPipe : nullptr, logger ? &errPipe : nullptr));
-
 					if (logger)
 					{
-						auto moduleStdOut = boost::make_shared<Poco::PipeInputStream>(outPipe);
-						auto moduleStdErr = boost::make_shared<Poco::PipeInputStream>(errPipe);
-						m_stdoutThread = boost::make_shared<boost::thread>(stdOutRedirectWorker, moduleStdOut, logger);
-						m_stderrThread = boost::make_shared<boost::thread>(stdErrRedirectWorker, moduleStdErr, logger, m_lastError);
+						auto outPipe = std::make_shared<boost::asio::readable_pipe>(m_ioContext);
+						auto errPipe = std::make_shared<boost::asio::readable_pipe>(m_ioContext);
+						if (boostWorkingDir.empty())
+						{
+							m_process = std::make_unique<boost::process::process>(
+								m_ioContext,
+								boostExecutable,
+								m_commandLine->args(),
+								boost::process::process_stdio{{}, *outPipe, *errPipe});
+						}
+						else
+						{
+							m_process = std::make_unique<boost::process::process>(
+								m_ioContext,
+								boostExecutable,
+								m_commandLine->args(),
+								boost::process::process_start_dir(boostWorkingDir),
+								boost::process::process_stdio{{}, *outPipe, *errPipe});
+						}
+						m_stdoutThread = boost::make_shared<boost::thread>(stdOutRedirectWorker, outPipe, logger);
+						m_stderrThread = boost::make_shared<boost::thread>(stdErrRedirectWorker, errPipe, logger, m_lastError);
 					}
+					else
+					{
+						if (boostWorkingDir.empty())
+						{
+							m_process = std::make_unique<boost::process::process>(
+								m_ioContext,
+								boostExecutable,
+								m_commandLine->args());
+						}
+						else
+						{
+							m_process = std::make_unique<boost::process::process>(
+								m_ioContext,
+								boostExecutable,
+								m_commandLine->args(),
+								boost::process::process_start_dir(boostWorkingDir));
+						}
+					}
+
 					if (m_processObserver)
 						m_processMonitorThread = boost::make_shared<boost::thread>(&CProcessImpl::monitorThreaded, this);
 				}
-				catch (Poco::Exception& ex)
+				catch (const std::exception& ex)
 				{
 					throw std::runtime_error(std::string("Unable to start process, ") + ex.what());
 				}
@@ -108,49 +151,82 @@ namespace shared
 
 			void monitorThreaded()
 			{
-				m_processMutex.lock();
-				const auto processHandle = *m_processHandle;
-				m_processMutex.unlock();
-
 				m_processObserver->onStart();
-				if (!Poco::Process::isRunning(processHandle))
-					m_returnCode = 0;
-				else
-				{
-					try { m_returnCode = Poco::Process::wait(processHandle); }
-					catch (Poco::SystemException&) { m_returnCode = 0; }
-				}
+				boost::system::error_code ec;
+				boost::process::native_exit_code_type nativeExitCode{};
+				m_process->handle().wait(nativeExitCode, ec);
+				m_returnCode = ec ? 0 : boost::process::evaluate_exit_code(nativeExitCode);
 
 				if (m_stdoutThread) m_stdoutThread->join();
 				if (m_stderrThread) m_stderrThread->join();
 				m_processObserver->onFinish(m_returnCode, getError());
 			}
 
-			static void stdOutRedirectWorker(boost::shared_ptr<Poco::PipeInputStream> stream,
+			static void readPipeLines(const std::shared_ptr<boost::asio::readable_pipe>& pipe,
+										 const std::function<void(const std::string&)>& onLine)
+			{
+				std::string buffer;
+				char chunk[1024];
+				boost::system::error_code ec;
+				for (;;)
+				{
+					const auto bytesRead = pipe->read_some(boost::asio::buffer(chunk, sizeof(chunk)), ec);
+					if (bytesRead > 0)
+					{
+						buffer.append(chunk, bytesRead);
+						std::size_t pos = 0;
+						while (true)
+						{
+							const auto newlinePos = buffer.find('\n', pos);
+							if (newlinePos == std::string::npos)
+								break;
+							auto lineLen = newlinePos - pos;
+							if (lineLen > 0 && buffer[pos + lineLen - 1] == '\r')
+								--lineLen;
+							onLine(buffer.substr(pos, lineLen));
+							pos = newlinePos + 1;
+						}
+						if (pos > 0)
+							buffer.erase(0, pos);
+					}
+					if (ec)
+						break;
+				}
+				if (!buffer.empty())
+				{
+					if (buffer.back() == '\r')
+						buffer.pop_back();
+					onLine(buffer);
+				}
+			}
+
+			static void stdOutRedirectWorker(std::shared_ptr<boost::asio::readable_pipe> pipe,
 														boost::shared_ptr<IExternalProcessLogger> logger)
 			{
 				logger->init();
 				logger->information("#### START ####");
-				char line[1024];
-				while (stream->getline(line, sizeof line)) logger->information(line);
+				readPipeLines(pipe, [&logger](const std::string& line)
+				{
+					logger->information(line);
+				});
 			}
 
-			static void stdErrRedirectWorker(boost::shared_ptr<Poco::PipeInputStream> stream,
+			static void stdErrRedirectWorker(std::shared_ptr<boost::asio::readable_pipe> pipe,
 														boost::shared_ptr<IExternalProcessLogger> logger,
 														boost::shared_ptr<std::string> lastError)
 			{
 				logger->init();
-				char line[1024];
-				while (stream->getline(line, sizeof line))
+				readPipeLines(pipe, [&logger, &lastError](const std::string& line)
 				{
 					*lastError += line;
 					logger->error(line);
-				}
+				});
 			}
 
 			boost::shared_ptr<ICommandLine> m_commandLine;
 			boost::shared_ptr<IProcessObserver> m_processObserver;
-			boost::shared_ptr<Poco::ProcessHandle> m_processHandle;
+			boost::asio::io_context m_ioContext;
+			std::unique_ptr<boost::process::process> m_process;
 			mutable boost::recursive_mutex m_processMutex;
 			boost::shared_ptr<boost::thread> m_processMonitorThread;
 			boost::shared_ptr<boost::thread> m_stdoutThread;

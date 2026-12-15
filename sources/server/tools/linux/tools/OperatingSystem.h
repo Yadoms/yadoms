@@ -1,6 +1,6 @@
 #pragma once
 #include <shared/versioning/SemVer.h>
-#include <Poco/Process.h>
+#include <boost/process/process.hpp>
 
 namespace tools
 {
@@ -57,7 +57,7 @@ namespace tools
       /// \param[in] args           The script args
       /// \return                   The started process handle
       //--------------------------------------------------------------
-      static Poco::ProcessHandle launchNativeScript(const std::string& scriptPath,
-                                                    const Poco::Process::Args& args);
+      static boost::process::process launchNativeScript(const std::string& scriptPath,
+                                                       const std::vector<std::string>& args);
    };
 } //namespace tools

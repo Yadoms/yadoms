@@ -95,22 +95,31 @@ std::string CPythonExecutable::readPythonVersion(const std::filesystem::path& in
 {
    try
    {
-      const auto& command = initialDirectory / shared::CExecutable::ToFileName(
-         CPythonExecutablePath::getExecutableName());
+      boost::filesystem::path command((initialDirectory / shared::CExecutable::ToFileName(
+         CPythonExecutablePath::getExecutableName())).native());
+      if (!command.has_parent_path())
+      {
+         command = boost::process::environment::find_executable(command);
+         if (command.empty())
+            return std::string();
+      }
 
-      Poco::Process::Args args;
-      args.push_back("--version");
+      boost::asio::io_context ioContext;
+      boost::asio::readable_pipe outPipe(ioContext);
+      boost::asio::readable_pipe errPipe(ioContext);
+      boost::process::process process(ioContext,
+                                      command,
+                                      {"--version"},
+                                      boost::process::process_stdio{{}, outPipe, errPipe});
 
-      Poco::Pipe outPipe;
-      const auto processHandle = Poco::Process::launch(command.string(), args, nullptr, &outPipe, &outPipe);
-      processHandle.wait();
-
-      Poco::PipeInputStream iStr(outPipe);
-      std::ostringstream oStr;
-      Poco::StreamCopier::copyStream(iStr, oStr);
-      return oStr.str();
+      std::string output;
+      boost::system::error_code ec;
+      boost::asio::read(outPipe, boost::asio::dynamic_buffer(output), ec);
+      boost::asio::read(errPipe, boost::asio::dynamic_buffer(output), ec);
+      process.wait();
+      return output;
    }
-   catch (Poco::Exception& ex)
+   catch (const std::exception& ex)
    {
       YADOMS_LOG(information) << "Unable to read Python 3 version, " << ex.what();
       return std::string();

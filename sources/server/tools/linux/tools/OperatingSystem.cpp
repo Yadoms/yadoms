@@ -2,6 +2,8 @@
 #include "OperatingSystem.h"
 #include <sys/utsname.h>
 #include <boost/algorithm/string.hpp>
+#include <boost/asio/system_executor.hpp>
+#include <boost/process/environment.hpp>
 #include <shared/exception/Exception.hpp>
 #include <shared/StringExtension.h>
 #include <shared/Log.h>
@@ -87,8 +89,8 @@ namespace tools
       return uts.machine;
    }
 
-   Poco::ProcessHandle COperatingSystem::launchNativeScript(const std::string& scriptPath,
-                                                            const Poco::Process::Args& args)
+   boost::process::process COperatingSystem::launchNativeScript(const std::string& scriptPath,
+                                                                const std::vector<std::string>& args)
    {
       YADOMS_LOG(debug) << "launchNativeScript : convert script EOL if needed...";
 
@@ -103,14 +105,15 @@ namespace tools
       outfile.close();
 
       // Make a full copy of args list to insert script path
-      Poco::Process::Args nativeArgs;
+      std::vector<std::string> nativeArgs;
       nativeArgs.push_back(normalizedScriptPath.string());
-      for (const auto& arg : args)
-         nativeArgs.push_back(arg);
+      nativeArgs.insert(nativeArgs.end(), args.begin(), args.end());
 
       YADOMS_LOG(information) << "launchNativeScript : start update script :";
       YADOMS_LOG(information) << "   sh " << boost::algorithm::join(nativeArgs, " ");
-      return Poco::Process::launch("sh", nativeArgs);
+      return boost::process::process(boost::asio::system_executor(),
+                                    boost::process::environment::find_executable("sh"),
+                                    nativeArgs);
    }
    
 } //namespace tools

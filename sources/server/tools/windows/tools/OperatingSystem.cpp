@@ -3,7 +3,8 @@
 #include <windows.h>
 #include <sstream>
 #include <shared/exception/Exception.hpp>
-#include <Poco/Process.h>
+#include <boost/asio/system_executor.hpp>
+#include <boost/process/environment.hpp>
 
 namespace tools
 {
@@ -204,9 +205,15 @@ namespace tools
       }
    }
 
-   Poco::ProcessHandle COperatingSystem::launchNativeScript(const std::string& scriptPath,
-                                                            const Poco::Process::Args& args)
+   boost::process::process COperatingSystem::launchNativeScript(const std::string& scriptPath,
+                                                                const std::vector<std::string>& args)
    {
-      return Poco::Process::launch(scriptPath, args);
+      std::vector<std::string> nativeArgs;
+      nativeArgs.push_back("/c");
+      nativeArgs.push_back(scriptPath);
+      nativeArgs.insert(nativeArgs.end(), args.begin(), args.end());
+      return boost::process::process(boost::asio::system_executor(),
+                                    boost::process::environment::find_executable("cmd.exe"),
+                                    nativeArgs);
    }
 } //namespace tools
