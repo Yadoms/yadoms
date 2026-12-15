@@ -417,6 +417,8 @@ set(SHARED_LIB_SRC
    windows/shared/process/ServiceControlHandler.cpp
    windows/shared/process/ApplicationStopHandler.h
    windows/shared/process/ApplicationStopHandler.cpp
+   windows/shared/debug/Debugger.h
+   windows/shared/debug/Debugger.cpp
 )	
 set(PLATFORM_SPECIFIC_INCL_DIR ${CMAKE_CURRENT_SOURCE_DIR}/windows)
 
@@ -439,6 +441,8 @@ set(SHARED_LIB_SRC
    
    mac/shared/process/ApplicationStopHandler.h
    mac/shared/process/ApplicationStopHandler.cpp
+   mac/shared/debug/Debugger.h
+   mac/shared/debug/Debugger.cpp
 )	
 set(PLATFORM_SPECIFIC_INCL_DIR ${CMAKE_CURRENT_SOURCE_DIR}/mac)
 
@@ -461,6 +465,8 @@ set(SHARED_LIB_SRC
    
    linux/shared/process/ApplicationStopHandler.h
    linux/shared/process/ApplicationStopHandler.cpp
+   linux/shared/debug/Debugger.h
+   linux/shared/debug/Debugger.cpp
 )	
 set(PLATFORM_SPECIFIC_INCL_DIR ${CMAKE_CURRENT_SOURCE_DIR}/linux)
 
@@ -499,10 +505,13 @@ source_group(versioning shared/shared/versioning/*.* )
 
 source_group(platformSpecific\\windows shared/windows/shared/*.*)
 source_group(platformSpecific\\windows\\process shared/windows/shared/process/*.*)
+source_group(platformSpecific\\windows\\debug shared/windows/shared/debug/*.*)
 source_group(platformSpecific\\linux shared/linux/shared/*.*)
 source_group(platformSpecific\\linux\\process shared/linux/shared/process/*.*)
+source_group(platformSpecific\\linux\\debug shared/linux/shared/debug/*.*)
 source_group(platformSpecific\\mac shared/mac/shared/*.*)
 source_group(platformSpecific\\mac\\process shared/mac/shared/process/*.*)
+source_group(platformSpecific\\mac\\debug shared/mac/shared/debug/*.*)
 
 
 ########################

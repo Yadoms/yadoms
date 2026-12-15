@@ -17,7 +17,7 @@
 #include <openssl/opensslv.h>
 #include <Poco/Format.h>
 #include <google/protobuf/stubs/common.h>
-#include <Poco/Debugger.h>
+#include <shared/debug/Debugger.h>
 
 #include "shared/http/Proxy.h"
 
@@ -237,7 +237,7 @@ int CYadomsServer::main(const ArgVec&)
                                                    YADOMS_LOG(debug) << "Receive termination request";
                                                    stopRequestEventHandler->postEvent(kTerminationRequested);
                                                    const auto stopSuccess = stoppedEventHandler->waitForEvents(
-                                                      Poco::Debugger::isAvailable()
+                                                      shared::debug::CDebugger::isAvailable()
                                                       ? boost::posix_time::time_duration(boost::date_time::pos_infin)
                                                       : boost::posix_time::seconds(30)) == kApplicationFullyStopped;
                                                    if (!stopSuccess)

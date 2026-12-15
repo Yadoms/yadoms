@@ -4,7 +4,7 @@
 #include "CommandLine.h"
 #include "LogConfiguration.h"
 #include <shared/currentTime/Local.h>
-#include <Poco/Debugger.h>
+#include <shared/debug/Debugger.h>
 #include <shared/Log.h>
 #include <shared/communication/SmallHeaderMessageAssembler.h>
 #include <shared/currentTime/Provider.h>
@@ -90,12 +90,12 @@ namespace interpreter_cpp_api
          // Check every 300 ms, while 20 seconds (must be < at the delay that Yadoms expect an answer to the interpreter availability request, actually fixed at 30s)
          // Don't wait for stop request as it consumes standard event (interpreter init, interpreter available request...)
          const auto endTimePoint = shared::currentTime::Provider().now() + boost::posix_time::seconds(20);
-         while (!Poco::Debugger::isAvailable() && shared::currentTime::Provider().now() < endTimePoint)
+         while (!shared::debug::CDebugger::isAvailable() && shared::currentTime::Provider().now() < endTimePoint)
          {
             boost::this_thread::sleep(boost::posix_time::millisec(300));
          }
 
-         if (Poco::Debugger::isAvailable())
+         if (shared::debug::CDebugger::isAvailable())
             std::cout << api->getInformation()->getType() << " attached to debugger" << std::endl;
          else
             std::cout << api->getInformation()->getType() << " failed to attach debugger after timeout" << std::endl;

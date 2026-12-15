@@ -3,7 +3,7 @@
 #include "ApiImplementation.h"
 #include "CommandLine.h"
 #include <shared/currentTime/Local.h>
-#include <Poco/Debugger.h>
+#include <shared/debug/Debugger.h>
 #include <shared/Log.h>
 #include <shared/process/YadomsSubModuleLogConfiguration.h>
 #include <shared/communication/SmallHeaderMessageAssembler.h>
@@ -88,7 +88,7 @@ namespace plugin_cpp_api
 
          // Check every 300 ms, while 2 minutes
          const auto endTimePoint = shared::currentTime::Provider().now() + boost::posix_time::minutes(2);
-         while (!Poco::Debugger::isAvailable() && shared::currentTime::Provider().now() < endTimePoint)
+         while (!shared::debug::CDebugger::isAvailable() && shared::currentTime::Provider().now() < endTimePoint)
          {
             if (api->getEventHandler().waitForEvents(boost::posix_time::millisec(300)) == yApi::IYPluginApi::kEventStopRequested)
             {
@@ -98,7 +98,7 @@ namespace plugin_cpp_api
             }
          }
 
-         if (Poco::Debugger::isAvailable())
+         if (shared::debug::CDebugger::isAvailable())
             std::cout << api->getInformation()->getType() << " attached to debugger" << std::endl;
          else
             std::cerr << api->getInformation()->getType() << " failed to attach debugger after timeout" << std::endl;
