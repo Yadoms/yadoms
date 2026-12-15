@@ -7,6 +7,8 @@ IF(NOT DISABLE_TEST_DATACONTAINER)
       shared/shared/Log.cpp
       shared/shared/logInternal/LogStreamEnhanced.h
       shared/shared/logInternal/LogStreamEnhanced.cpp
+      shared/shared/process/CoutCerrConsoleLogChannel.h
+      shared/shared/process/CoutCerrConsoleLogChannel.cpp
    )
    ADD_SOURCES(TestDataContainer.cpp)
    

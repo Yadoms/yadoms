@@ -1,9 +1,10 @@
 #include "stdafx.h"
 #include "OperatingSystem.h"
+#include <sys/utsname.h>
 #include <shared/Log.h>
+#include <shared/exception/Exception.hpp>
 #include <CoreServices/CoreServices.h>
 #include <Carbon/Carbon.h>
-#include <Poco/Environment.h>
 
 namespace tools {
 
@@ -76,9 +77,38 @@ namespace tools {
    
    shared::versioning::CSemVer COperatingSystem::getVersion()
    {
-      // Poco::Environment::osVersion() already returns version like "10.4.0"
-      shared::versioning::CSemVer version(Poco::Environment::osVersion());
+      // getOsVersion() already returns version like "10.4.0"
+      shared::versioning::CSemVer version(getOsVersion());
       return version;
+   }
+
+   std::string COperatingSystem::getOsName()
+   {
+      struct utsname uts{};
+      if (uname(&uts) != 0)
+         throw shared::exception::CException("Cannot get OS name");
+      return uts.sysname;
+   }
+
+   std::string COperatingSystem::getOsDisplayName()
+   {
+      return getOsName();
+   }
+
+   std::string COperatingSystem::getOsVersion()
+   {
+      struct utsname uts{};
+      if (uname(&uts) != 0)
+         throw shared::exception::CException("Cannot get OS version");
+      return uts.release;
+   }
+
+   std::string COperatingSystem::getOsArchitecture()
+   {
+      struct utsname uts{};
+      if (uname(&uts) != 0)
+         throw shared::exception::CException("Cannot get OS architecture");
+      return uts.machine;
    }
 
    Poco::ProcessHandle COperatingSystem::launchNativeScript(const std::string& scriptPath,

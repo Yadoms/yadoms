@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include "UpdateSite.h"
-#include <Poco/Environment.h>
+#include "tools/OperatingSystem.h"
 #include "startupOptions/IStartupOptions.h"
 #include <shared/http/HttpRestHelpers.h>
 #include <shared/ServiceLocator.h>
@@ -70,8 +70,8 @@ namespace update
             std::map<std::string, std::string> parameters;
             if (includeOsAndArch)
             {
-               parameters[DistantScriptParamOs] = Poco::Environment::osName();
-               parameters[DistantScriptParamArch] = Poco::Environment::osArchitecture();
+               parameters[DistantScriptParamOs] = tools::COperatingSystem::getOsName();
+               parameters[DistantScriptParamArch] = tools::COperatingSystem::getOsArchitecture();
             }
             if (startupOptions->getDeveloperMode())
             {

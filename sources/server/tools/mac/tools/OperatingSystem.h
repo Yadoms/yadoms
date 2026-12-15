@@ -28,6 +28,30 @@ namespace tools
       static shared::versioning::CSemVer getVersion();
 
       //--------------------------------------------------------------
+      /// \brief	                  Get the operating system name (e.g. "Windows NT", "Linux", "Darwin")
+      /// \return                   Operating system name
+      //--------------------------------------------------------------
+      static std::string getOsName();
+
+      //--------------------------------------------------------------
+      /// \brief	                  Get the operating system display name (e.g. "Windows 11", "Linux", "Darwin")
+      /// \return                   Operating system display name
+      //--------------------------------------------------------------
+      static std::string getOsDisplayName();
+
+      //--------------------------------------------------------------
+      /// \brief	                  Get the operating system version (e.g. "10.0 (Build 26200)")
+      /// \return                   Operating system version
+      //--------------------------------------------------------------
+      static std::string getOsVersion();
+
+      //--------------------------------------------------------------
+      /// \brief	                  Get the operating system architecture (e.g. "AMD64", "x86_64")
+      /// \return                   Operating system architecture
+      //--------------------------------------------------------------
+      static std::string getOsArchitecture();
+
+      //--------------------------------------------------------------
       /// \brief	                  Launch native script (batch for Windows, bash for Linux)
       /// \param[in] scriptPath     The script path (dir + filename + extension)
       /// \param[in] args           The script args

@@ -31,7 +31,7 @@ public:
     {
     }
 
-    static std::string msgToString(const shared::communication::CByteBuffer& data)
+    std::string msgToString(const shared::communication::CByteBuffer& data) const override
     {
         return "";
     }

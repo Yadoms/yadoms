@@ -2,7 +2,7 @@
 #include <boost/test/unit_test.hpp>
 
 // Includes needed to compile tested classes
-#include "../../../../sources/shared/shared/communication/Buffer.hpp"
+#include "../../../../sources/shared/shared/communication/ByteBuffer.hpp"
 
 BOOST_AUTO_TEST_SUITE(TestBuffer)
 

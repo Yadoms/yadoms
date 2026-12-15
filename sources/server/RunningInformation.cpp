@@ -1,6 +1,6 @@
 ﻿#include "stdafx.h"
 #include "RunningInformation.h"
-#include <Poco/Environment.h>
+#include "tools/OperatingSystem.h"
 #include <shared/currentTime/Provider.h>
 
 #include <utility>
@@ -29,7 +29,7 @@ const shared::versioning::CVersionInformation& CRunningInformation::getSoftwareV
 
 const std::string& CRunningInformation::getOperatingSystemName() const
 {
-   static const auto OsName = Poco::Environment::osDisplayName() + " " + Poco::Environment::osVersion();
+   static const auto OsName = tools::COperatingSystem::getOsDisplayName() + " " + tools::COperatingSystem::getOsVersion();
    return OsName;
 }
 

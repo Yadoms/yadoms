@@ -9,7 +9,7 @@
 
 #include "../../mock/shared/currentTime/DefaultCurrentTimeMock.h"
 
-static shared::communication::CNoBufferLogger NoLogger;
+static const boost::shared_ptr<shared::communication::IBufferLogger> NoLogger = boost::make_shared<shared::communication::CNoBufferLogger>();
 
 
 void CheckFilteredMessage(const std::vector<unsigned char>& txMessage)

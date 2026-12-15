@@ -10,6 +10,10 @@ IF(NOT DISABLE_TEST_PLUGIN_TELEINFO)
       shared/shared/communication/AsyncPortConnectionNotification.cpp
       shared/shared/communication/AsciiBufferLogger.h
       shared/shared/communication/AsciiBufferLogger.cpp
+      shared/shared/communication/BufferLogger.h
+      shared/shared/communication/BufferLogger.cpp
+      shared/shared/communication/BufferLoggerFactory.hpp
+      shared/shared/communication/BufferLoggerFactory.cpp
       shared/shared/communication/BufferLoggerHelper.h
       shared/shared/communication/BufferLoggerHelper.cpp
    )

@@ -15,7 +15,6 @@
 #include <shared/ServiceLocator.h>
 #include <shared/process/ApplicationStopHandler.h>
 #include <openssl/opensslv.h>
-#include <Poco/Environment.h>
 #include <Poco/Format.h>
 #include <google/protobuf/stubs/common.h>
 #include <Poco/Debugger.h>

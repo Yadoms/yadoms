@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "OperatingSystem.h"
+#include <sys/utsname.h>
 #include <boost/algorithm/string.hpp>
-#include <Poco/Environment.h>
 #include <Poco/StringTokenizer.h>
 #include <shared/exception/Exception.hpp>
 #include <shared/StringExtension.h>
@@ -36,8 +36,8 @@ namespace tools
    
    shared::versioning::CSemVer COperatingSystem::getVersion()
    {
-      // Poco::Environment::osVersion() returns version like "3.18.7-v7+"
-      Poco::StringTokenizer tokenizer(Poco::Environment::osVersion(), ".-+");
+      // getOsVersion() returns version like "3.18.7-v7+"
+      Poco::StringTokenizer tokenizer(getOsVersion(), ".-+");
       if (tokenizer.count() < 3)
          throw shared::exception::CException("Unable to get OS version");
 
@@ -55,6 +55,35 @@ namespace tools
       }
       
 
+   }
+
+   std::string COperatingSystem::getOsName()
+   {
+      struct utsname uts{};
+      if (uname(&uts) != 0)
+         throw shared::exception::CException("Cannot get OS name");
+      return uts.sysname;
+   }
+
+   std::string COperatingSystem::getOsDisplayName()
+   {
+      return getOsName();
+   }
+
+   std::string COperatingSystem::getOsVersion()
+   {
+      struct utsname uts{};
+      if (uname(&uts) != 0)
+         throw shared::exception::CException("Cannot get OS version");
+      return uts.release;
+   }
+
+   std::string COperatingSystem::getOsArchitecture()
+   {
+      struct utsname uts{};
+      if (uname(&uts) != 0)
+         throw shared::exception::CException("Cannot get OS architecture");
+      return uts.machine;
    }
 
    Poco::ProcessHandle COperatingSystem::launchNativeScript(const std::string& scriptPath,

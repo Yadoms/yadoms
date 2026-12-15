@@ -26,7 +26,7 @@ public:
     {
     }
 
-    static std::string msgToString(const shared::communication::CByteBuffer& data) { return ""; }
+    std::string msgToString(const shared::communication::CByteBuffer& data) const override { return ""; }
 };
 
 // A Mock just to gain public visibility of normally protected methods
