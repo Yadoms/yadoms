@@ -1,10 +1,11 @@
 #include "stdafx.h"
 #include "Supervisor.h"
-#include <Poco/Net/NetException.h>
 #include <shared/Log.h>
 #include <shared/ServiceLocator.h>
 #include <shared/ThreadBase.h>
 #include <utility>
+#include <Poco/Exception.h>
+
 #include "automation/interpreter/Manager.h"
 #include "automation/RuleManager.h"
 #include "communication/PluginGateway.h"
@@ -42,8 +43,8 @@
 
 CSupervisor::CSupervisor(boost::shared_ptr<const IPathProvider> pathProvider,
                          const shared::versioning::CSemVer& yadomsVersion)
-   : m_pathProvider(std::move(pathProvider)),
-     m_yadomsVersion(yadomsVersion)
+   : _pathProvider(std::move(pathProvider)),
+     _yadomsVersion(yadomsVersion)
 {
 }
 
@@ -67,7 +68,7 @@ void CSupervisor::run()
       auto startupOptions = shared::CServiceLocator::instance().get<const startupOptions::IStartupOptions>();
 
       //start database system
-      const auto databaseFactory = boost::make_shared<database::CFactory>(m_pathProvider,
+      const auto databaseFactory = boost::make_shared<database::CFactory>(_pathProvider,
                                                                           startupOptions);
       auto dataProvider = databaseFactory->createDataProvider();
       if (!dataProvider->load())
@@ -92,8 +93,8 @@ void CSupervisor::run()
                                                             translator));
 
       // Create the Plugin manager
-      auto pluginManager(std::make_shared<pluginSystem::CManager>(m_pathProvider,
-                                                                  m_yadomsVersion,
+      auto pluginManager(std::make_shared<pluginSystem::CManager>(_pathProvider,
+                                                                  _yadomsVersion,
                                                                   dataProvider,
                                                                   dataAccessLayer,
                                                                   location,
@@ -112,7 +113,7 @@ void CSupervisor::run()
 
 
       // Start script interpreter manager
-      auto scriptInterpreterManager(boost::make_shared<automation::interpreter::CManager>(m_pathProvider));
+      auto scriptInterpreterManager(boost::make_shared<automation::interpreter::CManager>(_pathProvider));
 
       // Start automation rules manager
       boost::shared_ptr<automation::IRuleManager> automationRulesManager(boost::make_shared<automation::CRuleManager>(
@@ -132,7 +133,7 @@ void CSupervisor::run()
                                                                           scriptInterpreterManager,
                                                                           dataAccessLayer->getEventLogger(),
                                                                           startupOptions->getDeveloperMode(),
-                                                                          m_pathProvider));
+                                                                          _pathProvider));
 
       // Start Web servers
       const auto restServices = boost::make_shared<std::vector<boost::shared_ptr<web::rest::service::IRestService>>>();
@@ -154,7 +155,7 @@ void CSupervisor::run()
                                                                                *pluginGateway));
       restServices->push_back(boost::make_shared<web::rest::service::CPage>(dataProvider));
       restServices->push_back(boost::make_shared<web::rest::service::CWidget>(dataProvider,
-                                                                              m_pathProvider->webServerPath().string()));
+                                                                              _pathProvider->webServerPath().string()));
       restServices->push_back(boost::make_shared<web::rest::service::CConfiguration>(dataProvider,
                                                                                      dataAccessLayer->getConfigurationManager()));
       restServices->push_back(boost::make_shared<web::rest::service::CPluginEventLogger>(dataProvider));
@@ -171,32 +172,35 @@ void CSupervisor::run()
                                                                                  pluginManager));
       restServices->push_back(boost::make_shared<web::rest::service::CUpdate>(updateManager,
                                                                               taskManager));
-      restServices->push_back(boost::make_shared<web::rest::service::CMaintenance>(m_pathProvider,
+      restServices->push_back(boost::make_shared<web::rest::service::CMaintenance>(_pathProvider,
                                                                                    dataProvider,
                                                                                    taskManager,
                                                                                    boost::make_shared<web::rest::service::CUploadFileManager>()));
 
-      auto oatppBasedWebServer = createOatppBasedWebServer(startupOptions->getWebServerIpAddress(),
-                                                           startupOptions->getWebServerPortNumber(),
-                                                           startupOptions->getIsWebServerUseHttps(),
-                                                           startupOptions->getSslWebServerPortNumber(),
-                                                           m_pathProvider->webServerPath(),
-                                                           startupOptions->getWebServerHttpsCertificateFile(),
-                                                           startupOptions->getWebServerHttpsPrivateKeyFile(),
-                                                           restServices,
-                                                           dataAccessLayer->getConfigurationManager(),
-                                                           startupOptions->getNoPasswordFlag(),
-                                                           translator);
+      auto oatppBasedWebServer = std::make_unique<web::oatpp_server::CWebServer>(startupOptions->getWebServerIpAddress(),
+                                                                                 startupOptions->getWebServerPortNumber(),
+                                                                                 startupOptions->getIsWebServerUseHttps(),
+                                                                                 startupOptions->getSslWebServerPortNumber(),
+                                                                                 _pathProvider->webServerPath(),
+                                                                                 startupOptions->getWebServerHttpsCertificateFile(),
+                                                                                 startupOptions->getWebServerHttpsPrivateKeyFile(),
+                                                                                 "rest",
+                                                                                 restServices,
+                                                                                 "ws",
+                                                                                 boost::make_shared<web::oatpp_server::CAuthentication>(
+                                                                                    dataAccessLayer->getConfigurationManager(),
+                                                                                    startupOptions->getNoPasswordFlag()),
+                                                                                 translator);
 
       // Start the plugin manager (start all plugin instances)
       {
-         std::lock_guard<std::mutex> lock(m_pluginManagerMutex);
-         m_pluginManager = pluginManager;
+         std::scoped_lock lock(_pluginManagerMutex);
+         _pluginManager = pluginManager;
       }
-      if (!m_stopRequested)
+      if (!_stopRequested)
          pluginManager->start(boost::posix_time::minutes(2));
 
-      if (!m_stopRequested)
+      if (!_stopRequested)
       {
          //start the rule manager
          automationRulesManager->start();
@@ -213,7 +217,7 @@ void CSupervisor::run()
 
          // Main loop
          YADOMS_LOG(information) << "############ Supervisor is running ############";
-         while (!m_stopRequested && m_eventHandler.waitForEvents() != kStopRequested)
+         while (!_stopRequested && _eventHandler.waitForEvents() != kStopRequested)
          {
          }
 
@@ -228,7 +232,6 @@ void CSupervisor::run()
       }
 
       //stop web server
-      //TODO ménage pocoBasedWebServer.reset();
       oatppBasedWebServer.reset();
 
       //stop the automation rules
@@ -243,8 +246,8 @@ void CSupervisor::run()
       //stop all plugins
       //force to stop all plugin, the reset() will call stop only at pluginManager deletion, which could happen in the future if it is used elsewhere
       {
-         std::lock_guard<std::mutex> lock(m_pluginManagerMutex);
-         m_pluginManager.reset();
+         std::scoped_lock lock(_pluginManagerMutex);
+         _pluginManager.reset();
       }
       pluginManager->stop();
       pluginManager.reset();
@@ -253,13 +256,6 @@ void CSupervisor::run()
       dataProvider->stopMaintenanceTasks();
 
       dataAccessLayer->getEventLogger()->addEvent(database::entities::ESystemEventCode::kStopped, "yadoms", std::string());
-   }
-   catch (Poco::Net::NetException& pe)
-   {
-      YADOMS_LOG(error) << "Supervisor : net exception " << pe.displayText();
-      if (dataAccessLayer && dataAccessLayer->getEventLogger())
-         dataAccessLayer->getEventLogger()->addEvent(database::entities::ESystemEventCode::kYadomsCrash, "yadoms",
-                                                     pe.displayText());
    }
    catch (Poco::Exception& e)
    {
@@ -292,40 +288,11 @@ void CSupervisor::run()
 
 void CSupervisor::requestToStop()
 {
-   m_stopRequested = true;
+   _stopRequested = true;
    {
-      std::lock_guard<std::mutex> lock(m_pluginManagerMutex);
-      if (const auto pluginManager = m_pluginManager.lock())
+      std::scoped_lock lock(_pluginManagerMutex);
+      if (const auto pluginManager = _pluginManager.lock())
          pluginManager->cancelStart();
    }
-   m_eventHandler.postEvent(kStopRequested);
-}
-
-std::unique_ptr<web::IWebServer> CSupervisor::createOatppBasedWebServer(
-   const std::string& address,
-   unsigned short port,
-   bool useHttps,
-   unsigned short httpsPort,
-   const std::filesystem::path& webServerPath,
-   const std::filesystem::path& httpsLocalCertificateFile,
-   const std::filesystem::path& httpsPrivateKeyFile,
-   const boost::shared_ptr<std::vector<boost::shared_ptr<web::rest::service::IRestService>>>& restServices,
-   const boost::shared_ptr<dataAccessLayer::IConfigurationManager>& configurationManager,
-   bool skipPasswordCheck,
-   std::shared_ptr<i18n::ITranslator> translator)
-{
-   return std::make_unique<web::oatpp_server::CWebServer>(address,
-                                                          port,
-                                                          useHttps,
-                                                          httpsPort,
-                                                          webServerPath,
-                                                          httpsLocalCertificateFile,
-                                                          httpsPrivateKeyFile,
-                                                          "rest",
-                                                          restServices,
-                                                          "ws",
-                                                          boost::make_shared<web::oatpp_server::CAuthentication>(
-                                                             configurationManager,
-                                                             skipPasswordCheck),
-                                                          translator);
+   _eventHandler.postEvent(kStopRequested);
 }

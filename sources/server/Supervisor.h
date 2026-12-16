@@ -54,33 +54,13 @@ public:
    void requestToStop();
 
 private:
-   static std::unique_ptr<web::IWebServer> createOatppBasedWebServer(
-      const std::string& address,
-      unsigned short port,
-      bool useHttps,
-      unsigned short httpsPort,
-      const std::filesystem::path& webServerPath,
-      const std::filesystem::path& httpsLocalCertificateFile,
-      const std::filesystem::path& httpsPrivateKeyFile,
-      const boost::shared_ptr<std::vector<boost::shared_ptr<web::rest::service::IRestService>>>& restServices,
-      const boost::shared_ptr<dataAccessLayer::IConfigurationManager>& configurationManager,
-      bool skipPasswordCheck,
-      std::shared_ptr<i18n::ITranslator> translator);
+   shared::event::CEventHandler _eventHandler;
 
+   boost::shared_ptr<const IPathProvider> _pathProvider;
 
-   //-----------------------------------------------------------------------------
-   /// \brief		                     The supervisor event handler
-   //-----------------------------------------------------------------------------
-   shared::event::CEventHandler m_eventHandler;
+   const shared::versioning::CSemVer _yadomsVersion;
 
-   //-----------------------------------------------------------------------------
-   /// \brief		                     The Yadoms paths provider
-   //-----------------------------------------------------------------------------
-   boost::shared_ptr<const IPathProvider> m_pathProvider;
-
-   const shared::versioning::CSemVer m_yadomsVersion;
-
-   std::atomic<bool> m_stopRequested{false};
-   mutable std::mutex m_pluginManagerMutex;
-   std::weak_ptr<pluginSystem::CManager> m_pluginManager;
+   std::atomic<bool> _stopRequested{false};
+   mutable std::mutex _pluginManagerMutex;
+   std::weak_ptr<pluginSystem::CManager> _pluginManager;
 };

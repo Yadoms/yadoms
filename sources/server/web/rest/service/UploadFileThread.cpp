@@ -53,10 +53,10 @@ namespace web
                         std::tie(chunkData, filename, fileSize, timeoutSeconds) = data;
 
                         appendChunkToFile(chunkData);
-                        if (shared::tools::CFilesystem::fileSize(m_temporaryFilename) >= fileSize)
+                        if (std::filesystem::file_size(m_temporaryFilename) >= fileSize)
                         {
-                           shared::tools::CFilesystem::rename(m_temporaryFilename,
-                                                              filename);
+                           std::filesystem::rename(m_temporaryFilename,
+                                                   filename);
                            end = true;
                         }
                         break;

@@ -276,10 +276,10 @@ boost::shared_ptr<web::rest::IAnswer> CMaintenance::uploadBackupV2(const boost::
       if (fileName.empty())
          throw std::runtime_error("upload aborted");
 
-      if (shared::tools::CFilesystem::exists(_pathProvider->backupPath() / fileName))
+      if (std::filesystem::exists(_pathProvider->backupPath() / fileName))
          throw std::runtime_error("file already exists");
 
-      shared::tools::CFilesystem::rename(tempFile, _pathProvider->backupPath() / fileName);
+      std::filesystem::rename(tempFile, _pathProvider->backupPath() / fileName);
 
       YADOMS_LOG(information) << "Backup uploaded " << fileName;
 
