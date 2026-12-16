@@ -15,35 +15,37 @@ public:
    CYadomsServer();
    ~CYadomsServer() override = default;
 
+   //-----------------------------
+   ///\brief Parse command line options using CLI11
+   ///\param [in] argc Argument count
+   ///\param [in] argv Argument values
+   ///\return std::nullopt to continue running, or exit code if handled (help, version, error)
+   //-----------------------------
+   std::optional<int> parseCommandLine(int argc, const char* const argv[]) const;
+#if defined(_WIN32)
+   std::optional<int> parseCommandLine(int argc, const wchar_t* const argv[]) const;
+#endif
+
 protected:
    // Poco::Util::ServerApplication implementation
    void initialize(Application& self) override;
    void uninitialize() override;
-   void defineOptions(Poco::Util::OptionSet& options) override;
    int main(const ArgVec&) override;
    // [END] Poco::Util::ServerApplication implementation
 
-   void handleHelp(const std::string& name, const std::string& value);
-   void displayHelp() const;
+   static std::string versionString();
 
-   void handleVersion(const std::string& name, const std::string& value);
-   static void displayVersion();
 private:
    //-----------------------------
    ///\brief Setup global proxy settings
    //-----------------------------
    void setupProxy() const;
-   
-   //-----------------------------
-   ///\brief Indicate if help display is requested
-   //-----------------------------
-   bool m_helpRequested;
 
    //-----------------------------
    ///\brief Startup options
    //-----------------------------
-   boost::shared_ptr<const startupOptions::CStartupOptions> m_startupOptions;
-   
+   boost::shared_ptr<startupOptions::CStartupOptions> m_startupOptions;
+
    //-----------------------------
    ///\brief Path provider
    //-----------------------------

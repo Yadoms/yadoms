@@ -1,14 +1,17 @@
 #pragma once
 
 #include "IStartupOptions.h"
-#include <Poco/Util/OptionSet.h>
 #include <Poco/Util/AbstractConfiguration.h>
 
+namespace CLI
+{
+   class App;
+}
 
 namespace startupOptions
 {
    //--------------------------------------------------------------
-  /// \brief CStartupOptions Default application options loader (by command line and file)
+   /// \brief CStartupOptions Default application options loader (by command line and file)
    /// This loader get each option from :
    /// - the command line first, if not provided
    /// - in config file, if not provided
@@ -26,9 +29,10 @@ namespace startupOptions
       ~CStartupOptions() override = default;
 
       //--------------------------------------------------------------
-      /// \brief	   Define StartupOptions
+      /// \brief	   Define StartupOptions on a CLI11 app
+      /// \param [in,out] app             The CLI11 application
       //--------------------------------------------------------------
-      void defineOptions(Poco::Util::OptionSet& options) const;
+      void defineOptions(CLI::App& app);
 
       //--------------------------------------------------------------
       // IStartupOptions implementation (see IStartupOptions declaration for details)

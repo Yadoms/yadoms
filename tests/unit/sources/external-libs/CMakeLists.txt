@@ -20,4 +20,7 @@ add_subdirectory(../../../../sources/external-libs/spdlog spdlog)
 set(SPDLOG_INCLUDE_DIR ${SPDLOG_INCLUDE_DIR} PARENT_SCOPE)
 set(SPDLOG_LIBRARY ${SPDLOG_LIBRARY} PARENT_SCOPE)
 
+add_subdirectory(../../../../sources/external-libs/cli11 cli11)
+set(CLI11_INCLUDE_DIR ${CLI11_INCLUDE_DIR} PARENT_SCOPE)
+
 

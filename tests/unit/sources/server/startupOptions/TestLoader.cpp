@@ -69,15 +69,11 @@ static const std::string TestFalsePath("FalsePath");
 // Includes needed to compile tested classes
 #include "../../../../sources/server/startupOptions/StartupOptions.h"
 
-#include <Poco/Util/Application.h>
-#include <Poco/Util/OptionProcessor.h>
-#include <Poco/Util/Validator.h>
+#include <CLI/CLI.hpp>
 #include <Poco/Util/AbstractConfiguration.h>
 #include <Poco/Util/MapConfiguration.h>
-#include <Poco/Util/OptionException.h>
 
 BOOST_AUTO_TEST_SUITE(TestLoader)
-
 
     class CStartupOptionMockup final
     {
@@ -95,27 +91,16 @@ BOOST_AUTO_TEST_SUITE(TestLoader)
         };
 
         CStartupOptionMockup(int argc,
-                             const char* argv[],
-                             bool unixStyle)
+                             const char* argv[])
             : m_config(new CMyConf),
-              m_options(*m_config)
+              m_options(*m_config),
+              m_app("TestLoader")
         {
-            m_options.defineOptions(m_os);
-            Poco::Util::OptionProcessor processor(m_os);
-            processor.setUnixStyle(unixStyle);
-            for (auto i = 0; i < argc; ++i)
+            m_options.defineOptions(m_app);
+            if (argc > 0 && argv != nullptr)
             {
-                std::string name;
-                std::string value;
-                if (processor.process(argv[i], name, value))
-                {
-                    if (!name.empty()) // "--" option to end options processing or deferred argument
-                    {
-                        handleOption(m_os, name, value);
-                    }
-                }
+                m_app.parse(argc, argv);
             }
-            processor.checkRequired();
         }
 
         startupOptions::CStartupOptions& options()
@@ -129,28 +114,9 @@ BOOST_AUTO_TEST_SUITE(TestLoader)
         }
 
     private:
-        void handleOption(const Poco::Util::OptionSet& os,
-                          const std::string& name,
-                          const std::string& value)
-        {
-            const auto& option = os.getOption(name);
-            if (option.validator())
-            {
-                option.validator()->validate(option, value);
-            }
-            if (!option.binding().empty())
-            {
-                m_config->setString(std::string(option.binding()), std::string(value));
-            }
-            if (option.callback())
-            {
-                option.callback()->invoke(name, value);
-            }
-        }
-
-        Poco::Util::OptionSet m_os;
         Poco::AutoPtr<Poco::Util::AbstractConfiguration> m_config;
         startupOptions::CStartupOptions m_options;
+        CLI::App m_app;
     };
 
 
@@ -161,7 +127,7 @@ BOOST_AUTO_TEST_SUITE(TestLoader)
 
     BOOST_AUTO_TEST_CASE(Initialisation_Test)
     {
-        CStartupOptionMockup loader(0, nullptr, true);
+        CStartupOptionMockup loader(0, nullptr);
 
         BOOST_CHECK_EQUAL(loader.options().getLogLevel(), "information") ;
         BOOST_CHECK_EQUAL(loader.options().getWebServerPortNumber(), static_cast<unsigned int>(8080)) ;
@@ -179,32 +145,32 @@ BOOST_AUTO_TEST_SUITE(TestLoader)
 
     //--------------------------------------------------------------
     /// \brief	    Test CStartupOptionMockup with the help requested "--help"
-    /// \result         CLoaderException exception expected
+    /// \result         CLI::CallForHelp exception expected
     //--------------------------------------------------------------
 
     BOOST_AUTO_TEST_CASE(helpRequest)
     {
-        const char* argv[] = {"./TestLoader", "-help"};
-        BOOST_CHECK_THROW(CStartupOptionMockup loader(2, argv, true), std::exception) ;
+        const char* argv[] = {"./TestLoader", "--help"};
+        BOOST_CHECK_THROW(CStartupOptionMockup loader(2, argv), CLI::CallForHelp) ;
     }
 
     //--------------------------------------------------------------
     /// \brief	    Test CStartupOptionMockup with the help Mockup (short form) "-h"
-    /// \result         CLoaderException exception expected
+    /// \result         CLI::CallForHelp exception expected
     //--------------------------------------------------------------
 
     BOOST_AUTO_TEST_CASE(helpRequestShort)
     {
         const char* argv[] = {"./TestLoader", "-h"};
-        BOOST_CHECK_THROW(CStartupOptionMockup loader(2, argv, true), std::exception) ;
+        BOOST_CHECK_THROW(CStartupOptionMockup loader(2, argv), CLI::CallForHelp) ;
     }
 
 
     BOOST_AUTO_TEST_CASE(Different_Port_p_Initialisation)
     {
-        const char* argv[] = {"./TestLoader", "--port:2000"};
+        const char* argv[] = {"./TestLoader", "--port=2000"};
 
-        CStartupOptionMockup loader(2, argv, true);
+        CStartupOptionMockup loader(2, argv);
 
         BOOST_CHECK_EQUAL(loader.options().getLogLevel(), "information") ;
         BOOST_CHECK_EQUAL(loader.options().getWebServerPortNumber(), static_cast<unsigned int>(2000)) ;
@@ -229,7 +195,7 @@ BOOST_AUTO_TEST_SUITE(TestLoader)
     {
         const char* argv[] = {"./TestLoader", "--port", "2000"};
 
-        CStartupOptionMockup loader(3, argv, true);
+        CStartupOptionMockup loader(3, argv);
 
         BOOST_CHECK_EQUAL(loader.options().getLogLevel(), "information") ;
         BOOST_CHECK_EQUAL(loader.options().getWebServerPortNumber(), static_cast<unsigned int>(2000)) ;
@@ -247,39 +213,26 @@ BOOST_AUTO_TEST_SUITE(TestLoader)
 
     //--------------------------------------------------------------
     /// \brief	    Test CStartupOptionMockup with an argument error : --por
-    /// \result         No Error, syntax accepted since no ambiguity with other option - port number change
+    /// \result         Error : Raise an Exception
     //--------------------------------------------------------------
 
     BOOST_AUTO_TEST_CASE(Different_Port_por_Initialisation)
     {
         const char* argv[] = {"./TestLoader", "--por", "2000"};
 
-        CStartupOptionMockup loader(3, argv, true);
-
-        BOOST_CHECK_EQUAL(loader.options().getLogLevel(), "information") ;
-        BOOST_CHECK_EQUAL(loader.options().getWebServerPortNumber(), static_cast<unsigned int>(2000)) ;
-        BOOST_CHECK_EQUAL(loader.options().getWebServerIpAddress(), "0.0.0.0") ;
-        BOOST_CHECK_EQUAL(loader.options().getWebServerInitialPath(), "www") ;
-        BOOST_CHECK_EQUAL(loader.options().getDatabaseSqliteFile(), "yadoms.db3") ;
-        BOOST_CHECK_EQUAL(loader.options().getPluginsPath(), "plugins") ;
-        BOOST_CHECK_EQUAL(loader.options().getScriptInterpretersPath(), "scriptInterpreters") ;
-        BOOST_CHECK_EQUAL(loader.options().getNoPasswordFlag(), false) ;
-        BOOST_CHECK_EQUAL(loader.options().getIsRunningAsService(), false) ;
-        BOOST_CHECK_EQUAL(loader.options().getUpdateSiteUri(), "http://www.yadoms.com/downloads/update/") ;
-        BOOST_CHECK_EQUAL(loader.options().getDatabaseAcquisitionLifetime(), 30) ;
-        BOOST_CHECK_EQUAL(loader.options().getDeveloperMode(), false) ;
+        BOOST_CHECK_THROW(CStartupOptionMockup loader(3, argv), CLI::ParseError) ;
     }
 
     //--------------------------------------------------------------
     /// \brief	    Test CStartupOptionMockup with an argument error : --webServer
-    /// \result         Error : Raise an Exception (ambiguous webServerIp or webServerPath ?)
+    /// \result         Error : Raise an Exception
     //--------------------------------------------------------------
 
     BOOST_AUTO_TEST_CASE(Port_Initialisation_Error1)
     {
         const char* argv[] = {"./TestLoader", "--webServer", "192.168.1.1"};
 
-        BOOST_CHECK_THROW(CStartupOptionMockup loader(3, argv, true), Poco::Exception) ;
+        BOOST_CHECK_THROW(CStartupOptionMockup loader(3, argv), CLI::ParseError) ;
     }
 
     //--------------------------------------------------------------
@@ -291,20 +244,19 @@ BOOST_AUTO_TEST_SUITE(TestLoader)
     {
         const char* argv[] = {"./TestLoader", "-port", "2000"};
 
-        //Test the exception, and if this one is the correct one !
-        BOOST_CHECK_THROW(CStartupOptionMockup loader(3, argv, true), Poco::Exception) ;
+        BOOST_CHECK_THROW(CStartupOptionMockup loader(3, argv), CLI::ParseError) ;
     }
 
     //--------------------------------------------------------------
-    /// \brief	    Test CStartupOptionMockup with the argument --databaseFile
+    /// \brief	    Test CStartupOptionMockup with the argument --databaseSqliteFile
     /// \result         No Error - database name change
     //--------------------------------------------------------------
 
     BOOST_AUTO_TEST_CASE(Different_Database_databaseFile_Initialisation)
     {
-        const char* argv[] = {"./TestLoader", "--databaseSqliteFile:toto.db3"};
+        const char* argv[] = {"./TestLoader", "--databaseSqliteFile=toto.db3"};
 
-        CStartupOptionMockup loader(2, argv, true);
+        CStartupOptionMockup loader(2, argv);
 
         BOOST_CHECK_EQUAL(loader.options().getLogLevel(), "information") ;
         BOOST_CHECK_EQUAL(loader.options().getWebServerPortNumber(), static_cast<unsigned int>(8080)) ;
@@ -321,7 +273,7 @@ BOOST_AUTO_TEST_SUITE(TestLoader)
     }
 
     //--------------------------------------------------------------
-    /// \brief	    Test CStartupOptionMockup with the argument -d
+    /// \brief	    Test CStartupOptionMockup with the argument -D
     /// \result         No Error - database name change
     //--------------------------------------------------------------
 
@@ -329,7 +281,7 @@ BOOST_AUTO_TEST_SUITE(TestLoader)
     {
         const char* argv[] = {"./TestLoader", "-Dtoto.db3"};
 
-        CStartupOptionMockup loader(2, argv, true);
+        CStartupOptionMockup loader(2, argv);
 
         BOOST_CHECK_EQUAL(loader.options().getLogLevel(), "information") ;
         BOOST_CHECK_EQUAL(loader.options().getWebServerPortNumber(), static_cast<unsigned int>(8080)) ;
@@ -354,7 +306,7 @@ BOOST_AUTO_TEST_SUITE(TestLoader)
     {
         const char* argv[] = {"./TestLoader", "-ltrace"};
 
-        CStartupOptionMockup loader(2, argv, true);
+        CStartupOptionMockup loader(2, argv);
 
         BOOST_CHECK_EQUAL(loader.options().getLogLevel(), "trace") ;
         BOOST_CHECK_EQUAL(loader.options().getWebServerPortNumber(), static_cast<unsigned int>(8080)) ;
@@ -379,7 +331,7 @@ BOOST_AUTO_TEST_SUITE(TestLoader)
     {
         const char* argv[] = {"./TestLoader", "-ldebug"};
 
-        CStartupOptionMockup loader(2, argv, true);
+        CStartupOptionMockup loader(2, argv);
 
         BOOST_CHECK_EQUAL(loader.options().getLogLevel(), "debug") ;
         BOOST_CHECK_EQUAL(loader.options().getWebServerPortNumber(), static_cast<unsigned int>(8080)) ;
@@ -404,7 +356,7 @@ BOOST_AUTO_TEST_SUITE(TestLoader)
     {
         const char* argv[] = {"./TestLoader", "-linformation"};
 
-        CStartupOptionMockup loader(2, argv, true);
+        CStartupOptionMockup loader(2, argv);
 
         BOOST_CHECK_EQUAL(loader.options().getLogLevel(), "information") ;
         BOOST_CHECK_EQUAL(loader.options().getWebServerPortNumber(), static_cast<unsigned int>(8080)) ;
@@ -429,7 +381,7 @@ BOOST_AUTO_TEST_SUITE(TestLoader)
     {
         const char* argv[] = {"./TestLoader", "-lwarning"};
 
-        CStartupOptionMockup loader(2, argv, true);
+        CStartupOptionMockup loader(2, argv);
 
         BOOST_CHECK_EQUAL(loader.options().getLogLevel(), "warning") ;
         BOOST_CHECK_EQUAL(loader.options().getWebServerPortNumber(), static_cast<unsigned int>(8080)) ;
@@ -454,7 +406,7 @@ BOOST_AUTO_TEST_SUITE(TestLoader)
     {
         const char* argv[] = {"./TestLoader", "-lerror"};
 
-        CStartupOptionMockup loader(2, argv, true);
+        CStartupOptionMockup loader(2, argv);
 
         BOOST_CHECK_EQUAL(loader.options().getLogLevel(), "error") ;
         BOOST_CHECK_EQUAL(loader.options().getWebServerPortNumber(), static_cast<unsigned int>(8080)) ;
@@ -479,7 +431,7 @@ BOOST_AUTO_TEST_SUITE(TestLoader)
     {
         const char* argv[] = {"./TestLoader", "-lfatal"};
 
-        CStartupOptionMockup loader(2, argv, true);
+        CStartupOptionMockup loader(2, argv);
 
         BOOST_CHECK_EQUAL(loader.options().getLogLevel(), "fatal") ;
         BOOST_CHECK_EQUAL(loader.options().getWebServerPortNumber(), static_cast<unsigned int>(8080)) ;
@@ -505,7 +457,7 @@ BOOST_AUTO_TEST_SUITE(TestLoader)
     {
         const char* argv[] = {"./TestLoader", "-lnotice"};
 
-        CStartupOptionMockup loader(2, argv, true);
+        CStartupOptionMockup loader(2, argv);
 
         BOOST_CHECK_EQUAL(loader.options().getLogLevel(), "notice") ;
         BOOST_CHECK_EQUAL(loader.options().getWebServerPortNumber(), static_cast<unsigned int>(8080)) ;
@@ -523,14 +475,14 @@ BOOST_AUTO_TEST_SUITE(TestLoader)
 
     //--------------------------------------------------------------
     /// \brief	    Test CStartupOptionMockup with the argument -l
-    /// \result         No Error - logs change to notice
+    /// \result         No Error - logs change to critical
     //--------------------------------------------------------------
 
     BOOST_AUTO_TEST_CASE(Different_Log_l_critical_Initialisation)
     {
         const char* argv[] = {"./TestLoader", "-lcritical"};
 
-        CStartupOptionMockup loader(2, argv, true);
+        CStartupOptionMockup loader(2, argv);
 
         BOOST_CHECK_EQUAL(loader.options().getLogLevel(), "critical") ;
         BOOST_CHECK_EQUAL(loader.options().getWebServerPortNumber(), static_cast<unsigned int>(8080)) ;
@@ -559,8 +511,8 @@ BOOST_AUTO_TEST_SUITE(TestLoader)
         {
             std::string opt("-l");
             opt += *it;
-            const char* argv[] = {"./TestLoader", const_cast<char*>(opt.c_str())};
-            CStartupOptionMockup loader(2, argv, true);
+            const char* argv[] = {"./TestLoader", opt.c_str()};
+            CStartupOptionMockup loader(2, argv);
             BOOST_CHECK_EQUAL(loader.options().getLogLevel(), *it) ;
         }
     }
@@ -573,7 +525,7 @@ BOOST_AUTO_TEST_SUITE(TestLoader)
     BOOST_AUTO_TEST_CASE(Unknow_Log_l_Error1)
     {
         const char* argv[] = {"./TestLoader", "-ltoto"};
-        BOOST_CHECK_THROW(CStartupOptionMockup loader(2, argv, true), Poco::Util::InvalidArgumentException) ;
+        BOOST_CHECK_THROW(CStartupOptionMockup loader(2, argv), CLI::ValidationError) ;
     }
 
     //--------------------------------------------------------------
@@ -584,7 +536,7 @@ BOOST_AUTO_TEST_SUITE(TestLoader)
     BOOST_AUTO_TEST_CASE(Unknow_option_NoError)
     {
         const char* argv[] = {"./TestLoader", "-binfo"};
-        BOOST_CHECK_THROW(CStartupOptionMockup loader(2, argv, true), Poco::Util::UnknownOptionException) ;
+        BOOST_CHECK_THROW(CStartupOptionMockup loader(2, argv), CLI::ExtrasError) ;
     }
 
     //--------------------------------------------------------------
@@ -596,7 +548,7 @@ BOOST_AUTO_TEST_SUITE(TestLoader)
     {
         const char* argv[] = {"./TestLoader", "-i192.168.1.1"};
 
-        CStartupOptionMockup loader(2, argv, true);
+        CStartupOptionMockup loader(2, argv);
 
         BOOST_CHECK_EQUAL(loader.options().getLogLevel(), "information") ;
         BOOST_CHECK_EQUAL(loader.options().getWebServerPortNumber(), static_cast<unsigned int>(8080)) ;
@@ -613,15 +565,15 @@ BOOST_AUTO_TEST_SUITE(TestLoader)
     }
 
     //--------------------------------------------------------------
-    /// \brief	    Test CStartupOptionMockup with the argument -i
+    /// \brief	    Test CStartupOptionMockup with the argument --webServerIp
     /// \result         No Error - the adresse IP is changed
     //--------------------------------------------------------------
 
     BOOST_AUTO_TEST_CASE(Different_IP_webServerIp_Initialisation)
     {
-        const char* argv[] = {"./TestLoader", "--webServerIp:192.168.1.1"};
+        const char* argv[] = {"./TestLoader", "--webServerIp=192.168.1.1"};
 
-        CStartupOptionMockup loader(2, argv, true);
+        CStartupOptionMockup loader(2, argv);
 
         BOOST_CHECK_EQUAL(loader.options().getLogLevel(), "information") ;
         BOOST_CHECK_EQUAL(loader.options().getWebServerPortNumber(), static_cast<unsigned int>(8080)) ;
@@ -638,15 +590,15 @@ BOOST_AUTO_TEST_SUITE(TestLoader)
     }
 
     //--------------------------------------------------------------
-    /// \brief	    Test CStartupOptionMockup with the wrong argument -webServe
+    /// \brief	    Test CStartupOptionMockup with the wrong argument --webServe
     /// \result         Raise a Exception
     //--------------------------------------------------------------
 
     BOOST_AUTO_TEST_CASE(Different_IP_webServerIp_Error1)
     {
-        const char* argv[] = {"./TestLoader", "--webServe:192.168.1.1"};
+        const char* argv[] = {"./TestLoader", "--webServe=192.168.1.1"};
 
-        BOOST_CHECK_THROW(CStartupOptionMockup loader(2, argv, true), Poco::Exception) ;
+        BOOST_CHECK_THROW(CStartupOptionMockup loader(2, argv), CLI::ParseError) ;
     }
 
     //--------------------------------------------------------------
@@ -656,9 +608,9 @@ BOOST_AUTO_TEST_SUITE(TestLoader)
 
     BOOST_AUTO_TEST_CASE(Different_IP_webServerIp_Error2)
     {
-        const char* argv[] = {"./TestLoader", "-i:192.168.1."};
+        const char* argv[] = {"./TestLoader", "-i192.168.1."};
 
-        BOOST_CHECK_THROW(CStartupOptionMockup loader(2, argv, true), Poco::Exception) ;
+        BOOST_CHECK_THROW(CStartupOptionMockup loader(2, argv), CLI::ValidationError) ;
     }
 
     //--------------------------------------------------------------
@@ -672,9 +624,9 @@ BOOST_AUTO_TEST_SUITE(TestLoader)
         std::string arg = "-w";
         arg += webServerPath.dir().string();
 
-        const char* argv[] = {"./TestLoader", const_cast<char*>(arg.c_str())};
+        const char* argv[] = {"./TestLoader", arg.c_str()};
 
-        CStartupOptionMockup loader(2, argv, true);
+        CStartupOptionMockup loader(2, argv);
 
         BOOST_CHECK_EQUAL(loader.options().getLogLevel(), "information") ;
         BOOST_CHECK_EQUAL(loader.options().getWebServerPortNumber(), static_cast<unsigned int>(8080)) ;
@@ -698,11 +650,11 @@ BOOST_AUTO_TEST_SUITE(TestLoader)
     BOOST_AUTO_TEST_CASE(Different_WebServer_webServerPath_Initialisation)
     {
         CTestPath webServerPath(TestNewWebServerPath);
-        std::string arg = "--webServerPath:";
+        std::string arg = "--webServerPath=";
         arg += webServerPath.dir().string();
-        const char* argv[] = {"./TestLoader", const_cast<char*>(arg.c_str())};
+        const char* argv[] = {"./TestLoader", arg.c_str()};
 
-        CStartupOptionMockup loader(2, argv, true);
+        CStartupOptionMockup loader(2, argv);
 
         BOOST_CHECK_EQUAL(loader.options().getLogLevel(), "information") ;
         BOOST_CHECK_EQUAL(loader.options().getWebServerPortNumber(), static_cast<unsigned int>(8080)) ;
@@ -727,12 +679,12 @@ BOOST_AUTO_TEST_SUITE(TestLoader)
     {
         CTestPath webServerPath(TestNewWebServerPath);
 
-        std::string arg = "--webServerPath:";
+        std::string arg = "--webServerPath=";
         arg += TestFalsePath;
 
-        const char* argv[] = {"./TestLoader", const_cast<char*>(arg.c_str())};
+        const char* argv[] = {"./TestLoader", arg.c_str()};
 
-        BOOST_CHECK_THROW(CStartupOptionMockup loader(2, argv, true), Poco::Exception) ;
+        BOOST_CHECK_THROW(CStartupOptionMockup loader(2, argv), CLI::ValidationError) ;
     }
 
     //--------------------------------------------------------------
@@ -755,7 +707,7 @@ BOOST_AUTO_TEST_SUITE(TestLoader)
             "--logLevel", "warning"
         };
 
-        CStartupOptionMockup loader(11, argv, true);
+        CStartupOptionMockup loader(11, argv);
 
         BOOST_CHECK_EQUAL(loader.options().getLogLevel(), "warning") ;
         BOOST_CHECK_EQUAL(loader.options().getWebServerPortNumber(), static_cast<unsigned int>(8085)) ;
@@ -780,7 +732,7 @@ BOOST_AUTO_TEST_SUITE(TestLoader)
     {
         CTestPath webServerPath(TestNewWebServerPath);
 
-        std::string arg = "-w:";
+        std::string arg = "-w";
         arg += webServerPath.dir().string();
 
         const char* argv[] =
@@ -790,10 +742,10 @@ BOOST_AUTO_TEST_SUITE(TestLoader)
             "-Dtest.db3",
             "-i192.168.1.3",
             "-lwarning",
-            const_cast<char*>(arg.c_str())
+            arg.c_str()
         };
 
-        CStartupOptionMockup loader(6, argv, true);
+        CStartupOptionMockup loader(6, argv);
 
         BOOST_CHECK_EQUAL(loader.options().getLogLevel(), "warning") ;
         BOOST_CHECK_EQUAL(loader.options().getWebServerPortNumber(), static_cast<unsigned int>(8085)) ;
@@ -811,14 +763,52 @@ BOOST_AUTO_TEST_SUITE(TestLoader)
 
     //--------------------------------------------------------------
     /// \brief	    Test CStartupOptionMockup with the parameter -p without value
-    /// \result         No Error - No Exception thrown
+    /// \result         Exception thrown
     //--------------------------------------------------------------
 
     BOOST_AUTO_TEST_CASE(Parameter_Missing_No_Exception)
     {
         const char* argv[] = {"./TestLoader", "-p"};
 
-        BOOST_CHECK_THROW(CStartupOptionMockup app(2, argv, true), Poco::Exception) ;
+        BOOST_CHECK_THROW(CStartupOptionMockup app(2, argv), CLI::ArgumentMismatch) ;
+    }
+
+    //--------------------------------------------------------------
+    /// \brief	    Test that removed single-dash multi-char aliases are rejected
+    ///             while their -- long aliases work
+    //--------------------------------------------------------------
+
+    BOOST_AUTO_TEST_CASE(Removed_SingleDash_MultiChar_Aliases)
+    {
+        const char* argvEx[] = {"./TestLoader", "-ex"};
+        BOOST_CHECK_THROW(CStartupOptionMockup loader(2, argvEx), CLI::ParseError);
+
+        const char* argvLp[] = {"./TestLoader", "-lp", "mylogs"};
+        BOOST_CHECK_THROW(CStartupOptionMockup loader(3, argvLp), CLI::ParseError);
+
+        const char* argvPh[] = {"./TestLoader", "-ph", "localhost"};
+        BOOST_CHECK_THROW(CStartupOptionMockup loader(3, argvPh), CLI::ParseError);
+
+        const char* argvPha[] = {"./TestLoader", "-pha", "127.0.0.1"};
+        BOOST_CHECK_THROW(CStartupOptionMockup loader(3, argvPha), CLI::ParseError);
+
+        const char* argvPp[] = {"./TestLoader", "-pp", "5432"};
+        BOOST_CHECK_THROW(CStartupOptionMockup loader(3, argvPp), CLI::ParseError);
+
+        const char* argvLong[] = {
+            "./TestLoader",
+            "--allowExternalAccess",
+            "--logPath", "mylogs",
+            "--databasePostgresqlHost", "pghost",
+            "--databasePostgresqlHostAddr", "127.0.0.2",
+            "--databasePostgresqlPort", "5433"
+        };
+        CStartupOptionMockup loader(10, argvLong);
+        BOOST_CHECK_EQUAL(loader.options().getLogPath().string(), "mylogs");
+        BOOST_CHECK_EQUAL(loader.options().getDatabasePostgresqlHost(), "pghost");
+        BOOST_REQUIRE(loader.options().getDatabasePostgresqlHostAddr().has_value());
+        BOOST_CHECK_EQUAL(*loader.options().getDatabasePostgresqlHostAddr(), "127.0.0.2");
+        BOOST_CHECK_EQUAL(loader.options().getDatabasePostgresqlPort(), 5433u);
     }
 
 BOOST_AUTO_TEST_SUITE_END()

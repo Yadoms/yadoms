@@ -291,6 +291,7 @@ include_directories(
    ${ZLIB_INCLUDE_DIR}
    ${FMT_INCLUDE_DIR}
    ${SPDLOG_INCLUDE_DIR}
+   ${CLI11_INCLUDE_DIR}
    ${YADOMS_INCL_DIR}
    .
    mock
@@ -304,7 +305,7 @@ if(WIN32)
    target_link_libraries(yadomsTests xmllite.lib)
 endif()
 
-add_dependencies(yadomsTests libarchive_build fmt_build spdlog_build)
+add_dependencies(yadomsTests libarchive_build fmt_build spdlog_build cli11_build)
 if(WIN32)
    add_dependencies(yadomsTests zlib_build)
 endif()

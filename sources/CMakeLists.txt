@@ -550,13 +550,9 @@ set(YADOMS_SRC
    
    server/startupOptions/DatabaseEngine.h
    server/startupOptions/DatabaseEngine.cpp
-   server/startupOptions/EnumValidator.h
-   server/startupOptions/ListValidator.h
    server/startupOptions/IStartupOptions.h
    server/startupOptions/StartupOptions.h
    server/startupOptions/StartupOptions.cpp
-   server/startupOptions/MustExistPathValidator.h
-   server/startupOptions/MustExistPathValidator.cpp
    
    server/task/GenericTask.h
    server/task/GenericTask.cpp
@@ -1125,7 +1121,7 @@ set(YADOMS_SRC ${YADOMS_SRC}
 add_executable(yadoms ${YADOMS_SRC})
 target_compile_definitions(yadoms PRIVATE LIBARCHIVE_STATIC)
 
-add_dependencies(yadoms oatpp_build oatpp-websocket_build oatpp-openssl_build libarchive_build fmt_build spdlog_build)
+add_dependencies(yadoms oatpp_build oatpp-websocket_build oatpp-openssl_build libarchive_build fmt_build spdlog_build cli11_build)
 
 if(WIN32)
    add_dependencies(yadoms zlib_build)
@@ -1213,6 +1209,7 @@ set(YADOMS_ALL_INCL_DIR
    ${ZLIB_INCLUDE_DIR}
    ${FMT_INCLUDE_DIR}
    ${SPDLOG_INCLUDE_DIR}
+   ${CLI11_INCLUDE_DIR}
    ${YADOMS_INCL_DIR}
    ${OATPP_INCLUDE_DIR}
    ${OATPP_WEBSOCKET_INCLUDE_DIR}
