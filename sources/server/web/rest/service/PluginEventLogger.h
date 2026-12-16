@@ -3,33 +3,26 @@
 #include "IRestService.h"
 #include "database/IDataProvider.h"
 
-namespace web
+namespace web::rest::service
 {
-   namespace rest
+   class CPluginEventLogger final : public IRestService
    {
-      namespace service
-      {
-         class CPluginEventLogger final : public IRestService
-         {
-         public:
-            explicit CPluginEventLogger(boost::shared_ptr<database::IDataProvider> dataProvider);
-            ~CPluginEventLogger() override = default;
+   public:
+      explicit CPluginEventLogger(boost::shared_ptr<database::IDataProvider> dataProvider);
 
-            // IRestService implementation
-            void configurePocoDispatcher(poco::CRestDispatcher& dispatcher) override;
-            boost::shared_ptr<std::vector<boost::shared_ptr<IRestEndPoint>>> endPoints() override;
-            // [END] IRestService implementation
+      CPluginEventLogger(const CPluginEventLogger&) = delete;
+      CPluginEventLogger(CPluginEventLogger&&) = delete;
+      CPluginEventLogger& operator=(const CPluginEventLogger&) = delete;
+      CPluginEventLogger& operator=(CPluginEventLogger&&) = delete;
 
-            const std::string& getRestKeyword() const;
+      ~CPluginEventLogger() override = default;
 
-            boost::shared_ptr<shared::serialization::IDataSerializable> getLogsForPluginName(const std::vector<std::string>& parameters,
-                                                                                             const std::string& requestContent) const;
+      // IRestService implementation
+      boost::shared_ptr<std::vector<boost::shared_ptr<IRestEndPoint>>> endPoints() override;
+      // [END] IRestService implementation
 
-         private:
-            boost::shared_ptr<database::IDataProvider> m_dataProvider;
-            const std::string m_restKeyword;
-            boost::shared_ptr<std::vector<boost::shared_ptr<IRestEndPoint>>> m_endPoints;
-         };
-      } //namespace service
-   } //namespace rest
-} //namespace web 
+   private:
+      boost::shared_ptr<database::IDataProvider> _dataProvider;
+      boost::shared_ptr<std::vector<boost::shared_ptr<IRestEndPoint>>> _endPoints;
+   };
+}

@@ -19,6 +19,20 @@
 
 using namespace web::rest::service;
 
+CDevice::CDevice(const boost::shared_ptr<database::IDataProvider>& dataProvider,
+                 std::shared_ptr<pluginSystem::CManager> pluginManager,
+                 boost::shared_ptr<dataAccessLayer::IDeviceManager> deviceManager,
+                 boost::shared_ptr<dataAccessLayer::IKeywordManager> keywordManager,
+                 communication::ISendMessageAsync& messageSender)
+   : _dataProvider(dataProvider),
+     _deviceRequester(dataProvider->getDeviceRequester()),
+     _pluginManager(std::move(pluginManager)),
+     _deviceManager(std::move(deviceManager)),
+     _keywordManager(std::move(keywordManager)),
+     _messageSender(messageSender)
+{
+}
+
 boost::shared_ptr<std::vector<boost::shared_ptr<IRestEndPoint>>> CDevice::endPoints()
 {
    if (_endPoints != nullptr)

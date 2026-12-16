@@ -2,37 +2,26 @@
 #include "IRestService.h"
 #include "dataAccessLayer/IEventLogger.h"
 
-namespace web
+namespace web::rest::service
 {
-   namespace rest
+   class CEventLogger final : public IRestService
    {
-      namespace service
-      {
-         class CEventLogger final : public IRestService
-         {
-         public:
-            explicit CEventLogger(boost::shared_ptr<dataAccessLayer::IEventLogger> dataProvider);
-            ~CEventLogger() override = default;
+   public:
+      explicit CEventLogger(const boost::shared_ptr<dataAccessLayer::IEventLogger>& dataProvider);
 
-            // IRestService implementation
-            void configurePocoDispatcher(poco::CRestDispatcher& dispatcher) override;
-            boost::shared_ptr<std::vector<boost::shared_ptr<IRestEndPoint>>> endPoints() override;
-            // [END] IRestService implementation
+      CEventLogger(const CEventLogger&) = delete;
+      CEventLogger(CEventLogger&&) = delete;
+      CEventLogger& operator=(const CEventLogger&) = delete;
+      CEventLogger& operator=(CEventLogger&&) = delete;
 
-         protected:
-            boost::shared_ptr<shared::serialization::IDataSerializable> getEvents(const std::vector<std::string>& parameters, const std::string& requestContent) const;
-            boost::shared_ptr<shared::serialization::IDataSerializable> getLastEvent(const std::vector<std::string>& parameters, const std::string& requestContent) const;
-            boost::shared_ptr<shared::serialization::IDataSerializable> getEventsFrom(const std::vector<std::string>& parameters, const std::string& requestContent) const;
-            boost::shared_ptr<shared::serialization::IDataSerializable> getEventsRange(const std::vector<std::string>& parameters, const std::string& requestContent) const;
-            boost::shared_ptr<shared::serialization::IDataSerializable> addEvent(const std::vector<std::string>& parameters, const std::string& requestContent) const;
+      ~CEventLogger() override = default;
 
-         private:
-            boost::shared_ptr<dataAccessLayer::IEventLogger> m_dataProvider;
-            std::string m_restKeyword;
-            boost::shared_ptr<std::vector<boost::shared_ptr<IRestEndPoint>>> m_endPoints;
-         };
-      } //namespace service
-   } //namespace rest
-} //namespace web 
+      // IRestService implementation
+      boost::shared_ptr<std::vector<boost::shared_ptr<IRestEndPoint>>> endPoints() override;
+      // [END] IRestService implementation
 
-
+   private:
+      boost::shared_ptr<dataAccessLayer::IEventLogger> _dataProvider;
+      boost::shared_ptr<std::vector<boost::shared_ptr<IRestEndPoint>>> _endPoints;
+   };
+}

@@ -2,55 +2,39 @@
 #include "IRestService.h"
 #include "dataAccessLayer/IConfigurationManager.h"
 #include "database/IDataProvider.h"
-#include "shared/http/ssdp/Client.h"
 #include "web/rest/IAnswer.h"
 
-namespace web
+namespace web::rest::service
 {
-   namespace rest
+   class CConfiguration final : public IRestService
    {
-      namespace service
-      {
-         class CConfiguration final : public IRestService
-         {
-         public:
-            CConfiguration(boost::shared_ptr<database::IDataProvider> m_dataProvider,
-                           boost::shared_ptr<dataAccessLayer::IConfigurationManager> configurationManager);
-            ~CConfiguration() override = default;
+   public:
+      CConfiguration(boost::shared_ptr<database::IDataProvider> m_dataProvider,
+                     boost::shared_ptr<dataAccessLayer::IConfigurationManager> configurationManager);
 
-            // IRestService implementation
-            void configurePocoDispatcher(poco::CRestDispatcher& dispatcher) override;
-            boost::shared_ptr<std::vector<boost::shared_ptr<IRestEndPoint>>> endPoints() override;
-            // [END] IRestService implementation
+      CConfiguration(const CConfiguration&) = delete;
+      CConfiguration(CConfiguration&&) = delete;
+      CConfiguration& operator=(const CConfiguration&) = delete;
+      CConfiguration& operator=(CConfiguration&&) = delete;
 
-         private:
-            boost::shared_ptr<shared::serialization::IDataSerializable> resetServerConfigurationV1(const std::vector<std::string>& parameters,
-                                                                                                   const std::string& requestContent) const;
-            boost::shared_ptr<shared::serialization::IDataSerializable> getServerConfigurationV1(const std::vector<std::string>& parameters,
-                                                                                                 const std::string& requestContent) const;
-            boost::shared_ptr<shared::serialization::IDataSerializable> saveServerConfigurationV1(const std::vector<std::string>& parameters,
-                                                                                                  const std::string& requestContent) const;
-            boost::shared_ptr<shared::serialization::IDataSerializable> getDatabaseVersionV1(const std::vector<std::string>& parameters,
-                                                                                             const std::string& requestContent) const;
+      ~CConfiguration() override = default;
 
-            boost::shared_ptr<shared::serialization::IDataSerializable> getExternalConfigurationV1(const std::vector<std::string>& parameters,
-                                                                                                   const std::string& requestContent) const;
-            boost::shared_ptr<shared::serialization::IDataSerializable> saveExternalConfigurationV1(const std::vector<std::string>& parameters,
-               const std::string& requestContent) const;
+      // IRestService implementation
+      boost::shared_ptr<std::vector<boost::shared_ptr<IRestEndPoint>>> endPoints() override;
+      // [END] IRestService implementation
 
-            // REST Api v2
-            boost::shared_ptr<IAnswer> getServerConfigurationV2(const boost::shared_ptr<IRequest>& request) const;
-            boost::shared_ptr<IAnswer> updateServerConfigurationV2(const boost::shared_ptr<IRequest>& request) const;
-            boost::shared_ptr<IAnswer> resetServerConfigurationV2(const boost::shared_ptr<IRequest>& request) const;
-            boost::shared_ptr<IAnswer> getExternalConfigurationV2(const boost::shared_ptr<IRequest>& request) const;
-            boost::shared_ptr<IAnswer> saveExternalConfigurationV2(const boost::shared_ptr<IRequest>& request) const;
+   private:
+      // REST Api v2
+      boost::shared_ptr<IAnswer> getServerConfigurationV2(const boost::shared_ptr<IRequest>& request) const;
+      boost::shared_ptr<IAnswer> updateServerConfigurationV2(const boost::shared_ptr<IRequest>& request) const;
+      boost::shared_ptr<IAnswer> resetServerConfigurationV2(const boost::shared_ptr<IRequest>& request) const;
+      boost::shared_ptr<IAnswer> getExternalConfigurationV2(const boost::shared_ptr<IRequest>& request) const;
+      boost::shared_ptr<IAnswer> saveExternalConfigurationV2(const boost::shared_ptr<IRequest>& request) const;
 
-            boost::shared_ptr<database::IDataProvider> m_dataProvider;
-            boost::shared_ptr<dataAccessLayer::IConfigurationManager> m_configurationManager;
-            static std::string m_restKeyword;
+      boost::shared_ptr<database::IDataProvider> _dataProvider;
+      boost::shared_ptr<dataAccessLayer::IConfigurationManager> _configurationManager;
+      static std::string _restKeyword;
 
-            boost::shared_ptr<std::vector<boost::shared_ptr<IRestEndPoint>>> m_endPoints;
-         };
-      } //namespace service
-   } //namespace rest
-} //namespace web 
+      boost::shared_ptr<std::vector<boost::shared_ptr<IRestEndPoint>>> _endPoints;
+   };
+}

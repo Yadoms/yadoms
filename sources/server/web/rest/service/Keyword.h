@@ -17,13 +17,10 @@ namespace web::rest::service
       CKeyword(CKeyword&&) = delete;
       CKeyword& operator=(const CKeyword&) = delete;
       CKeyword& operator=(CKeyword&&) = delete;
+
       ~CKeyword() override = default;
 
       // IRestService implementation
-      void configurePocoDispatcher(poco::CRestDispatcher& dispatcher) override
-      {
-      }
-
       boost::shared_ptr<std::vector<boost::shared_ptr<IRestEndPoint>>> endPoints() override;
       // [END] IRestService implementation
 
@@ -36,22 +33,22 @@ namespace web::rest::service
       //-----------------------------------------
       ///\brief   Data provider
       //-----------------------------------------
-      boost::shared_ptr<database::IDataProvider> m_dataProvider;
+      boost::shared_ptr<database::IDataProvider> _dataProvider;
 
       //-----------------------------------------
       ///\brief   Keyword manager
       //-----------------------------------------
-      boost::shared_ptr<dataAccessLayer::IKeywordManager> m_keywordManager;
-      boost::shared_ptr<std::vector<boost::shared_ptr<IRestEndPoint>>> m_endPoints;
+      boost::shared_ptr<dataAccessLayer::IKeywordManager> _keywordManager;
+      boost::shared_ptr<std::vector<boost::shared_ptr<IRestEndPoint>>> _endPoints;
 
       //-----------------------------------------
       ///\brief   The rest keyword which identifies this rule
       //-----------------------------------------
-      static std::string m_restKeyword;
+      static std::string _restKeyword;
 
       //-----------------------------------------
       ///\brief   The send message interface
       //-----------------------------------------
-      communication::ISendMessageAsync& m_messageSender;
+      communication::ISendMessageAsync& _messageSender;
    };
 }

@@ -21,7 +21,6 @@
 #include "pluginSystem/Manager.h"
 #include "task/Scheduler.h"
 #include "update/UpdateManager.h"
-#include "web/poco/WebServer.h"
 #include "web/rest/service/Acquisition.h"
 #include "web/rest/service/AutomationRule.h"
 #include "web/rest/service/Configuration.h"
@@ -39,7 +38,6 @@
 #include "web/rest/service/Widget.h"
 #include "web/oatppServer/WebServer.h"
 #include "web/oatppServer/Authentication.h"
-#include "web/poco/BasicAuthentication.h"
 #include "web/rest/service/Keyword.h"
 
 CSupervisor::CSupervisor(boost::shared_ptr<const IPathProvider> pathProvider,
@@ -178,17 +176,6 @@ void CSupervisor::run()
                                                                                    taskManager,
                                                                                    boost::make_shared<web::rest::service::CUploadFileManager>()));
 
-      //TODO ménage
-      //auto pocoBasedWebServer = createPocoBasedWebServer(startupOptions->getWebServerIpAddress(),
-      //                                                   startupOptions->getWebServerPortNumber() + 1, //TODO virer le +1 (pour test...)
-      //                                                   startupOptions->getIsWebServerUseHttps(),
-      //                                                   startupOptions->getSslWebServerPortNumber() + 1, //TODO virer le +1 (pour test...)
-      //                                                   true,
-      //                                                   m_pathProvider->webServerPath(),
-      //                                                   restServices,
-      //                                                   dataAccessLayer->getConfigurationManager(),
-      //                                                   startupOptions->getNoPasswordFlag());
-
       auto oatppBasedWebServer = createOatppBasedWebServer(startupOptions->getWebServerIpAddress(),
                                                            startupOptions->getWebServerPortNumber(),
                                                            startupOptions->getIsWebServerUseHttps(),
@@ -312,46 +299,6 @@ void CSupervisor::requestToStop()
          pluginManager->cancelStart();
    }
    m_eventHandler.postEvent(kStopRequested);
-}
-
-std::unique_ptr<web::IWebServer> CSupervisor::createPocoBasedWebServer(
-   const std::string& address,
-   unsigned short port,
-   bool useSsl,
-   unsigned short securedPort,
-   bool allowExternalAccess,
-   const std::filesystem::path& webServerPath,
-   const boost::shared_ptr<std::vector<boost::shared_ptr<web::rest::service::IRestService>>>& restServices,
-   const boost::shared_ptr<dataAccessLayer::IConfigurationManager>& configurationManager,
-   bool skipPasswordCheck) const
-{
-   const auto aliases = boost::make_shared<std::map<std::string, std::filesystem::path>>();
-   (*aliases)["plugins"] = m_pathProvider->pluginsPath();
-   (*aliases)["scriptInterpreters"] = m_pathProvider->scriptInterpretersPath();
-   (*aliases)["backups"] = m_pathProvider->backupPath();
-
-   auto webServer(std::make_unique<web::poco::CWebServer>(address,
-                                                          port,
-                                                          useSsl,
-                                                          securedPort,
-                                                          webServerPath.string(),
-                                                          "/rest/",
-                                                          "/ws",
-                                                          allowExternalAccess));
-
-   for (const auto& alias : *aliases)
-      webServer->websiteHandlerAddAlias(alias.first,
-                                        alias.second.string());
-
-   webServer->configureAuthentication(boost::make_shared<web::poco::CBasicAuthentication>(configurationManager,
-                                                                                          skipPasswordCheck));
-
-   for (const auto& restService : *restServices)
-      webServer->restHandlerRegisterService(restService);
-
-   webServer->start();
-
-   return std::move(webServer);
 }
 
 std::unique_ptr<web::IWebServer> CSupervisor::createOatppBasedWebServer(

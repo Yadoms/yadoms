@@ -14,16 +14,12 @@
 
 #include "RestEndPoint.h"
 #include "dateTime/TimeZoneDatabase.h"
-#include "web/poco/RestDispatcherHelpers.hpp"
-#include "web/poco/RestResult.h"
 #include "web/rest/ErrorAnswer.h"
 #include "web/rest/Helpers.h"
 #include "web/rest/NoContentAnswer.h"
 #include "web/rest/SuccessAnswer.h"
 
 using namespace web::rest::service;
-
-shared::CDataContainer CSystem::_virtualDevicesSupportedCapacities;  // NOLINT(bugprone-throwing-static-initialization)
 
 CSystem::CSystem(boost::shared_ptr<dateTime::CTimeZoneDatabase> timezoneDatabase,
                  boost::shared_ptr<hardware::usb::IDevicesLister> usbDevicesLister,
@@ -37,293 +33,6 @@ CSystem::CSystem(boost::shared_ptr<dateTime::CTimeZoneDatabase> timezoneDatabase
 {
 }
 
-
-void CSystem::configurePocoDispatcher(poco::CRestDispatcher& dispatcher)
-{
-   REGISTER_DISPATCHER_HANDLER(dispatcher, "POST", (RestKeyword)("binding")("*"), CSystem::getBindingV1)
-   REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (RestKeyword)("information"), CSystem::getSystemInformationV1)
-   REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (RestKeyword)("currentTime"), CSystem::getCurrentTimeV1)
-   REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (RestKeyword)("virtualDevicesSupportedCapacities"),
-                               CSystem::getVirtualDevicesSupportedCapacitiesV1)
-}
-
-
-boost::shared_ptr<shared::serialization::IDataSerializable> CSystem::getBindingV1(
-   const std::vector<std::string>& parameters,
-   const std::string& requestContent) const
-{
-   if (parameters.size() > 2)
-   {
-      const auto& query = parameters[2];
-
-      if (boost::iequals(query, "serialPorts"))
-         return getSerialPorts();
-      if (boost::iequals(query, "usbDevices"))
-         return getUsbDevices(requestContent);
-      if (boost::iequals(query, "networkInterfaces"))
-         return getNetworkInterfaces(true);
-      if (boost::iequals(query, "networkInterfacesWithoutLoopback"))
-         return getNetworkInterfaces(false);
-      if (boost::iequals(query, "platformIsWindows"))
-         return platformIs("windows");
-      if (boost::iequals(query, "platformIsLinux"))
-         return platformIs("linux");
-      if (boost::iequals(query, "platformIsMac"))
-         return platformIs("mac");
-      if (boost::iequals(query, "supportedTimezones"))
-         return getSupportedTimezones();
-      return poco::CRestResult::GenerateError("unsupported binding query : " + query);
-   }
-
-   return poco::CRestResult::GenerateError("Cannot retrieve url parameters");
-}
-
-boost::shared_ptr<shared::CDataContainer> CSystem::getSerialPorts()
-{
-   try
-   {
-      return poco::CRestResult::GenerateSuccess(CHelpers::getSerialPortsV2());
-   }
-   catch (std::exception& ex)
-   {
-      return poco::CRestResult::GenerateError(ex);
-   }
-   catch (...)
-   {
-      return poco::CRestResult::GenerateError("unknown exception in retrieving all serial ports");
-   }
-}
-
-boost::shared_ptr<shared::serialization::IDataSerializable> CSystem::getUsbDevices(const std::string& requestContent) const
-{
-   try
-   {
-      const auto request = shared::CDataContainer::make(requestContent);
-
-      YADOMS_LOG(debug) << "USB requested devices :";
-      std::vector<std::pair<int, int>> requestedUsbDevices;
-      for (const auto& requestedDevice : request->get<std::vector<boost::shared_ptr<shared::CDataContainer>>>("oneOf"))
-         requestedUsbDevices.emplace_back(requestedDevice->get<int>("vendorId"),
-                                          requestedDevice->get<int>("productId"));
-
-      const auto result = CHelpers::getUsbDevicesV2(requestedUsbDevices,
-                                                    _usbDevicesLister);
-
-      return poco::CRestResult::GenerateSuccess(result);
-   }
-   catch (std::exception& ex)
-   {
-      return poco::CRestResult::GenerateError(ex);
-   }
-   catch (...)
-   {
-      return poco::CRestResult::GenerateError("unknown exception in retrieving filtered USB devices");
-   }
-}
-
-boost::shared_ptr<shared::serialization::IDataSerializable> CSystem::getNetworkInterfaces(
-   const bool includeLoopback)
-{
-   try
-   {
-      shared::CDataContainer result;
-      const auto networkInterfaces = shared::CNetworkHelper::getNetworkInterfaces();
-      for (const auto& networkInterface : networkInterfaces)
-      {
-         if (networkInterface.address.is_loopback() && !includeLoopback)
-            continue;
-
-         result.set(networkInterface.name,
-                    networkInterface.displayName + " (" + networkInterface.address.to_string() + ")",
-                    0x00);
-      }
-      return poco::CRestResult::GenerateSuccess(result);
-   }
-   catch (std::exception& ex)
-   {
-      return poco::CRestResult::GenerateError(ex);
-   }
-   catch (...)
-   {
-      return poco::CRestResult::GenerateError("unknown exception in retrieving all serial ports");
-   }
-}
-
-boost::shared_ptr<shared::serialization::IDataSerializable> CSystem::getSystemInformationV1(
-   const std::vector<std::string>& parameters,
-   const std::string& requestContent) const
-{
-   try
-   {
-      shared::CDataContainer result;
-      result.set("runningPlatform", _runningInformation->getOperatingSystemName());
-      result.set("yadoms", _runningInformation->getSoftwareVersion().getContainer());
-      result.set("startupTime", _runningInformation->getStartupDateTime());
-      result.set("executablePath", _runningInformation->getExecutablePath());
-      result.set("serverReady", _runningInformation->isServerFullyLoaded());
-
-
-      if (shared::CServiceLocator::instance().get<const startupOptions::IStartupOptions>()->getDeveloperMode())
-         result.set("developerMode", "true");
-
-      return poco::CRestResult::GenerateSuccess(result);
-   }
-   catch (std::exception& ex)
-   {
-      return poco::CRestResult::GenerateError(ex);
-   }
-   catch (...)
-   {
-      return poco::CRestResult::GenerateError("unknown exception in retrieving system information");
-   }
-}
-
-// ReSharper disable once CppMemberFunctionMayBeStatic
-boost::shared_ptr<shared::serialization::IDataSerializable> CSystem::getCurrentTimeV1(
-   const std::vector<std::string>& parameters,
-   const std::string& requestContent)
-{
-   try
-   {
-      shared::CDataContainer result;
-      result.set("now", shared::currentTime::Provider().now());
-      return poco::CRestResult::GenerateSuccess(result);
-   }
-   catch (std::exception& ex)
-   {
-      return poco::CRestResult::GenerateError(ex);
-   }
-   catch (...)
-   {
-      return poco::CRestResult::GenerateError("unknown exception in retrieving system information");
-   }
-}
-
-// ReSharper disable once CppMemberFunctionMayBeStatic
-boost::shared_ptr<shared::serialization::IDataSerializable> CSystem::getVirtualDevicesSupportedCapacitiesV1(
-   const std::vector<std::string>& parameters,
-   const std::string& requestContent)
-{
-   try
-   {
-      shared::CDataContainer result;
-      result.set("capacities", getVirtualDevicesSupportedCapacities());
-      return poco::CRestResult::GenerateSuccess(result);
-   }
-   catch (std::exception& ex)
-   {
-      return poco::CRestResult::GenerateError(ex);
-   }
-   catch (...)
-   {
-      return poco::CRestResult::GenerateError("unknown exception in retrieving system information");
-   }
-}
-
-boost::shared_ptr<shared::serialization::IDataSerializable> CSystem::platformIs(
-   const std::string& refPlatform)
-{
-   try
-   {
-      shared::CDataContainer result;
-      result.set("result", tools::COperatingSystem::getName() == refPlatform);
-      return poco::CRestResult::GenerateSuccess(result);
-   }
-   catch (std::exception& ex)
-   {
-      return poco::CRestResult::GenerateError(ex);
-   }
-   catch (...)
-   {
-      return poco::CRestResult::GenerateError("unknown exception in retrieving system information");
-   }
-}
-
-void CSystem::addVirtualDevicesSupportedCapacity(const shared::plugin::yPluginApi::CStandardCapacity& capacity,
-                                                 const std::vector<shared::plugin::yPluginApi::EMeasureType>&
-                                                 acceptedMeasureTypes)
-{
-   const auto capacityContainer = shared::CDataContainer::make();
-   capacityContainer->set("name", capacity.getName());
-   capacityContainer->set("unit", capacity.getUnit());
-   capacityContainer->set("dataType", capacity.getType());
-
-   if (!acceptedMeasureTypes.empty())
-   {
-      std::vector<std::string> strAcceptedMeasureTypes;
-      std::transform(acceptedMeasureTypes.begin(), acceptedMeasureTypes.end(),
-                     std::back_inserter(strAcceptedMeasureTypes),
-                     [](const auto& acceptedMeasureType) -> std::string
-                     {
-                        return acceptedMeasureType.toString();
-                     });
-
-      capacityContainer->set("acceptedMeasureTypes", strAcceptedMeasureTypes);
-   }
-
-   _virtualDevicesSupportedCapacities.set(capacity.getName(), capacityContainer);
-}
-
-const shared::CDataContainer& CSystem::getVirtualDevicesSupportedCapacities()
-{
-   if (_virtualDevicesSupportedCapacities.empty())
-   {
-      addVirtualDevicesSupportedCapacity(shared::plugin::yPluginApi::CStandardCapacities::ApparentPower());
-      addVirtualDevicesSupportedCapacity(shared::plugin::yPluginApi::CStandardCapacities::ArmingAlarm());
-      addVirtualDevicesSupportedCapacity(shared::plugin::yPluginApi::CStandardCapacities::BatteryLevel());
-      addVirtualDevicesSupportedCapacity(shared::plugin::yPluginApi::CStandardCapacities::CameraMove());
-      addVirtualDevicesSupportedCapacity(shared::plugin::yPluginApi::CStandardCapacities::ColorRGB());
-      addVirtualDevicesSupportedCapacity(shared::plugin::yPluginApi::CStandardCapacities::ColorRGBW());
-      addVirtualDevicesSupportedCapacity(shared::plugin::yPluginApi::CStandardCapacities::Counter(),
-                                         std::vector<shared::plugin::yPluginApi::EMeasureType>
-                                         {
-                                            shared::plugin::yPluginApi::EMeasureType::kAbsolute,
-                                            shared::plugin::yPluginApi::EMeasureType::kIncrement,
-                                            shared::plugin::yPluginApi::EMeasureType::kCumulative
-                                         });
-      addVirtualDevicesSupportedCapacity(shared::plugin::yPluginApi::CStandardCapacities::Current());
-      addVirtualDevicesSupportedCapacity(shared::plugin::yPluginApi::CStandardCapacities::Curtain());
-      addVirtualDevicesSupportedCapacity(shared::plugin::yPluginApi::CStandardCapacities::Dimmable());
-      addVirtualDevicesSupportedCapacity(shared::plugin::yPluginApi::CStandardCapacities::Direction());
-      addVirtualDevicesSupportedCapacity(shared::plugin::yPluginApi::CStandardCapacities::Distance());
-      addVirtualDevicesSupportedCapacity(shared::plugin::yPluginApi::CStandardCapacities::Duration());
-      addVirtualDevicesSupportedCapacity(shared::plugin::yPluginApi::CStandardCapacities::Energy(),
-                                         std::vector<shared::plugin::yPluginApi::EMeasureType>
-                                         {
-                                            shared::plugin::yPluginApi::EMeasureType::kAbsolute,
-                                            shared::plugin::yPluginApi::EMeasureType::kIncrement,
-                                            shared::plugin::yPluginApi::EMeasureType::kCumulative
-                                         });
-      addVirtualDevicesSupportedCapacity(shared::plugin::yPluginApi::CStandardCapacities::Event());
-      addVirtualDevicesSupportedCapacity(shared::plugin::yPluginApi::CStandardCapacities::Frequency());
-      addVirtualDevicesSupportedCapacity(shared::plugin::yPluginApi::CStandardCapacities::Humidity());
-      addVirtualDevicesSupportedCapacity(shared::plugin::yPluginApi::CStandardCapacities::Illumination());
-      addVirtualDevicesSupportedCapacity(shared::plugin::yPluginApi::CStandardCapacities::Load());
-      addVirtualDevicesSupportedCapacity(shared::plugin::yPluginApi::CStandardCapacities::Power());
-      addVirtualDevicesSupportedCapacity(shared::plugin::yPluginApi::CStandardCapacities::PowerFactor());
-      addVirtualDevicesSupportedCapacity(shared::plugin::yPluginApi::CStandardCapacities::Pressure());
-      addVirtualDevicesSupportedCapacity(shared::plugin::yPluginApi::CStandardCapacities::Rain(),
-                                         std::vector<shared::plugin::yPluginApi::EMeasureType>
-                                         {
-                                            shared::plugin::yPluginApi::EMeasureType::kIncrement,
-                                            shared::plugin::yPluginApi::EMeasureType::kCumulative
-                                         });
-      addVirtualDevicesSupportedCapacity(shared::plugin::yPluginApi::CStandardCapacities::RainRate());
-      addVirtualDevicesSupportedCapacity(shared::plugin::yPluginApi::CStandardCapacities::Rssi());
-      addVirtualDevicesSupportedCapacity(shared::plugin::yPluginApi::CStandardCapacities::Speed());
-      addVirtualDevicesSupportedCapacity(shared::plugin::yPluginApi::CStandardCapacities::Switch());
-      addVirtualDevicesSupportedCapacity(shared::plugin::yPluginApi::CStandardCapacities::Temperature());
-      addVirtualDevicesSupportedCapacity(shared::plugin::yPluginApi::CStandardCapacities::Text());
-      addVirtualDevicesSupportedCapacity(shared::plugin::yPluginApi::CStandardCapacities::UpDownStop());
-      addVirtualDevicesSupportedCapacity(shared::plugin::yPluginApi::CStandardCapacities::Uv());
-      addVirtualDevicesSupportedCapacity(shared::plugin::yPluginApi::CStandardCapacities::Voltage());
-      addVirtualDevicesSupportedCapacity(shared::plugin::yPluginApi::CStandardCapacities::Volume());
-      addVirtualDevicesSupportedCapacity(shared::plugin::yPluginApi::CStandardCapacities::WeatherCondition());
-      addVirtualDevicesSupportedCapacity(shared::plugin::yPluginApi::CStandardCapacities::Weight());
-   }
-
-   return _virtualDevicesSupportedCapacities;
-}
 
 std::shared_ptr<std::vector<shared::plugin::yPluginApi::CStandardCapacity>> CSystem::getVirtualDevicesSupportedCapacitiesV2()
 {
@@ -369,28 +78,6 @@ std::shared_ptr<std::vector<shared::plugin::yPluginApi::CStandardCapacity>> CSys
    _virtualDevicesSupportedCapacitiesV2->push_back(shared::plugin::yPluginApi::CStandardCapacities::Weight());
 
    return _virtualDevicesSupportedCapacitiesV2;
-}
-
-boost::shared_ptr<shared::serialization::IDataSerializable> CSystem::getSupportedTimezones() const
-{
-   try
-   {
-      shared::CDataContainer result;
-      for (const auto& supportedTimezone : _timezoneDatabase->allIds())
-      {
-         result.set(supportedTimezone, supportedTimezone);
-      }
-
-      return poco::CRestResult::GenerateSuccess(result);
-   }
-   catch (std::exception& ex)
-   {
-      return poco::CRestResult::GenerateError(ex);
-   }
-   catch (...)
-   {
-      return poco::CRestResult::GenerateError("unknown exception in retrieving all serial ports");
-   }
 }
 
 
@@ -559,7 +246,7 @@ boost::shared_ptr<web::rest::IAnswer> CSystem::getSerialPortsV2(const boost::sha
    {
       YADOMS_LOG(debug) << "List serial ports...";
 
-      const auto result = getSerialPorts();
+      const auto result = CHelpers::getSerialPortsV2();
 
       if (result->empty())
          return boost::make_shared<CNoContentAnswer>();

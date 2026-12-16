@@ -54,17 +54,6 @@ public:
    void requestToStop();
 
 private:
-   std::unique_ptr<web::IWebServer> createPocoBasedWebServer(
-      const std::string& address,
-      unsigned short port,
-      bool useSsl,
-      unsigned short securedPort,
-      bool allowExternalAccess,
-      const std::filesystem::path& webServerPath,
-      const boost::shared_ptr<std::vector<boost::shared_ptr<web::rest::service::IRestService>>>& restServices,
-      const boost::shared_ptr<dataAccessLayer::IConfigurationManager>& configurationManager,
-      bool skipPasswordCheck) const;
-
    static std::unique_ptr<web::IWebServer> createOatppBasedWebServer(
       const std::string& address,
       unsigned short port,

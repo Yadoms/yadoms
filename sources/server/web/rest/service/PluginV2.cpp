@@ -20,6 +20,25 @@
 
 using namespace web::rest::service;
 
+CPlugin::CPlugin(boost::shared_ptr<database::IDataProvider> dataProvider,
+                 std::shared_ptr<pluginSystem::CManager> pluginManager,
+                 boost::shared_ptr<dataAccessLayer::IDeviceManager> deviceManager,
+                 boost::shared_ptr<hardware::usb::IDevicesLister> usbDevicesLister,
+                 boost::shared_ptr<dateTime::CTimeZoneDatabase> timezoneDatabase,
+                 const boost::shared_ptr<task::CScheduler>& taskScheduler,
+                 communication::ISendMessageAsync& messageSender,
+                 bool developerMode)
+   : _dataProvider(std::move(dataProvider)),
+     _pluginManager(std::move(pluginManager)),
+     _deviceManager(std::move(deviceManager)),
+     _usbDevicesLister(std::move(usbDevicesLister)),
+     _timezoneDatabase(std::move(timezoneDatabase)),
+     _taskScheduler(taskScheduler),
+     _messageSender(messageSender),
+     _developerMode(developerMode)
+{
+}
+
 boost::shared_ptr<std::vector<boost::shared_ptr<IRestEndPoint>>> CPlugin::endPoints()
 {
    if (_endPoints != nullptr)

@@ -6,8 +6,6 @@
 #include "RestEndPoint.h"
 #include "task/IInstance.h"
 #include "task/Scheduler.h"
-#include "web/poco/RestDispatcherHelpers.hpp"
-#include "web/poco/RestResult.h"
 #include "web/rest/ErrorAnswer.h"
 #include "web/rest/Helpers.h"
 #include "web/rest/NoContentAnswer.h"
@@ -18,17 +16,6 @@ using namespace web::rest::service;
 CTask::CTask(boost::shared_ptr<task::CScheduler> taskManager)
    : _taskManager(std::move(taskManager))
 {
-}
-
-const std::string& CTask::getRestKeyword()
-{
-   return RestKeyword;
-}
-
-void CTask::configurePocoDispatcher(poco::CRestDispatcher& dispatcher)
-{
-   REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (RestKeyword), CTask::getAllTasks)
-   REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (RestKeyword)("*"), CTask::getOneTask)
 }
 
 boost::shared_ptr<std::vector<boost::shared_ptr<IRestEndPoint>>> CTask::endPoints()
@@ -44,48 +31,6 @@ boost::shared_ptr<std::vector<boost::shared_ptr<IRestEndPoint>>> CTask::endPoint
    _endPoints->push_back(MAKE_ENDPOINT(kDelete, "tasks/{uuid}", deleteTaskV2));
 
    return _endPoints;
-}
-
-boost::shared_ptr<shared::serialization::IDataSerializable> CTask::getOneTask(const std::vector<std::string>& parameters,
-                                                                              const std::string& requestContent) const
-{
-   if (parameters.size() > 1)
-   {
-      const auto taskUid = parameters[1];
-      const auto taskFound = _taskManager->getTask(taskUid);
-      if (taskFound == nullptr)
-         return poco::CRestResult::GenerateError("Task not found");
-
-      return poco::CRestResult::GenerateSuccess(serialize(taskFound));
-   }
-   return poco::CRestResult::GenerateError("Invalid parameter count (need guid of the task in url)");
-}
-
-boost::shared_ptr<shared::serialization::IDataSerializable> CTask::getAllTasks(const std::vector<std::string>& parameters,
-                                                                               const std::string& requestContent) const
-{
-   const auto taskList = _taskManager->getAllTasks();
-
-   shared::CDataContainer collection;
-   collection.createArray("task");
-
-   for (const auto& it : taskList)
-      collection.appendArray("task", serialize(it));
-
-   return poco::CRestResult::GenerateSuccess(collection);
-}
-
-boost::shared_ptr<shared::CDataContainer> CTask::serialize(const boost::shared_ptr<const task::IInstance>& instance)
-{
-   auto container = shared::CDataContainer::make();
-   container->set("uuid", instance->guid());
-   container->set("name", instance->name());
-   container->set("progression", instance->progression());
-   container->set("message", instance->message());
-   container->set("status", instance->status());
-   container->set("creationDate", instance->creationDate());
-   container->set("endDate", instance->endDate());
-   return container;
 }
 
 boost::shared_ptr<web::rest::IAnswer> CTask::getTasksV2(const boost::shared_ptr<IRequest>& request) const

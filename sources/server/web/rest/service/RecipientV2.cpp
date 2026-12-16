@@ -16,6 +16,13 @@ namespace web
    {
       namespace service
       {
+         CRecipient::CRecipient(boost::shared_ptr<database::IDataProvider> dataProvider,
+                                std::shared_ptr<pluginSystem::CManager> pluginManager)
+            : _dataProvider(std::move(dataProvider)),
+              _pluginManager(std::move(pluginManager))
+         {
+         }
+
          boost::shared_ptr<std::vector<boost::shared_ptr<IRestEndPoint>>> CRecipient::endPoints()
          {
             if (_endPoints != nullptr)

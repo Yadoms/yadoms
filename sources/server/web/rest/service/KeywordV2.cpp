@@ -17,27 +17,27 @@ using namespace web::rest::service;
 CKeyword::CKeyword(boost::shared_ptr<database::IDataProvider> dataProvider,
                    boost::shared_ptr<dataAccessLayer::IKeywordManager> keywordManager,
                    communication::ISendMessageAsync& messageSender)
-   : m_dataProvider(std::move(dataProvider)),
-     m_keywordManager(std::move(keywordManager)),
-     m_messageSender(messageSender)
+   : _dataProvider(std::move(dataProvider)),
+     _keywordManager(std::move(keywordManager)),
+     _messageSender(messageSender)
 {
 }
 
 boost::shared_ptr<std::vector<boost::shared_ptr<IRestEndPoint>>> CKeyword::endPoints()
 {
-   if (m_endPoints != nullptr)
-      return m_endPoints;
+   if (_endPoints != nullptr)
+      return _endPoints;
 
-   m_endPoints = boost::make_shared<std::vector<boost::shared_ptr<IRestEndPoint>>>();
+   _endPoints = boost::make_shared<std::vector<boost::shared_ptr<IRestEndPoint>>>();
 
-   m_endPoints->push_back(MAKE_ENDPOINT(kGet, "keywords", getKeywordsV2));
-   m_endPoints->push_back(MAKE_ENDPOINT(kGet, "keywords/{ids}", getKeywordsV2));
-   m_endPoints->push_back(MAKE_ENDPOINT(kGet, "keywords/{ids}/acquisitions", getKeywordsAcquisitionsV2));
-   m_endPoints->push_back(MAKE_ENDPOINT(kPatch, "keywords/{id}", updateKeywordV2));
-   m_endPoints->push_back(MAKE_ENDPOINT(kPost, "keywords/{id}/command/", sendCommandV2));
-   m_endPoints->push_back(MAKE_ENDPOINT(kPost, "keywords/{id}/command/{command}", sendCommandV2));
+   _endPoints->push_back(MAKE_ENDPOINT(kGet, "keywords", getKeywordsV2));
+   _endPoints->push_back(MAKE_ENDPOINT(kGet, "keywords/{ids}", getKeywordsV2));
+   _endPoints->push_back(MAKE_ENDPOINT(kGet, "keywords/{ids}/acquisitions", getKeywordsAcquisitionsV2));
+   _endPoints->push_back(MAKE_ENDPOINT(kPatch, "keywords/{id}", updateKeywordV2));
+   _endPoints->push_back(MAKE_ENDPOINT(kPost, "keywords/{id}/command/", sendCommandV2));
+   _endPoints->push_back(MAKE_ENDPOINT(kPost, "keywords/{id}/command/{command}", sendCommandV2));
 
-   return m_endPoints;
+   return _endPoints;
 }
 
 boost::shared_ptr<web::rest::IAnswer> CKeyword::getKeywordsV2(const boost::shared_ptr<IRequest>& request) const
@@ -81,7 +81,7 @@ boost::shared_ptr<web::rest::IAnswer> CKeyword::getKeywordsV2(const boost::share
                                        : boost::optional<shared::plugin::yPluginApi::EHistoryDepth>();
 
       // Process the request
-      const auto keywords = m_keywordManager->getKeywords(*keywordIds,
+      const auto keywords = _keywordManager->getKeywords(*keywordIds,
                                                           fromDeviceId,
                                                           fromFriendlyName,
                                                           *fromCapacityName,
@@ -207,7 +207,7 @@ boost::shared_ptr<web::rest::IAnswer> CKeyword::getKeywordsAcquisitionsV2(const 
 
       // Process the request
       const auto allData = resolution.has_value()
-                              ? m_dataProvider->getAcquisitionRequester()->getHugeVectorKeywordSummaryDataV2(
+                              ? _dataProvider->getAcquisitionRequester()->getHugeVectorKeywordSummaryDataV2(
                                  *resolution,
                                  *keywordIds,
                                  fromDate,
@@ -217,7 +217,7 @@ boost::shared_ptr<web::rest::IAnswer> CKeyword::getKeywordsAcquisitionsV2(const 
                                  min,
                                  max,
                                  count)
-                              : m_dataProvider->getAcquisitionRequester()->getHugeVectorKeywordDataV2(
+                              : _dataProvider->getAcquisitionRequester()->getHugeVectorKeywordDataV2(
                                  *keywordIds,
                                  fromDate,
                                  toDate,
@@ -273,7 +273,7 @@ boost::shared_ptr<web::rest::IAnswer> CKeyword::updateKeywordV2(const boost::sha
       if (body->exists("blacklist"))
          keywordToUpdate.Blacklist = body->get<bool>("blacklist");
 
-      m_keywordManager->updateKeyword(keywordToUpdate);
+      _keywordManager->updateKeyword(keywordToUpdate);
 
       return boost::make_shared<CNoContentAnswer>();
    }
@@ -295,7 +295,7 @@ boost::shared_ptr<web::rest::IAnswer> CKeyword::sendCommandV2(const boost::share
                                                  "plugin-instance id was not provided");
       const auto keywordId = static_cast<int>(std::stol(id));
 
-      m_messageSender.sendKeywordCommandAsync(keywordId, request->pathVariable("command", std::string()));
+      _messageSender.sendKeywordCommandAsync(keywordId, request->pathVariable("command", std::string()));
       return boost::make_shared<CNoContentAnswer>();
    }
 

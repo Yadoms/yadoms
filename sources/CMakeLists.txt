@@ -637,12 +637,10 @@ set(YADOMS_SRC
    server/web/rest/service/Acquisition.h
    server/web/rest/service/Acquisition.cpp
    server/web/rest/service/AutomationRule.h
-   server/web/rest/service/AutomationRuleV1.cpp
    server/web/rest/service/AutomationRuleV2.cpp
    server/web/rest/service/Configuration.h
    server/web/rest/service/Configuration.cpp
    server/web/rest/service/Device.h
-   server/web/rest/service/Device.cpp
    server/web/rest/service/DeviceV2.cpp
    server/web/rest/service/EventLogger.h
    server/web/rest/service/EventLogger.cpp
@@ -652,19 +650,16 @@ set(YADOMS_SRC
    server/web/rest/service/IRestService.h
    server/web/rest/service/IRestEndPoint.h
    server/web/rest/service/Maintenance.h
-   server/web/rest/service/MaintenanceV1.cpp
    server/web/rest/service/MaintenanceV2.cpp
    server/web/rest/service/Page.h
    server/web/rest/service/Page.cpp
    server/web/rest/service/Plugin.h
-   server/web/rest/service/Plugin.cpp
    server/web/rest/service/PluginV2.cpp
    server/web/rest/service/ConfigurationMerger.h
    server/web/rest/service/ConfigurationMerger.cpp
    server/web/rest/service/PluginEventLogger.h
    server/web/rest/service/PluginEventLogger.cpp
    server/web/rest/service/Recipient.h
-   server/web/rest/service/RecipientV1.cpp
    server/web/rest/service/RecipientV2.cpp
    server/web/rest/service/RestEndPoint.h
    server/web/rest/service/RestEndPoint.cpp
@@ -673,7 +668,6 @@ set(YADOMS_SRC
    server/web/rest/service/Task.h
    server/web/rest/service/Task.cpp
    server/web/rest/service/Update.h
-   server/web/rest/service/UpdateV1.cpp
    server/web/rest/service/UpdateV2.cpp
    server/web/rest/service/UploadFileManager.h
    server/web/rest/service/UploadFileManager.cpp
@@ -988,67 +982,6 @@ IF(USE_PGSQL_DATABASE)
       message(WARNING "PostgreSQL not found. Only SQLite will be available")
    ENDIF(PostgreSQL_FOUND)   
 ENDIF(USE_PGSQL_DATABASE)
-
-# Poco-based Web server
-set(YADOMS_SRC ${YADOMS_SRC}
-   server/web/poco/WebServer.h
-   server/web/poco/WebServer.cpp
-   server/web/poco/AuthenticationRequestHandler.h
-   server/web/poco/AuthenticationRequestHandler.cpp
-   server/web/poco/BasicAuthentication.h
-   server/web/poco/BasicAuthentication.cpp
-   server/web/poco/HttpRequestHandlerFactory.h
-   server/web/poco/HttpRequestHandlerFactory.cpp   
-   server/web/poco/HttpRequestHandlerContainer.h
-   server/web/poco/HttpRequestHandlerContainer.cpp
-   server/web/poco/IAuthentication.h
-   server/web/poco/RestDispatcher.h
-   server/web/poco/RestDispatcher.cpp
-   server/web/poco/RestDispatcherHelpers.hpp
-   server/web/poco/RestRequestHandler.h
-   server/web/poco/RestRequestHandler.cpp
-   server/web/poco/RestResult.h
-   server/web/poco/RestResult.cpp
-   server/web/poco/WebsiteCacheManager.h
-   server/web/poco/WebsiteCacheManager.cpp
-   server/web/poco/WebsiteRequestHandler.h
-   server/web/poco/WebsiteRequestHandler.cpp
-   server/web/poco/WebSocketRequestHandler.h
-   server/web/poco/WebSocketRequestHandler.cpp   
-   server/web/poco/MimeType.h
-   server/web/poco/MimeType.cpp   
-   
-   server/web/poco/ws/AcquisitionFilterFrame.h
-   server/web/poco/ws/AcquisitionFilterFrame.cpp
-   server/web/poco/ws/AcquisitionUpdateFrame.h
-   server/web/poco/ws/AcquisitionUpdateFrame.cpp
-   server/web/poco/ws/AcquisitionSummaryUpdateFrame.h
-   server/web/poco/ws/AcquisitionSummaryUpdateFrame.cpp
-   server/web/poco/ws/DeviceBlackListedFrame.h
-   server/web/poco/ws/DeviceBlackListedFrame.cpp
-   server/web/poco/ws/DeviceDeletedFrame.h
-   server/web/poco/ws/DeviceDeletedFrame.cpp
-   server/web/poco/ws/KeywordDeletedFrame.h
-   server/web/poco/ws/KeywordDeletedFrame.cpp
-   server/web/poco/ws/KeywordNewFrame.h
-   server/web/poco/ws/KeywordNewFrame.cpp
-   server/web/poco/ws/FrameBase.h
-   server/web/poco/ws/FrameBase.cpp
-   server/web/poco/ws/FrameFactory.h
-   server/web/poco/ws/FrameFactory.cpp
-   server/web/poco/ws/IsAliveFrame.h
-   server/web/poco/ws/IsAliveFrame.cpp
-   server/web/poco/ws/LogEventFrame.h
-   server/web/poco/ws/LogEventFrame.cpp
-   server/web/poco/ws/NewDeviceFrame.h
-   server/web/poco/ws/NewDeviceFrame.cpp
-   server/web/poco/ws/TaskUpdateNotificationFrame.h
-   server/web/poco/ws/TaskUpdateNotificationFrame.cpp
-   server/web/poco/ws/TimeNotificationFrame.h
-   server/web/poco/ws/TimeNotificationFrame.cpp
-)
-source_group(server\\web\\poco  server/web/poco/*.*)
-source_group(server\\web\\poco\\ws  server/web/poco/ws/*.*)
 
 # Oatpp-based Web server
 set(YADOMS_SRC ${YADOMS_SRC}
