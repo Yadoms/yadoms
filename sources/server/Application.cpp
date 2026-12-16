@@ -4,7 +4,6 @@
 #include <shared/Log.h>
 
 #include <CLI/CLI.hpp>
-#include <Poco/Net/HTTPStreamFactory.h>
 
 #include "Supervisor.h"
 #include "ErrorHandler.h"
@@ -187,7 +186,6 @@ void CYadomsServer::initialize(Application& self)
 
    //define proxy settings as earlier possible
    setupProxy();
-   Poco::Net::HTTPStreamFactory::registerFactory();
 }
 
 void CYadomsServer::setupProxy() const

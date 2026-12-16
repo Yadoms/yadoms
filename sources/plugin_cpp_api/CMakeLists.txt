@@ -55,7 +55,6 @@ add_library(plugin_cpp_api STATIC ${plugin_cpp_api_SOURCES})
 set(plugin_cpp_api_ALL_INCLUDE_DIRS
    ${SHARED_INCL_DIR}
    ${BOOST_INCL_DIR}
-   ${Poco_INCLUDE_DIRS}
    ${FMT_INCLUDE_DIR}
    ${PROTOBUF_INCLUDE_DIRS}
    ${plugin_IPC_INCLUDE_DIRS}

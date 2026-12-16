@@ -196,8 +196,6 @@ message("-- Found OpenSSL ${OPENSSL_VERSION}")
 
 SET(POCO_COMPONENTS
    Util
-   NetSSL
-   Net
    Foundation
 )
 
@@ -1242,21 +1240,6 @@ endif(WIN32)
 ##################################################################################################
 ## Post build commands
 ##################################################################################################
-
-#copy Poco depends
-FOREACH (PocoNetSSLDepends ${PocoNetSSLDepends})
-   add_custom_command(TARGET yadoms POST_BUILD
-                      COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                          ${PocoNetSSLDepends} $<TARGET_FILE_DIR:yadoms>/)
-                          
-  if(COTIRE_USE)   
-     if(COTIRE_USE_UNITY)
-        add_custom_command(TARGET yadoms_unity POST_BUILD
-                           COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                           ${PocoNetSSLDepends} $<TARGET_FILE_DIR:yadoms_unity>/)
-     endif(COTIRE_USE_UNITY)
-  endif(COTIRE_USE)                          
-ENDFOREACH(PocoNetSSLDepends)
 
 #copy PostgreSql depends
 FOREACH (PostgreSqlDepend ${PostgreSqlDepends})

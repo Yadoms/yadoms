@@ -46,7 +46,6 @@ add_library(interpreter_cpp_api STATIC ${interpreter_cpp_api_SOURCES})
 set(interpreter_cpp_api_ALL_INCLUDE_DIRS
    ${SHARED_INCL_DIR}
    ${BOOST_INCL_DIR}
-   ${Poco_INCLUDE_DIRS}
    ${FMT_INCLUDE_DIR}
    ${SPDLOG_INCLUDE_DIR}
    ${PROTOBUF_INCLUDE_DIRS}

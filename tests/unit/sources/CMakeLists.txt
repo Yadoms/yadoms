@@ -141,9 +141,7 @@ message("-- Found OpenSSL ${OPENSSL_VERSION}")
 
 SET(POCO_COMPONENTS
    Util
-   NetSSL
    XML
-   Net
    JSON
    Foundation
 )
