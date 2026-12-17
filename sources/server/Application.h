@@ -13,6 +13,12 @@ class CYadomsServer final : public Poco::Util::ServerApplication
 {
 public:
    CYadomsServer();
+
+   CYadomsServer(const CYadomsServer&) = delete;
+   CYadomsServer(CYadomsServer&&) = delete;
+   CYadomsServer& operator=(const CYadomsServer&) = delete;
+   CYadomsServer& operator=(CYadomsServer&&) = delete;
+
    ~CYadomsServer() override = default;
 
    //-----------------------------
@@ -21,9 +27,11 @@ public:
    ///\param [in] argv Argument values
    ///\return std::nullopt to continue running, or exit code if handled (help, version, error)
    //-----------------------------
-   std::optional<int> parseCommandLine(int argc, const char* const argv[]) const;
-#if defined(_WIN32)
-   std::optional<int> parseCommandLine(int argc, const wchar_t* const argv[]) const;
+   std::optional<int> parseCommandLine(int argc,
+                                       const char* const argv[]) const;
+#ifdef _WIN32
+   std::optional<int> parseCommandLine(int argc,
+                                       const wchar_t* const argv[]) const;
 #endif
 
 protected:
@@ -41,23 +49,8 @@ private:
    //-----------------------------
    void setupProxy() const;
 
-   //-----------------------------
-   ///\brief Startup options
-   //-----------------------------
-   boost::shared_ptr<startupOptions::CStartupOptions> m_startupOptions;
-
-   //-----------------------------
-   ///\brief Path provider
-   //-----------------------------
-   boost::shared_ptr<const IPathProvider> m_pathProvider;
-
-   //-----------------------------
-   ///\brief Running information
-   //-----------------------------
-   boost::shared_ptr<IRunningInformation> m_runningInformation;
-
-   //-----------------------------
-   ///\brief Log configuration
-   //-----------------------------
-   boost::shared_ptr<logging::CLogConfiguration> m_logConfiguration;
+   boost::shared_ptr<startupOptions::CStartupOptions> _startupOptions;
+   boost::shared_ptr<const IPathProvider> _pathProvider;
+   boost::shared_ptr<IRunningInformation> _runningInformation;
+   boost::shared_ptr<logging::CLogConfiguration> _logConfiguration;
 };

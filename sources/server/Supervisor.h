@@ -3,19 +3,11 @@
 #include <shared/event/EventHandler.hpp>
 #include <shared/versioning/SemVer.h>
 #include "IPathProvider.h"
-#include "dataAccessLayer/IDataAccessLayer.h"
-#include "dateTime/TimeZoneProvider.h"
-#include "i18n/ITranslator.h"
-#include "web/IWebServer.h"
-#include "web/rest/service/IRestService.h"
 #include <atomic>
 #include <memory>
 #include <mutex>
 
-namespace pluginSystem
-{
-   class CManager;
-}
+#include "pluginSystem/Manager.h"
 
 
 //-----------------------------------------------------------------------------
@@ -40,6 +32,11 @@ public:
    //-----------------------------------------------------------------------------
    CSupervisor(boost::shared_ptr<const IPathProvider> pathProvider,
                const shared::versioning::CSemVer& yadomsVersion);
+
+   CSupervisor(const CSupervisor&) = delete;
+   CSupervisor(CSupervisor&&) = delete;
+   CSupervisor& operator=(const CSupervisor&) = delete;
+   CSupervisor& operator=(CSupervisor&&) = delete;
 
    ~CSupervisor() override = default;
 

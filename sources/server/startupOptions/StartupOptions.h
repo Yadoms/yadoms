@@ -1,12 +1,11 @@
 #pragma once
 
 #include "IStartupOptions.h"
-#include <Poco/Util/AbstractConfiguration.h>
-
-namespace CLI
-{
-   class App;
-}
+#include <cstdint>
+#include <functional>
+#include <optional>
+#include <string>
+#include <CLI/App.hpp>
 
 namespace startupOptions
 {
@@ -20,11 +19,14 @@ namespace startupOptions
    class CStartupOptions final : public IStartupOptions
    {
    public:
-      //--------------------------------------------------------------
-      /// \brief                          Constructor
-      /// \param [in]   configContainer   The configuration container
-      //--------------------------------------------------------------
-      explicit CStartupOptions(Poco::Util::AbstractConfiguration& configContainer);
+      using ConfigLookup = std::function<std::optional<std::string>(const std::string& key)>;
+
+      CStartupOptions() = default;
+
+      CStartupOptions(const CStartupOptions&) = delete;
+      CStartupOptions(CStartupOptions&&) = delete;
+      CStartupOptions& operator=(const CStartupOptions&) = delete;
+      CStartupOptions& operator=(CStartupOptions&&) = delete;
 
       ~CStartupOptions() override = default;
 
@@ -33,6 +35,12 @@ namespace startupOptions
       /// \param [in,out] app             The CLI11 application
       //--------------------------------------------------------------
       void defineOptions(CLI::App& app);
+
+      //--------------------------------------------------------------
+      /// \brief	   Load missing options from an external configuration source
+      /// \param [in] lookup              Callback returning an option value for a given key
+      //--------------------------------------------------------------
+      void loadFromConfiguration(const ConfigLookup& lookup);
 
       //--------------------------------------------------------------
       // IStartupOptions implementation (see IStartupOptions declaration for details)
@@ -92,9 +100,58 @@ namespace startupOptions
       //--------------------------------------------------------------
 
    private:
-      //--------------------------------------------------------------
-      /// \brief	   Reference for the configuration container
-      //--------------------------------------------------------------
-      Poco::Util::AbstractConfiguration& m_configContainer;
+      std::optional<std::string> _logLevel;
+      std::optional<std::filesystem::path> _logPath;
+      std::optional<unsigned short> _webServerPortNumber;
+      std::optional<unsigned short> _sslWebServerPortNumber;
+      std::optional<bool> _isWebServerUseHttps;
+      std::optional<std::string> _webServerIpAddress;
+      std::optional<std::string> _webServerInitialPath;
+      std::optional<std::filesystem::path> _webServerHttpsCertificateFile;
+      std::optional<std::filesystem::path> _webServerHttpsPrivateKeyFile;
+      std::optional<std::string> _databaseEngine;
+      std::optional<std::string> _databaseSqliteFile;
+      std::optional<std::string> _databaseSqliteBackupFile;
+      std::optional<std::string> _databasePostgresqlHost;
+      std::optional<unsigned int> _databasePostgresqlPort;
+      std::optional<std::string> _databasePostgresqlDbName;
+      std::optional<std::string> _databasePostgresqlLogin;
+      std::optional<std::string> _databasePostgresqlPassword;
+      std::optional<std::string> _databasePostgresqlHostAddr;
+      std::optional<int> _databasePostgresqlConnectTimeout;
+      std::optional<std::string> _databasePostgresqlClientEncoding;
+      std::optional<std::string> _databasePostgresqlOptions;
+      std::optional<int> _databasePostgresqlKeepAlives;
+      std::optional<int> _databasePostgresqlKeepAlivesIdle;
+      std::optional<int> _databasePostgresqlKeepAlivesInterval;
+      std::optional<int> _databasePostgresqlKeepAlivesCount;
+      std::optional<std::string> _databasePostgresqlSslMode;
+      std::optional<int> _databasePostgresqlRequireSsl;
+      std::optional<int> _databasePostgresqlSslCompression;
+      std::optional<std::string> _databasePostgresqlSslCert;
+      std::optional<std::string> _databasePostgresqlSslKey;
+      std::optional<std::string> _databasePostgresqlSslRootCert;
+      std::optional<std::string> _databasePostgresqlSslRevocationList;
+      std::optional<std::string> _databasePostgresqlRequirePeer;
+      std::optional<std::string> _databasePostgresqlKerberos;
+      std::optional<std::string> _databasePostgresqlGssLib;
+      std::optional<std::string> _databasePostgresqlService;
+      std::optional<std::string> _pluginsPath;
+      std::optional<std::string> _scriptInterpretersPath;
+      std::optional<bool> _noPasswordFlag;
+      std::optional<bool> _noWebServerCacheFlag;
+      std::optional<bool> _allowExternalAccess;
+      std::optional<bool> _isRunningAsService;
+      std::optional<std::string> _proxyHost;
+      std::optional<std::uint16_t> _proxyPort;
+      std::optional<std::string> _proxyUsername;
+      std::optional<std::string> _proxyPassword;
+      std::optional<std::string> _proxyBypass;
+      std::optional<std::string> _updateSiteUri;
+      std::optional<std::string> _backupPath;
+      std::optional<int> _databaseAcquisitionLifetime;
+      std::optional<bool> _developerMode;
+      std::optional<std::string> _python2Path;
+      std::optional<std::string> _python3Path;
    };
-} // namespace startupOptions
+}

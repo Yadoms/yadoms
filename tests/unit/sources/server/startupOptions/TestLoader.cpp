@@ -70,36 +70,32 @@ static const std::string TestFalsePath("FalsePath");
 #include "../../../../sources/server/startupOptions/StartupOptions.h"
 
 #include <CLI/CLI.hpp>
-#include <Poco/Util/AbstractConfiguration.h>
-#include <Poco/Util/MapConfiguration.h>
+#include <map>
 
 BOOST_AUTO_TEST_SUITE(TestLoader)
 
     class CStartupOptionMockup final
     {
     public:
-        class CMyConf final : public Poco::Util::MapConfiguration
-        {
-        public:
-            CMyConf() = default;
-            ~CMyConf() override = default;
-
-            CMyConf(const CMyConf&) = delete;
-            CMyConf(CMyConf&&) = delete;
-            CMyConf& operator=(const CMyConf&) = delete;
-            CMyConf& operator=(CMyConf&&) = delete;
-        };
-
         CStartupOptionMockup(int argc,
-                             const char* argv[])
-            : m_config(new CMyConf),
-              m_options(*m_config),
-              m_app("TestLoader")
+                             const char* argv[],
+                             const std::map<std::string, std::string>& configValues = {})
+            : m_app("TestLoader")
         {
             m_options.defineOptions(m_app);
             if (argc > 0 && argv != nullptr)
             {
                 m_app.parse(argc, argv);
+            }
+            if (!configValues.empty())
+            {
+                m_options.loadFromConfiguration([&configValues](const std::string& key) -> std::optional<std::string>
+                {
+                    const auto it = configValues.find(key);
+                    if (it != configValues.end())
+                        return it->second;
+                    return std::nullopt;
+                });
             }
         }
 
@@ -108,13 +104,7 @@ BOOST_AUTO_TEST_SUITE(TestLoader)
             return m_options;
         }
 
-        Poco::AutoPtr<Poco::Util::AbstractConfiguration>& config()
-        {
-            return m_config;
-        }
-
     private:
-        Poco::AutoPtr<Poco::Util::AbstractConfiguration> m_config;
         startupOptions::CStartupOptions m_options;
         CLI::App m_app;
     };
@@ -809,6 +799,53 @@ BOOST_AUTO_TEST_SUITE(TestLoader)
         BOOST_REQUIRE(loader.options().getDatabasePostgresqlHostAddr().has_value());
         BOOST_CHECK_EQUAL(*loader.options().getDatabasePostgresqlHostAddr(), "127.0.0.2");
         BOOST_CHECK_EQUAL(loader.options().getDatabasePostgresqlPort(), 5433u);
+    }
+
+    //--------------------------------------------------------------
+    /// \brief	    Test CStartupOptionMockup with external configuration fallback and CLI override
+    /// \result         CLI options override configuration values; missing CLI options fall back to configuration
+    //--------------------------------------------------------------
+
+    BOOST_AUTO_TEST_CASE(Configuration_Fallback_And_Cli_Override)
+    {
+        const char* argv[] = {
+            "./TestLoader",
+            "--port", "8085",
+            "--logLevel", "debug"
+        };
+
+        const std::map<std::string, std::string> configValues = {
+            {"server.port", "9090"},
+            {"server.logLevel", "error"},
+            {"server.ip", "127.0.0.1"},
+            {"server.useSSL", "true"},
+            {"server.SSLport", "8443"},
+            {"server.noPassword", "yes"},
+            {"server.acquisitionLifetime", "60"},
+            {"server.proxy.host", "proxy.local"},
+            {"server.proxy.port", "3128"},
+            {"application.runAsService", "1"},
+            {"interpreter/python2.pythonPath", "/usr/bin/python2"}
+        };
+
+        CStartupOptionMockup loader(5, argv, configValues);
+
+        // CLI takes precedence
+        BOOST_CHECK_EQUAL(loader.options().getWebServerPortNumber(), 8085u);
+        BOOST_CHECK_EQUAL(loader.options().getLogLevel(), "debug");
+
+        // Fallback to configuration
+        BOOST_CHECK_EQUAL(loader.options().getWebServerIpAddress(), "127.0.0.1");
+        BOOST_CHECK_EQUAL(loader.options().getIsWebServerUseHttps(), true);
+        BOOST_CHECK_EQUAL(loader.options().getSslWebServerPortNumber(), 8443u);
+        BOOST_CHECK_EQUAL(loader.options().getNoPasswordFlag(), true);
+        BOOST_CHECK_EQUAL(loader.options().getDatabaseAcquisitionLifetime(), 60);
+        BOOST_REQUIRE(loader.options().getProxyHost().has_value());
+        BOOST_CHECK_EQUAL(*loader.options().getProxyHost(), "proxy.local");
+        BOOST_REQUIRE(loader.options().getProxyPort().has_value());
+        BOOST_CHECK_EQUAL(*loader.options().getProxyPort(), 3128u);
+        BOOST_CHECK_EQUAL(loader.options().getIsRunningAsService(), true);
+        BOOST_CHECK_EQUAL(loader.options().getPython2Path(), "/usr/bin/python2");
     }
 
 BOOST_AUTO_TEST_SUITE_END()
