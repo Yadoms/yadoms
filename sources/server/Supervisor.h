@@ -1,11 +1,11 @@
 #pragma once
-#include <Poco/Runnable.h>
 #include <shared/event/EventHandler.hpp>
 #include <shared/versioning/SemVer.h>
 #include "IPathProvider.h"
 #include <atomic>
 #include <memory>
 #include <mutex>
+#include <thread>
 
 #include "pluginSystem/Manager.h"
 
@@ -13,7 +13,7 @@
 //-----------------------------------------------------------------------------
 /// \brief              Yadoms supervisor
 //-----------------------------------------------------------------------------
-class CSupervisor final : public Poco::Runnable
+class CSupervisor final
 {
    //--------------------------------------------------------------
    /// \brief	Event IDs
@@ -38,12 +38,7 @@ public:
    CSupervisor& operator=(const CSupervisor&) = delete;
    CSupervisor& operator=(CSupervisor&&) = delete;
 
-   ~CSupervisor() override = default;
-
-   //-----------------------------------------------------------------------------
-   /// \brief		                     The main method (blocking, returns at Yadoms exit)
-   //-----------------------------------------------------------------------------
-   void run() override;
+   ~CSupervisor();
 
    //-----------------------------------------------------------------------------
    /// \brief  Ask the supervisor to stop
@@ -51,6 +46,11 @@ public:
    void requestToStop();
 
 private:
+   //-----------------------------------------------------------------------------
+   /// \brief		                     The main method (blocking, returns at Yadoms exit)
+   //-----------------------------------------------------------------------------
+   void run();
+
    shared::event::CEventHandler _eventHandler;
 
    boost::shared_ptr<const IPathProvider> _pathProvider;
@@ -60,4 +60,6 @@ private:
    std::atomic<bool> _stopRequested{false};
    mutable std::mutex _pluginManagerMutex;
    std::weak_ptr<pluginSystem::CManager> _pluginManager;
+
+   std::thread _thread;
 };

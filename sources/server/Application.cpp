@@ -325,26 +325,21 @@ int CYadomsServer::main(const ArgVec&)
          return stopSuccess;
       });
 
-      //create supervisor
-      CSupervisor supervisor(_pathProvider,
-                             YadomsVersion);
-      Poco::Thread supervisorThread("Supervisor");
-      supervisorThread.start(supervisor);
-
-      //
-      // Yadoms is running
-      //
-
-      // Wait for stop
-      YADOMS_LOG(debug) << "Yadoms is running";
-      while (stopRequestEventHandler->waitForEvents() != kTerminationRequested)
       {
-         YADOMS_LOG(warning) << "Wrong application stop event received : " << stopRequestEventHandler->getEventId();
-      }
+         CSupervisor supervisor(_pathProvider,
+                                YadomsVersion);
 
-      YADOMS_LOG(information) << "Receive termination request : ask supervisor to stop...";
-      supervisor.requestToStop();
-      supervisorThread.join();
+         //
+         // Yadoms is running
+         //
+
+         // Wait for stop
+         YADOMS_LOG(debug) << "Yadoms is running";
+         while (stopRequestEventHandler->waitForEvents() != kTerminationRequested)
+            YADOMS_LOG(warning) << "Wrong application stop event received : " << stopRequestEventHandler->getEventId();
+
+         YADOMS_LOG(information) << "Receive termination request : ask supervisor to stop...";
+      }
       YADOMS_LOG(debug) << "Supervisor stopped";
 
       //restore Poco ErrorHandler

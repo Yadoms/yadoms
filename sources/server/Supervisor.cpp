@@ -44,8 +44,16 @@
 CSupervisor::CSupervisor(boost::shared_ptr<const IPathProvider> pathProvider,
                          const shared::versioning::CSemVer& yadomsVersion)
    : _pathProvider(std::move(pathProvider)),
-     _yadomsVersion(yadomsVersion)
+     _yadomsVersion(yadomsVersion),
+     _thread(&CSupervisor::run, this)
 {
+}
+
+CSupervisor::~CSupervisor()
+{
+   requestToStop();
+   if (_thread.joinable())
+      _thread.join();
 }
 
 
