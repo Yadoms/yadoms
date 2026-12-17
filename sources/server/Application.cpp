@@ -1,12 +1,13 @@
 #include "stdafx.h"
 #include "Application.h"
+#include "IniFile.h"
+#include "service/ServiceManager.h"
 #include "logging/LogConfiguration.h"
 #include <shared/Log.h>
 
 #include <CLI/CLI.hpp>
 
 #include "Supervisor.h"
-#include "ErrorHandler.h"
 #include "RunningInformation.h"
 #include "PathProvider.h"
 #include <shared/ServiceLocator.h>
@@ -17,94 +18,72 @@
 
 #include "shared/http/Proxy.h"
 
+#include <cstdlib>
+#include <iostream>
+#include <vector>
+
 namespace
 {
-   bool isPocoServerOptionWithArg(const std::string& arg)
-   {
-      static const std::vector<std::string> OptionsWithArg = {
-         "--pidfile",
-         "--umask",
-         "--displayName",
-         "--description",
-         "--startup"
-      };
-      for (const auto& opt : OptionsWithArg)
-      {
-         if (arg == opt)
-            return true;
-      }
-      return false;
-   }
-
-   bool isPocoServerOption(const std::string& arg)
-   {
-      if (arg == "--daemon" || arg == "--registerService" || arg == "--unregisterService")
-         return true;
-      static const std::vector<std::string> Prefixes = {
-         "--pidfile=", "--pidfile:",
-         "--umask=", "--umask:",
-         "--displayName=", "--displayName:",
-         "--description=", "--description:",
-         "--startup=", "--startup:"
-      };
-      for (const auto& prefix : Prefixes)
-      {
-         if (arg.rfind(prefix, 0) == 0)
-            return true;
-      }
-      return false;
-   }
-
    template <typename TChar>
    int runApplication(int argc,
                       TChar** argv)
    {
-      std::vector<TChar*> pocoArgs;
-      std::vector<const TChar*> yadomsArgs;
-
+      std::vector<std::string> rawArgs;
       if (argc > 0 && argv != nullptr)
       {
-         pocoArgs.push_back(argv[0]);
-         yadomsArgs.push_back(argv[0]);
-
-         for (int i = 1; i < argc; ++i)
+         rawArgs.reserve(static_cast<std::size_t>(argc));
+         for (int i = 0; i < argc; ++i)
          {
-            std::string arg;
             if constexpr (std::is_same_v<TChar, wchar_t>)
-               arg = CLI::narrow(argv[i]);
+               rawArgs.push_back(CLI::narrow(argv[i]));
             else
-               arg = argv[i];
-
-            if (isPocoServerOptionWithArg(arg))
-            {
-               pocoArgs.push_back(argv[i]);
-               if (i + 1 < argc)
-                  pocoArgs.push_back(argv[++i]);
-            }
-            else if (isPocoServerOption(arg))
-            {
-               pocoArgs.push_back(argv[i]);
-            }
-            else
-            {
-               yadomsArgs.push_back(argv[i]);
-            }
+               rawArgs.emplace_back(argv[i]);
          }
       }
 
-      try
-      {
-         CYadomsServer app;
-         if (const auto exitCode = app.parseCommandLine(static_cast<int>(yadomsArgs.size()), yadomsArgs.data()))
-            return *exitCode;
+      const auto normalizedArgs = CServiceManager::normalizeServiceArguments(rawArgs);
+      std::vector<const char*> argPtrs;
+      argPtrs.reserve(normalizedArgs.size());
+      for (const auto& arg : normalizedArgs)
+         argPtrs.push_back(arg.c_str());
 
-         return app.run(static_cast<int>(pocoArgs.size()), pocoArgs.data());
-      }
-      catch (const Poco::Exception& exc)
+      const CYadomsServer app;
+      SServiceOptions serviceOptions;
+      if (const auto exitCode = app.parseCommandLine(static_cast<int>(argPtrs.size()),
+                                                     argPtrs.data(),
+                                                     serviceOptions))
       {
-         std::cerr << exc.displayText() << "\n";
-         return Poco::Util::Application::EXIT_SOFTWARE;
+         return *exitCode;
       }
+
+      const auto executablePath = CServiceManager::getExecutablePath(
+         normalizedArgs.empty() ? nullptr : normalizedArgs[0].c_str());
+
+      return CServiceManager::run(
+         serviceOptions,
+         executablePath,
+         [&executablePath](bool /*isRunningAsService*/,
+                           const CServiceManager::NotifyReadyCallback& notifyReady) -> int
+         {
+            try
+            {
+               CYadomsServer server;
+               server.initialize(executablePath);
+               const int exitCode = server.run(executablePath, notifyReady);
+               server.uninitialize();
+               return exitCode;
+            }
+            catch (const std::exception& exc)
+            {
+               std::cerr << exc.what() << "\n";
+               return EXIT_FAILURE;
+            }
+            catch (...)
+            {
+               std::cerr << "Unknown fatal error\n";
+               return EXIT_FAILURE;
+            }
+         });
    }
 } // namespace
 
@@ -128,17 +107,16 @@ static const shared::versioning::CSemVer YadomsVersion(YADOMS_VERSION);
 CYadomsServer::CYadomsServer()
    : _startupOptions(boost::make_shared<startupOptions::CStartupOptions>())
 {
-   //define unixstyle for command line parsing
-   //so in Windows platform we use --option and -o for options (instead of /option)
-   setUnixOptions(true);
 }
 
 std::optional<int> CYadomsServer::parseCommandLine(int argc,
-                                                   const char* const argv[]) const
+                                                   const char* const argv[],
+                                                   SServiceOptions& serviceOptions) const
 {
    CLI::App app("Yadoms command line usage");
    app.set_version_flag("-v,--version", []() { return versionString(); }, "display version");
    _startupOptions->defineOptions(app);
+   CServiceManager::defineOptions(app, serviceOptions);
 
    try
    {
@@ -151,51 +129,32 @@ std::optional<int> CYadomsServer::parseCommandLine(int argc,
    return std::nullopt;
 }
 
-#ifdef _WIN32
-std::optional<int> CYadomsServer::parseCommandLine(int argc,
-                                                   const wchar_t* const argv[]) const
+void CYadomsServer::initialize(const std::filesystem::path& executablePath)
 {
-   CLI::App app("Yadoms command line usage");
-   app.set_version_flag("-v,--version", []() { return versionString(); }, "display version");
-   _startupOptions->defineOptions(app);
+   const auto appDir = executablePath.parent_path();
 
-   try
-   {
-      app.parse(argc, argv);
-   }
-   catch (const CLI::ParseError& e)
-   {
-      return app.exit(e);
-   }
-   return std::nullopt;
-}
-#endif
+   // Change the working directory first (e.g. daemon mode sets cwd to '/', Windows SCM sets System32)
+   std::filesystem::current_path(appDir);
 
-void CYadomsServer::initialize(Application& self)
-{
-   //[START] INITIALIZE POCO; DO NOT EDIT THIS CODE
-   loadConfiguration(); // load default configuration files, if present
-   ServerApplication::initialize(self);
-   //[END] INITIALIZE POCO; DO NOT EDIT THIS CODE
+   // Load configuration from <executableStem>.ini or yadoms.ini next to the executable
+   CIniFile iniFile;
+   const auto stemIniPath = appDir / (executablePath.stem().string() + ".ini");
+   const auto defaultIniPath = appDir / "yadoms.ini";
+   if (std::filesystem::exists(stemIniPath))
+      iniFile.load(stemIniPath, appDir);
+   else if (std::filesystem::exists(defaultIniPath))
+      iniFile.load(defaultIniPath, appDir);
 
-   //Do application initialization from here...
-   _startupOptions->loadFromConfiguration([this](const std::string& key) -> std::optional<std::string>
+   _startupOptions->loadFromConfiguration([&iniFile](const std::string& key) -> std::optional<std::string>
    {
-      if (config().has(key))
-         return config().getString(key);
-      return std::nullopt;
+      return iniFile.get(key);
    });
-
-   //first of of all, change the working dir
-   //in daemon mode, poco change dir to '/', (path provider create logs, data, dirs => so fails if working dir is '/')
-   const std::filesystem::path workingDir(config().getString("application.path"));
-   current_path(workingDir.parent_path());
 
    _pathProvider = boost::make_shared<CPathProvider>(_startupOptions);
    _logConfiguration = boost::make_shared<logging::CLogConfiguration>(_startupOptions->getLogLevel(),
                                                                       _pathProvider->logsPath());
 
-   //define proxy settings as earlier possible
+   // Define proxy settings as early as possible
    setupProxy();
 }
 
@@ -224,9 +183,8 @@ void CYadomsServer::setupProxy() const
                                               bypassRegex);
 }
 
-void CYadomsServer::uninitialize()
+void CYadomsServer::uninitialize() const
 {
-   ServerApplication::uninitialize();
    std::cout << "Yadoms is stopped\n";
 }
 
@@ -241,7 +199,8 @@ std::string CYadomsServer::versionString()
    return oss.str();
 }
 
-int CYadomsServer::main(const ArgVec&)
+int CYadomsServer::run(const std::filesystem::path& executablePath,
+                       const CServiceManager::NotifyReadyCallback& notifyReady) const
 {
    try
    {
@@ -251,9 +210,8 @@ int CYadomsServer::main(const ArgVec&)
       };
       auto stoppedEventHandler = boost::make_shared<shared::event::CEventHandler>();
 
-      auto executablePath = config().getString("application.path");
-      _runningInformation = boost::make_shared<CRunningInformation>(executablePath,
-                                                                    YadomsVersion);
+      auto runningInformation = boost::make_shared<CRunningInformation>(executablePath.string(),
+                                                                        YadomsVersion);
 
       YADOMS_LOG_CONFIGURE("Main")
 
@@ -296,21 +254,17 @@ int CYadomsServer::main(const ArgVec&)
          YADOMS_LOG(information) << "\tnoPassword = true";
       YADOMS_LOG(information) << "********************************************************************";
 
-      //register Services in serviceLocator
+      // Register services in serviceLocator
       shared::CServiceLocator::instance().push<const startupOptions::IStartupOptions>(_startupOptions);
-      shared::CServiceLocator::instance().push<IRunningInformation>(_runningInformation);
+      shared::CServiceLocator::instance().push<IRunningInformation>(runningInformation);
 
-      //configure the Poco ErrorHandler
-      CErrorHandler eh;
-      const auto oldErrorHandler = Poco::ErrorHandler::set(&eh);
-
-      //configure stop handler
+      // Configure stop handler (Windows SCM stop is handled directly by CServiceManager)
       enum
       {
          kTerminationRequested = shared::event::kUserFirstId
       };
       auto stopRequestEventHandler = boost::make_shared<shared::event::CEventHandler>();
-      auto stopHandler = boost::make_shared<shared::process::CApplicationStopHandler>(_startupOptions->getIsRunningAsService());
+      auto stopHandler = boost::make_shared<shared::process::CApplicationStopHandler>(false);
       stopHandler->setApplicationStopHandler([stopRequestEventHandler, stoppedEventHandler]() -> bool
       {
          // Ask for application stop and wait for application full stop
@@ -329,6 +283,9 @@ int CYadomsServer::main(const ArgVec&)
          CSupervisor supervisor(_pathProvider,
                                 YadomsVersion);
 
+         if (notifyReady)
+            notifyReady();
+
          //
          // Yadoms is running
          //
@@ -342,12 +299,9 @@ int CYadomsServer::main(const ArgVec&)
       }
       YADOMS_LOG(debug) << "Supervisor stopped";
 
-      //restore Poco ErrorHandler
-      Poco::ErrorHandler::set(oldErrorHandler);
-
       YADOMS_LOG(information) << "Yadoms is stopped";
       stoppedEventHandler->postEvent(kApplicationFullyStopped);
-      return EXIT_OK;
+      return EXIT_SUCCESS;
    }
    catch (...)
    {

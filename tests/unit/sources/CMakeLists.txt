@@ -102,7 +102,7 @@ if(UNIX AND NOT APPLE)
     set(RT_LIBRARY rt)
 endif()
 
-## Poco dependencies
+## Windows Network dependencies
 if(WIN32)
    set(LIBS ${LIBS} Iphlpapi.lib)
 endif()
@@ -131,47 +131,12 @@ SET(OPENSSL_MSVC_STATIC_RT TRUE)
 find_package(OpenSSL REQUIRED)
 message("-- Found OpenSSL ${OPENSSL_VERSION}")
 #Do not add OPENSSL_SSL_LIBRARY and OPENSSL_CRYPTO_LIBRARY here; it will be later
-#if done here, this is too early, and for gcc the libraries appears in bad order regarding Poco for example
-
-###############################################
-# POCO
-#
-# POCO_LIBS : define all required poco libraries
-###############################################
-
-SET(POCO_COMPONENTS
-   Util
-   XML
-   JSON
-   Foundation
-)
-
-set(POCO_REQUIRE_MINIMUM_VERSION "1.7.3")
-set(POCO_USE_STATIC_RUNTIME 1)
-add_definitions(-DPOCO_STATIC)
-add_definitions(-DPOCO_NO_AUTOMATIC_LIBS)
-if(MSVC)
-	#fix for linking with external OpenSSL
-    set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS}  /NODEFAULTLIB:libssl /NODEFAULTLIB:libcrypto")
-endif(MSVC)
-
-add_definitions(-DPOCO_EXTERNAL_OPENSSL=42) #force an unknown value (empty value do not work correctly)
-
-find_package(Poco CONFIG REQUIRED COMPONENTS ${POCO_COMPONENTS})
-message("-- Found Poco ${Poco_VERSION} : ${POCO_COMPONENTS}")
-set(Poco_TARGETS)
-foreach(c IN LISTS POCO_COMPONENTS)
-  list(APPEND Poco_TARGETS Poco::${c})
-endforeach()
-
-
 
 ###############################################
 # define libraries to link with
 #
 ###############################################
 set(LIBS
-   ${Poco_TARGETS}
    ${OPENSSL_SSL_LIBRARY}
    ${OPENSSL_CRYPTO_LIBRARY}
    ${CMAKE_THREAD_LIBS_INIT}
@@ -270,12 +235,15 @@ set(YADOMS_INCL_DIR
 )
 
 IF(WIN32)
+   set(YADOMS_INCL_DIR ${YADOMS_INCL_DIR} ${YADOMS_PATH}/server/service/windows)
    set(YADOMS_INCL_DIR ${YADOMS_INCL_DIR} ${YADOMS_PATH}/server/tools/windows)
    set(YADOMS_INCL_DIR ${YADOMS_INCL_DIR} ${YADOMS_PATH}/shared/windows)
 ELSEIF(APPLE)
+   set(YADOMS_INCL_DIR ${YADOMS_INCL_DIR} ${YADOMS_PATH}/server/service/mac)
    set(YADOMS_INCL_DIR ${YADOMS_INCL_DIR} ${YADOMS_PATH}/server/tools/mac)
    set(YADOMS_INCL_DIR ${YADOMS_INCL_DIR} ${YADOMS_PATH}/shared/mac)
 ELSE()
+   set(YADOMS_INCL_DIR ${YADOMS_INCL_DIR} ${YADOMS_PATH}/server/service/linux)
    set(YADOMS_INCL_DIR ${YADOMS_INCL_DIR} ${YADOMS_PATH}/server/tools/linux)
    set(YADOMS_INCL_DIR ${YADOMS_INCL_DIR} ${YADOMS_PATH}/shared/linux)
 ENDIF()
@@ -284,7 +252,6 @@ ENDIF()
 include_directories(
    ${BOOST_INCL_DIR}
    ${OPENSSL_INCLUDE_DIR}
-   ${Poco_INCLUDE_DIRS}
    ${LIBARCHIVE_INCLUDE_DIR}
    ${ZLIB_INCLUDE_DIR}
    ${FMT_INCLUDE_DIR}

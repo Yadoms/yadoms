@@ -4,7 +4,6 @@
 #include <shared/ServiceLocator.h>
 #include <shared/ThreadBase.h>
 #include <utility>
-#include <Poco/Exception.h>
 
 #include "automation/interpreter/Manager.h"
 #include "automation/RuleManager.h"
@@ -264,12 +263,6 @@ void CSupervisor::run()
       dataProvider->stopMaintenanceTasks();
 
       dataAccessLayer->getEventLogger()->addEvent(database::entities::ESystemEventCode::kStopped, "yadoms", std::string());
-   }
-   catch (Poco::Exception& e)
-   {
-      YADOMS_LOG(error) << "Supervisor : unhandled exception " << e.displayText();
-      if (dataAccessLayer && dataAccessLayer->getEventLogger())
-         dataAccessLayer->getEventLogger()->addEvent(database::entities::ESystemEventCode::kYadomsCrash, "yadoms", e.displayText());
    }
    catch (shared::exception::CException& ex)
    {

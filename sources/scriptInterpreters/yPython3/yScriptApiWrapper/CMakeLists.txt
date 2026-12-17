@@ -30,7 +30,7 @@ set_source_files_properties(yScriptApiWrapper.i PROPERTIES CPLUSPLUS ON)
 
 #########################################
 ## Place here all additional include directories
-## (by default yadoms-shared, boost and poco are included)
+## (by default yadoms-shared and boost are included)
 #########################################
 set(YPYTHON3_WRAPPER_INCLDIR
    ${Python3_INCLUDE_DIRS}
@@ -39,7 +39,7 @@ set(YPYTHON3_WRAPPER_INCLDIR
 
 #########################################
 ## Place here all additional libraries to link with
-## (by default yadoms-shared, boost and poco are included)
+## (by default yadoms-shared and boost are included)
 #########################################
 set(YPYTHON3_WRAPPER_LINK
    ${Python3_LIBRARIES}

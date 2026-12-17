@@ -40,9 +40,6 @@ set(SIGFOX_PLUGIN_INCLDIR
 set(SIGFOX_PLUGIN_LINK
 )
 
-# Sigfox uses Boost.Beast instead of Poco for its HTTP server.
-set(Sigfox_POCO_TARGETS)
-
 #########################################
 ## Place here all additional compiler flags
 ## i.e. : for raspberry to link with wiringPi : use add_definition("-lwiringPi")

@@ -130,7 +130,7 @@ if(UNIX AND NOT APPLE)
    set(LIBS ${LIBS} rt)
 endif()
 
-## Poco dependencies
+## Windows Network dependencies
 if(WIN32)
    set(LIBS ${LIBS} Iphlpapi.lib)
 endif()
@@ -186,36 +186,7 @@ SET(OPENSSL_MSVC_STATIC_RT TRUE)
 FIND_PACKAGE(OpenSSL REQUIRED)
 message("-- Found OpenSSL ${OPENSSL_VERSION}")
 #Do not add OPENSSL_SSL_LIBRARY and OPENSSL_CRYPTO_LIBRARY here; it will be later
-#if done here, this is too early, and for gcc the libraries appears in bad order regarding Poco for example
 
-
-###############################################
-# POCO
-#
-###############################################
-
-SET(POCO_COMPONENTS
-   Util
-   Foundation
-)
-
-set(POCO_REQUIRE_MINIMUM_VERSION "1.7.3")
-set(POCO_USE_STATIC_RUNTIME 1)
-add_definitions(-DPOCO_STATIC)
-add_definitions(-DPOCO_NO_AUTOMATIC_LIBS)
-if(MSVC)
-	#fix for linking with external OpenSSL
-    set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS}  /NODEFAULTLIB:libssl /NODEFAULTLIB:libcrypto")
-endif(MSVC)
-
-add_definitions(-DPOCO_EXTERNAL_OPENSSL=42) #force an unknown value (empty value do not work correctly)
-
-find_package(Poco CONFIG REQUIRED COMPONENTS ${POCO_COMPONENTS})
-message("-- Found Poco ${Poco_VERSION} : ${POCO_COMPONENTS}")
-set(Poco_TARGETS)
-foreach(c IN LISTS POCO_COMPONENTS)
-  list(APPEND Poco_TARGETS Poco::${c})
-endforeach()
 
 ###############################################
 # Protobuf
@@ -252,12 +223,10 @@ add_definitions("-DCURL_STATICLIB")
 
 # This library Order is VERY important for GCC
 # At this time what is needed:
-#   1/ OpenSSL libs must appear after Poco
-#   2/ Libs must appear after Boost
-#   3/ CMAKE_THREAD_LIBS_INIT must appear after Openssl
+#   1/ Libs must appear after Boost
+#   2/ CMAKE_THREAD_LIBS_INIT must appear after Openssl
 # maybe other conditions are needed, but only those are actually detected
 set(LIBS
-   ${Poco_TARGETS}
    ${OPENSSL_SSL_LIBRARY}
    ${OPENSSL_CRYPTO_LIBRARY}
    ${CMAKE_THREAD_LIBS_INIT}
@@ -293,8 +262,10 @@ set(YADOMS_SRC
    
    server/Application.h
    server/Application.cpp
-   server/ErrorHandler.h
-   server/ErrorHandler.cpp
+   server/IniFile.h
+   server/IniFile.cpp
+   server/service/ServiceCommon.h
+   server/service/ServiceCommon.cpp
    server/IPathProvider.h
    server/PathProvider.cpp
    server/PathProvider.h   
@@ -724,6 +695,8 @@ set(YADOMS_SRC ${YADOMS_SRC}
 IF(WIN32)
    set(YADOMS_SRC ${YADOMS_SRC}
       # Add here server/tools/windows/tools/ sources
+      server/service/windows/service/ServiceManager.h
+      server/service/windows/service/ServiceManager.cpp
       server/tools/windows/tools/OperatingSystem.h
       server/tools/windows/tools/OperatingSystem.cpp
       server/hardware/serial/windows/SerialPortsLister.h
@@ -737,6 +710,10 @@ IF(WIN32)
 ELSEIF(APPLE)
    set(YADOMS_SRC ${YADOMS_SRC}
       # Add here server/tools/mac/tools/ sources
+      server/service/unix/UnixDaemon.h
+      server/service/unix/UnixDaemon.cpp
+      server/service/mac/service/ServiceManager.h
+      server/service/mac/service/ServiceManager.cpp
       server/tools/mac/tools/OperatingSystem.h
       server/tools/mac/tools/OperatingSystem.cpp
       server/hardware/serial/mac/SerialPortsLister.h
@@ -752,6 +729,10 @@ ELSEIF(APPLE)
 ELSE()
    set(YADOMS_SRC ${YADOMS_SRC}
       # Add here server/tools/linux/tools/ sources
+      server/service/unix/UnixDaemon.h
+      server/service/unix/UnixDaemon.cpp
+      server/service/linux/service/ServiceManager.h
+      server/service/linux/service/ServiceManager.cpp
       server/tools/linux/tools/OperatingSystem.h
       server/tools/linux/tools/OperatingSystem.cpp
       server/hardware/serial/linux/SerialPortsLister.h
@@ -768,14 +749,17 @@ ENDIF()
 
 # Define include directories
 IF(WIN32)
+   set(YADOMS_INCL_DIR ${YADOMS_INCL_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/server/service/windows)
    set(YADOMS_INCL_DIR ${YADOMS_INCL_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/server/tools/windows)
    set(YADOMS_INCL_DIR ${YADOMS_INCL_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/server/hardware/serial/windows)
    set(YADOMS_INCL_DIR ${YADOMS_INCL_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/server/hardware/usb/windows)
 ELSEIF(APPLE)
+   set(YADOMS_INCL_DIR ${YADOMS_INCL_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/server/service/mac)
    set(YADOMS_INCL_DIR ${YADOMS_INCL_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/server/tools/mac)
    set(YADOMS_INCL_DIR ${YADOMS_INCL_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/server/hardware/serial/mac)
    set(YADOMS_INCL_DIR ${YADOMS_INCL_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/server/hardware/usb/mac)
 ELSE()
+   set(YADOMS_INCL_DIR ${YADOMS_INCL_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/server/service/linux)
    set(YADOMS_INCL_DIR ${YADOMS_INCL_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/server/tools/linux)
    set(YADOMS_INCL_DIR ${YADOMS_INCL_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/server/hardware/serial/linux)
    set(YADOMS_INCL_DIR ${YADOMS_INCL_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/server/hardware/usb/linux)
@@ -1135,7 +1119,6 @@ set(YADOMS_ALL_INCL_DIR
    ${PROTOBUF_INCLUDE_DIRS}
    ${BOOST_INCL_DIR} 
    ${OPENSSL_INCLUDE_DIR}
-   ${Poco_INCLUDE_DIRS}
    ${LIBARCHIVE_INCLUDE_DIR}
    ${ZLIB_INCLUDE_DIR}
    ${FMT_INCLUDE_DIR}
@@ -1205,7 +1188,6 @@ endif()
       
 ##################################################################################################
 ## Manifest
-## Allow Windows10 detection ability by Poco
 ##################################################################################################
 if(WIN32)
    if(MSVC)
@@ -1310,7 +1292,7 @@ install(FILES ${backupRestorationScript}
    DESTINATION ${INSTALL_BINDIR})
 
 #Configure all building targets to allow finding dependencies next to them
-#so just copying boost and poco next to yadoms executable and it will work
+#so just copying boost next to yadoms executable and it will work
 set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE) 
 if(UNIX AND NOT APPLE)
    set(CMAKE_EXE_LINKER_FLAGS "-Wl,-rpath='$ORIGIN' ")
