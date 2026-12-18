@@ -21,37 +21,37 @@ public:
    virtual ~CPathProvider();
 
    // IPathProvider implementation
-   const boost::filesystem::path& logsPath() const override;
-   const boost::filesystem::path& webServerPath() const override;
-   const boost::filesystem::path& widgetsPath() const override;
-   const boost::filesystem::path& pluginsLogPath() const override;
-   const boost::filesystem::path& pluginsDataPath() const override;
-   const boost::filesystem::path& pluginsPath() const override;
-   const boost::filesystem::path& scriptsPath() const override;
-   const boost::filesystem::path& scriptsLogPath() const override;
-   const boost::filesystem::path& scriptInterpretersPath() const override;
-   const boost::filesystem::path& scriptInterpretersLogPath() const override;
-   const boost::filesystem::path& databaseSqliteFile() const override;
-   const boost::filesystem::path& backupPath() const override;
+   const std::filesystem::path& logsPath() const override;
+   const std::filesystem::path& webServerPath() const override;
+   const std::filesystem::path& widgetsPath() const override;
+   const std::filesystem::path& pluginsLogPath() const override;
+   const std::filesystem::path& pluginsDataPath() const override;
+   const std::filesystem::path& pluginsPath() const override;
+   const std::filesystem::path& scriptsPath() const override;
+   const std::filesystem::path& scriptsLogPath() const override;
+   const std::filesystem::path& scriptInterpretersPath() const override;
+   const std::filesystem::path& scriptInterpretersLogPath() const override;
+   const std::filesystem::path& databaseSqliteFile() const override;
+   const std::filesystem::path& backupPath() const override;
    // [END] IPathProvider implementation
 
 private:
-   const boost::filesystem::path m_logsPath;
-   const boost::filesystem::path m_dataPath;
-   const boost::filesystem::path m_webServerPath;
-   const boost::filesystem::path m_widgetsPath;
-   const boost::filesystem::path m_pluginsLogPath;
-   const boost::filesystem::path m_pluginsDataPath;
-   const boost::filesystem::path m_scriptsLogPath;
+   const std::filesystem::path m_logsPath;
+   const std::filesystem::path m_dataPath;
+   const std::filesystem::path m_webServerPath;
+   const std::filesystem::path m_widgetsPath;
+   const std::filesystem::path m_pluginsLogPath;
+   const std::filesystem::path m_pluginsDataPath;
+   const std::filesystem::path m_scriptsLogPath;
 
-   const boost::filesystem::path m_pluginsPath;
+   const std::filesystem::path m_pluginsPath;
 
-   const boost::filesystem::path m_scriptsPath;
+   const std::filesystem::path m_scriptsPath;
 
-   const boost::filesystem::path m_scriptInterpretersPath;
-   const boost::filesystem::path m_scriptInterpretersLogPath;
+   const std::filesystem::path m_scriptInterpretersPath;
+   const std::filesystem::path m_scriptInterpretersLogPath;
 
-   const boost::filesystem::path m_databaseSqliteFile;
-   const boost::filesystem::path m_backupPath;
+   const std::filesystem::path m_databaseSqliteFile;
+   const std::filesystem::path m_backupPath;
 };
 

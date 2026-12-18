@@ -2,75 +2,53 @@
 #include "SingleHistorizableData.hpp"
 #include <shared/DataContainer.h>
 
-namespace shared
+namespace shared::plugin::yPluginApi::historization
 {
-   namespace plugin
+   //-----------------------------------------------------
+   ///\brief The plugin state historizable object
+   //-----------------------------------------------------
+   class CPluginStateMessage final : public CSingleHistorizableData<boost::shared_ptr<CDataContainer>>
    {
-      namespace yPluginApi
-      {
-         namespace historization
-         {
-            //-----------------------------------------------------
-            ///\brief The plugin state historizable object
-            //-----------------------------------------------------
-            class CPluginStateMessage : public CSingleHistorizableData<boost::shared_ptr<CDataContainer>>
-            {
-            public:
-               //-----------------------------------------------------
-               ///\brief                     Constructor
+   public:
+      //-----------------------------------------------------
+      ///\brief                     Constructor
                ///\param[in] keywordName     Yadoms keyword name
                ///\param[in] accessMode      The access mode
-               //-----------------------------------------------------
-               explicit CPluginStateMessage(const std::string& keywordName,
-                                            const EKeywordAccessMode& accessMode = EKeywordAccessMode::kGet);
+      //-----------------------------------------------------
+      explicit CPluginStateMessage(const std::string& keywordName,
+                                   const EKeywordAccessMode& accessMode = EKeywordAccessMode::kGet);
 
-               virtual ~CPluginStateMessage() = default;
+      CPluginStateMessage(const CPluginStateMessage&) = delete;
+      CPluginStateMessage(CPluginStateMessage&&) = delete;
+      CPluginStateMessage& operator=(const CPluginStateMessage&) = delete;
+      CPluginStateMessage& operator=(CPluginStateMessage&&) = delete;
 
-               //-----------------------------------------------------
-               ///\brief                     Set message
+      ~CPluginStateMessage() override = default;
+
+      //-----------------------------------------------------
+      ///\brief                     Set message
                ///\param[in] messageId       The message (can be i18n code)
-               //-----------------------------------------------------
-               void setMessage(const std::string& messageId);
+      //-----------------------------------------------------
+      void setMessage(const std::string& messageId);
 
-               //-----------------------------------------------------
-               ///\brief                     Set message
-               ///\param[in] messageId       The message (can be i18n code)
-               ///\param[in] messageData     The message data (can be used to customize i18n code)
-               //-----------------------------------------------------
-               void setMessage(const std::string& messageId,
-                               const std::string& messageData);
-
-               //-----------------------------------------------------
-               ///\brief                        Set message
-               ///\param[in] messageId          The message (can be i18n code)
-               ///\param[in] messageDataParam   The message data parameter
-               ///\param[in] messageDataValue   The message data value 
-               //-----------------------------------------------------
-               void setMessage(const std::string& messageId,
-                               const std::string& messageDataParam,
-                               const std::string& messageDataValue);
-
-               //-----------------------------------------------------
-               ///\brief                              Set message
+      //-----------------------------------------------------
+      ///\brief                              Set message
                ///\param[in] messageId                The message (can be i18n code)
                ///\param[in] messageDataParameters    The message data parameters (map of <param, value>)
-               //-----------------------------------------------------
-               void setMessage(const std::string& messageId,
-                               const std::map<std::string, std::string>& messageDataParameters);
+      //-----------------------------------------------------
+      void setMessage(const std::string& messageId,
+                      const std::map<std::string, std::string>& messageDataParameters);
 
-               //-----------------------------------------------------
-               ///\brief                     Get the messageId
+      //-----------------------------------------------------
+      ///\brief                     Get the messageId
                ///\return                    The messageId
-               //-----------------------------------------------------
-               std::string getMessageId() const;
+      //-----------------------------------------------------
+      std::string getMessageId() const;
 
-               //-----------------------------------------------------
-               ///\brief                     Get the messageData
+      //-----------------------------------------------------
+      ///\brief                     Get the messageData
                ///\return                    The messageData
-               //-----------------------------------------------------
-               std::string getMessageData() const;
-            };
-         }
-      }
-   }
-} // namespace shared::plugin::yPluginApi::historization
+      //-----------------------------------------------------
+      std::map<std::string, std::string> getMessageData() const;
+   };
+}

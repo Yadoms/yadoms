@@ -8,7 +8,7 @@ namespace owfs
 {
    namespace io
    {
-      CHighPrecisionLiBatteryMonitor::CHighPrecisionLiBatteryMonitor(const boost::filesystem::path& devicePath)
+      CHighPrecisionLiBatteryMonitor::CHighPrecisionLiBatteryMonitor(const std::filesystem::path& devicePath)
          :m_binaryIo(boost::make_shared<CSingleSwitch>(devicePath)),
          m_temperatureIo(boost::make_shared<CTemperature>(devicePath)),
          m_visIo(boost::make_shared<CVoltage>(devicePath, "vis")),

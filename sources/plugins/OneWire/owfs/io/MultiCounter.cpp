@@ -7,7 +7,7 @@ namespace owfs
 {
    namespace io
    {
-      CMultiCounter::CMultiCounter(const boost::filesystem::path& devicePath)
+      CMultiCounter::CMultiCounter(const std::filesystem::path& devicePath)
          :m_devicePath(devicePath)
       {
       }
@@ -37,7 +37,7 @@ namespace owfs
          std::string filename(filenamePrefix);
          filename.append(1, 'A' + unit);
 
-         boost::filesystem::path readPath = m_devicePath / boost::filesystem::path(filename);
+         std::filesystem::path readPath = m_devicePath / std::filesystem::path(filename);
          return CCommon::read(readPath);
       }
    }

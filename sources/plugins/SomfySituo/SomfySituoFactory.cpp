@@ -1,8 +1,8 @@
 #include "stdafx.h"
 #include "SomfySituoFactory.h"
 #include <shared/communication/AsyncSerialPort.h>
-#include <shared/communication/AsciiBufferLogger.h>
-#include <shared/communication/EOFReceiveBufferHandler.h>
+#include <shared/communication/BufferLoggerFactory.hpp>
+#include <shared/Log.h>
 
 CSomfySituoFactory::~CSomfySituoFactory()
 {
@@ -46,7 +46,7 @@ boost::shared_ptr<CSomfySituoReceiveBufferHandler> CSomfySituoFactory::GetBuffer
 {
    boost::shared_ptr<shared::communication::IBufferLogger> logger;
 
-   logger = boost::make_shared<shared::communication::CAsciiBufferLogger>("trace");
+   logger = shared::communication::CBufferLoggerFactory::makeAsciiBufferLogger("trace");
 
    return boost::make_shared<CSomfySituoReceiveBufferHandler>(eventHandler,
                                                               evtPortDataReceived,

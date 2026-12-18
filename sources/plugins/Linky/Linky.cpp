@@ -328,16 +328,16 @@ void CLinky::setPluginState(boost::shared_ptr<yApi::IYPluginApi> api, ELinkyPlug
       switch (newState)
       {
       case ELinkyPluginState::kErDFCounterdesactivated:
-         api->setPluginState(yApi::historization::EPluginState::kCustom, "ErDFCounterdesactivated");
+         api->setPluginState(yApi::historization::EPluginState::kCustom, "customLabels.pluginState.ErDFCounterdesactivated");
          break;
       case ELinkyPluginState::kupdateConfiguration:
-         api->setPluginState(yApi::historization::EPluginState::kCustom, "updateconfiguration");
+         api->setPluginState(yApi::historization::EPluginState::kCustom, "customLabels.pluginState.updateConfiguration");
          break;
       case ELinkyPluginState::kConnectionLost:
-         api->setPluginState(yApi::historization::EPluginState::kError, "connectionLost");
+         api->setPluginState(yApi::historization::EPluginState::kError, "customLabels.pluginState.connectionLost");
          break;
       case ELinkyPluginState::kConnecting:
-         api->setPluginState(yApi::historization::EPluginState::kCustom, "connecting");
+         api->setPluginState(yApi::historization::EPluginState::kCustom, "customLabels.pluginState.connecting");
          break;
       case ELinkyPluginState::kRunning:
          api->setPluginState(yApi::historization::EPluginState::kRunning);

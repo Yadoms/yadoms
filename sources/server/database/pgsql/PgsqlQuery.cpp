@@ -34,13 +34,13 @@ namespace database
 
       std::string CPgsqlQuery::functionDateToIsoString(const std::string& sqlPart)
       {
-         return (boost::format("to_char(%1%, 'YYYY\"-\"MM\"-\"DD\"T\"HH24\":\"MI\":\"SS')") % sqlPart).str();
+         return fmt::format("to_char({}, 'YYYY\"-\"MM\"-\"DD\"T\"HH24\":\"MI\":\"SS')", sqlPart);
       }
 
 
       std::string CPgsqlQuery::functionSubstring(const std::string& sqlPart, int offset, int count)
       {
-         return (boost::format("substring(%1% from %2% for %3%)") % sqlPart % offset % count).str();
+         return fmt::format("substring({} from {} for {})", sqlPart, offset, count);
       }
    } //namespace pgsql
 } //namespace database 

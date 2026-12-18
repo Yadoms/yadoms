@@ -1,30 +1,29 @@
 #pragma once
 
-#include <Poco/Util/TimerTask.h>
 #include "database/IAcquisitionRequester.h"
 #include "database/IKeywordRequester.h"
 
-namespace database { 
-namespace common { 
-
-   class CSummaryDataTask : public Poco::Util::TimerTask
+namespace database::common
+{
+   class CSummaryDataTask final
    {
    public:
       //--------------------------------------------------------------
       /// \brief	Constructor
-      /// \param acquisitionRequester
-      /// \param keywordRequester
+         /// \param acquisitionRequester  The acquisition requester
+         /// \param keywordRequester      The keyword requester
       //--------------------------------------------------------------
-      CSummaryDataTask(boost::shared_ptr<IAcquisitionRequester> acquisitionRequester, boost::shared_ptr<IKeywordRequester> keywordRequester);
+      CSummaryDataTask(boost::shared_ptr<IAcquisitionRequester> acquisitionRequester,
+                       boost::shared_ptr<IKeywordRequester> keywordRequester);
 
-      //--------------------------------------------------------------
-      /// \brief	Destructor
-      //--------------------------------------------------------------
-      virtual ~CSummaryDataTask();
+      CSummaryDataTask(const CSummaryDataTask&) = delete;
+      CSummaryDataTask(CSummaryDataTask&&) = delete;
+      CSummaryDataTask& operator=(const CSummaryDataTask&) = delete;
+      CSummaryDataTask& operator=(CSummaryDataTask&&) = delete;
 
-      // BEGIN Poco::Util::TimerTask implementation 
-      void run() override;
-      // END Poco::Util::TimerTask implementation 
+      ~CSummaryDataTask() = default;
+
+      void run();
 
    private:
       //--------------------------------------------------------------
@@ -35,24 +34,21 @@ namespace common {
       //--------------------------------------------------------------
       /// \Brief		   Method for implementing common process (not first run)
       //--------------------------------------------------------------
-      void executeCommonPass();
-      
+      void executeCommonPass() const;
+
       //--------------------------------------------------------------
       /// \Brief		   Acquisition requester
       //--------------------------------------------------------------
-      boost::shared_ptr<IAcquisitionRequester> m_acquisitionRequester;
+      boost::shared_ptr<IAcquisitionRequester> _acquisitionRequester;
 
       //--------------------------------------------------------------
       /// \Brief		   Keyword requester
       //--------------------------------------------------------------
-      boost::shared_ptr<IKeywordRequester> m_keywordRequester;
+      boost::shared_ptr<IKeywordRequester> _keywordRequester;
 
       //--------------------------------------------------------------
       /// \Brief		   Keep the last date time used to compute summary day data
       //--------------------------------------------------------------
-      bool m_firstRun;
+      bool _firstRun;
    };
-
-} //namespace common
-} //namespace database 
-
+}

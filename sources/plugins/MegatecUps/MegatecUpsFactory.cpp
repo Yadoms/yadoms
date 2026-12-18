@@ -2,6 +2,7 @@
 #include "MegatecUpsFactory.h"
 #include <shared/communication/AsyncSerialPort.h>
 #include <shared/communication/EOFReceiveBufferHandler.h>
+#include <shared/Log.h>
 
 
 CMegatecUpsFactory::~CMegatecUpsFactory()

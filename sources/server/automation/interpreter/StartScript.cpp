@@ -6,9 +6,9 @@ namespace automation
    namespace interpreter
    {
       CStartScript::CStartScript(const int scriptInstanceId,
-                                 const boost::filesystem::path& scriptPath,
+                                 const std::filesystem::path& scriptPath,
                                  const std::string& yScriptApiId,
-                                 const boost::filesystem::path& scriptLogPath)
+                                 const std::filesystem::path& scriptLogPath)
          : m_scriptInstanceId(scriptInstanceId),
            m_scriptPath(scriptPath),
            m_scriptApiId(yScriptApiId),
@@ -25,7 +25,7 @@ namespace automation
          return m_scriptInstanceId;
       }
 
-      const boost::filesystem::path& CStartScript::getScriptPath() const
+      const std::filesystem::path& CStartScript::getScriptPath() const
       {
          return m_scriptPath;
       }
@@ -35,7 +35,7 @@ namespace automation
          return m_scriptApiId;
       }
 
-      const boost::filesystem::path& CStartScript::getScriptLogPath() const
+      const std::filesystem::path& CStartScript::getScriptLogPath() const
       {
          return m_scriptLogPath;
       }

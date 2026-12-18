@@ -16,192 +16,184 @@
 #include "shared/tools/Filesystem.h"
 
 
-namespace update
+using namespace update::worker;
+
+std::filesystem::path CWorkerHelpers::downloadPackage(const std::string& downloadUrl,
+                                                      const WorkerProgressFunc& callback,
+                                                      const std::string& function,
+                                                      float min,
+                                                      float max)
 {
-   namespace worker
+   return downloadPackage(downloadUrl,
+                          [&](const std::string& message,
+                              float progress)
+                          {
+                             reportDownloadProgress(message,
+                                                    progress,
+                                                    callback,
+                                                    function,
+                                                    min,
+                                                    max);
+                          });
+}
+
+std::filesystem::path CWorkerHelpers::downloadPackageAndVerify(const std::string& downloadUrl,
+                                                               const std::string& md5Hash,
+                                                               const WorkerProgressFunc& callback,
+                                                               const std::string& function,
+                                                               float min,
+                                                               float max)
+{
+   return downloadPackageAndVerify(downloadUrl,
+                                   md5Hash,
+                                   [&](const std::string& message,
+                                       float progress)
+                                   {
+                                      reportDownloadProgress(message,
+                                                             progress,
+                                                             callback,
+                                                             function,
+                                                             min,
+                                                             max);
+                                   });
+}
+
+std::filesystem::path CWorkerHelpers::downloadPackage(const std::string& downloadUrl)
+{
+   return downloadPackage(downloadUrl,
+                          [](const std::string& message,
+                             float progress)
+                          {
+                             YADOMS_LOG(information) << "Downloading " << message << " : " << fmt::format("{:11.0f}", progress) << " %";
+                          });
+}
+
+std::filesystem::path CWorkerHelpers::downloadPackage(const std::string& downloadUrl,
+                                                      shared::http::CFileDownloader::OnProgressFunc
+                                                      progressReporter)
+{
+   auto packageName = shared::http::CUrlHelpers::getFileName(downloadUrl);
+   if (packageName.empty())
+      packageName = "temp.zip";
+
+   auto targetPath(shared::tools::CFilesystem::createTemporaryFolder());
+   targetPath /= packageName;
+
+   shared::http::CFileDownloader::downloadFile(downloadUrl,
+                                               targetPath,
+                                               std::move(progressReporter));
+   return targetPath;
+}
+
+
+std::filesystem::path CWorkerHelpers::downloadPackageAndVerify(const std::string& downloadUrl,
+                                                               const std::string& md5Hash,
+                                                               shared::http::CFileDownloader::OnProgressFunc
+                                                               progressReporter)
+{
+   auto packageName = shared::http::CUrlHelpers::getFileName(downloadUrl);
+   if (packageName.empty())
+      packageName = "temp.zip";
+
+   auto targetPath(shared::tools::CFilesystem::createTemporaryFolder());
+   targetPath /= packageName;
+
+   shared::http::CFileDownloader::downloadFileAndVerify(downloadUrl,
+                                                        targetPath,
+                                                        md5Hash,
+                                                        std::move(progressReporter));
+   return targetPath;
+}
+
+
+std::filesystem::path CWorkerHelpers::deployPackage(const std::filesystem::path& downloadedPackage,
+                                                    const std::string& outputDirectory)
+{
+   /*
+      When deploying an item package we don't know the item name
+
+      So deploy the package to a random plugin directory (random is generated using uuid)
+      When deployed, find the package.json and get the item name
+      Rename the item directory to the good item name
+      */
+
+   //determine a random folder name (the folder name is the item name; but it it not known here)
+   std::filesystem::path tempItemFolder(outputDirectory);
+   tempItemFolder.append(shared::tools::CRandom::generateUUID());
+
+   try
    {
-      boost::filesystem::path CWorkerHelpers::downloadPackage(const std::string& downloadUrl,
-                                                              WorkerProgressFunc callback,
-                                                              const std::string& function,
-                                                              float min,
-                                                              float max)
+      //extract to random itemName location
+      YADOMS_LOG(debug) << "Unzip " << downloadedPackage.string() << " to " << tempItemFolder.string() <<
+         "...";
+
+      shared::compression::CExtract::to(downloadedPackage, tempItemFolder);
+
+      try
       {
-         return downloadPackage(downloadUrl,
-                                [&](const std::string& message, float progress)
-                                {
-                                   reportDownloadProgress(message,
-                                                          progress,
-                                                          callback,
-                                                          function,
-                                                          min,
-                                                          max);
-                                });
-      }
+         //read package.json file and get the item name
+         const auto packageJsonPath = tempItemFolder / "package.json";
 
-      boost::filesystem::path CWorkerHelpers::downloadPackageAndVerify(const std::string& downloadUrl,
-                                                                       const std::string& md5Hash,
-                                                                       WorkerProgressFunc callback,
-                                                                       const std::string& function,
-                                                                       float min,
-                                                                       float max)
-      {
-         return downloadPackageAndVerify(downloadUrl,
-                                         md5Hash,
-                                         [&](const std::string& message, float progress)
-                                         {
-                                            reportDownloadProgress(message,
-                                                                   progress,
-                                                                   callback,
-                                                                   function,
-                                                                   min,
-                                                                   max);
-                                         });
-      }
+         YADOMS_LOG(debug) << "Read " << packageJsonPath.string() << "...";
 
-      boost::filesystem::path CWorkerHelpers::downloadPackage(const std::string& downloadUrl)
-      {
-         return downloadPackage(downloadUrl,
-                                [](const std::string& message, float progress)
-                                {
-                                   YADOMS_LOG(information) << "Downloading " << message << " : " << boost::
-                                      format("%11.0f") % progress << " %";
-                                });
-      }
+         shared::CDataContainer packageJson;
+         const auto packageJsonPathString = packageJsonPath.string();
+         packageJson.deserializeFromFile(packageJsonPathString);
 
-      boost::filesystem::path CWorkerHelpers::downloadPackage(const std::string& downloadUrl,
-                                                              shared::http::CFileDownloader::onProgressFunc
-                                                              progressReporter)
-      {
-         auto packageName = shared::http::CUrlHelpers::getFileName(downloadUrl);
-         if (packageName.empty())
-            packageName = "temp.zip";
+         //retrieve the plugin name
+         const auto itemName = packageJson.get<std::string>("type");
 
-         auto targetPath(shared::tools::CFilesystem::createTemporaryFolder());
-         targetPath /= packageName;
-
-         shared::http::CFileDownloader::downloadFile(downloadUrl,
-                                                     targetPath,
-                                                     std::move(progressReporter));
-         return targetPath;
-      }
-
-
-      boost::filesystem::path CWorkerHelpers::downloadPackageAndVerify(const std::string& downloadUrl,
-                                                                       const std::string& md5Hash,
-                                                                       shared::http::CFileDownloader::onProgressFunc
-                                                                       progressReporter)
-      {
-         auto packageName = shared::http::CUrlHelpers::getFileName(downloadUrl);
-         if (packageName.empty())
-            packageName = "temp.zip";
-
-         auto targetPath(shared::tools::CFilesystem::createTemporaryFolder());
-         targetPath /= packageName;
-
-         shared::http::CFileDownloader::downloadFileAndVerify(downloadUrl,
-                                                              targetPath,
-                                                              md5Hash,
-                                                              std::move(progressReporter));
-         return targetPath;
-      }
-
-
-      boost::filesystem::path CWorkerHelpers::deployPackage(const boost::filesystem::path& downloadedPackage,
-                                                            const std::string& outputDirectory)
-      {
-         /*
-         When deploying an item package we don't know the item name
-
-         So deploy the package to a random plugin directory (random is generated using uuid)
-         When deployed, find the package.json and get the item name
-         Rename the item directory to the good item name
-         */
-
-         //determine a random folder name (the folder name is the item name; but it it not known here)
-         boost::filesystem::path tempItemFolder(outputDirectory);
-         tempItemFolder.append(shared::tools::CRandom::generateUUID());
 
          try
          {
-            //extract to random itemName location
-            YADOMS_LOG(debug) << "Unzip " << downloadedPackage.string() << " to " << tempItemFolder.string() <<
-               "...";
-            shared::compression::CExtract unZipper;
-            unZipper.to(downloadedPackage, tempItemFolder);
+            std::filesystem::path realItemFolder(outputDirectory);
+            realItemFolder.append(itemName);
 
-            try
-            {
-               //read package.json file and get the item name
-               Poco::Path packageJsonPath(tempItemFolder.string());
-               packageJsonPath.append("package.json");
+            //if item directory already exists, remove it
+            if (std::filesystem::exists(realItemFolder))
+               shared::tools::CFilesystem::remove(realItemFolder, true);
 
-               YADOMS_LOG(debug) << "Read " << packageJsonPath.toString() << "...";
+            //rename random item folder to good item name
+            std::filesystem::rename(tempItemFolder, realItemFolder);
 
-               shared::CDataContainer packageJson;
-               const auto packageJsonPathString = packageJsonPath.toString();
-               packageJson.deserializeFromFile(packageJsonPathString);
-
-               //retrieve the plugin name
-               const auto itemName = packageJson.get<std::string>("type");
-
-
-               try
-               {
-                  boost::filesystem::path realItemFolder(outputDirectory);
-                  realItemFolder.append(itemName);
-
-                  //if item directory already exists, remove it
-                  if (shared::tools::CFilesystem::exists(realItemFolder.string()))
-                     shared::tools::CFilesystem::remove(realItemFolder.string(), true);
-
-                  //rename random item folder to good item name
-                  shared::tools::CFilesystem::rename(tempItemFolder, realItemFolder);
-
-                  return realItemFolder;
-               }
-               catch (Poco::FileException& fileException)
-               {
-                  YADOMS_LOG(error) << "Operation fail :" << fileException.displayText();
-                  throw;
-               }
-               catch (std::exception& ex)
-               {
-                  //delete folder tempItemFolder
-                  YADOMS_LOG(error) << "Operation fail (std::exception):" << ex.what();
-                  shared::tools::CFilesystem::remove(tempItemFolder, true);
-                  throw;
-               }
-            }
-            catch (std::exception& ex)
-            {
-               //delete folder tempItemFolder
-               YADOMS_LOG(error) << "Operation fail (read json):" << ex.what();
-               shared::tools::CFilesystem::remove(tempItemFolder, true);
-               throw;
-            }
+            return realItemFolder;
          }
-         catch (shared::exception::CExtract& ex)
+         catch (std::exception& ex)
          {
-            YADOMS_LOG(error) << "Cannot extract package :" << ex.what();
+            //delete folder tempItemFolder
+            YADOMS_LOG(error) << "Operation fail (std::exception):" << ex.what();
             shared::tools::CFilesystem::remove(tempItemFolder, true);
             throw;
          }
       }
-
-      void CWorkerHelpers::reportDownloadProgress(const std::string& file,
-                                                  float progress,
-                                                  const WorkerProgressFunc callback,
-                                                  const std::string& function,
-                                                  float min,
-                                                  float max)
+      catch (std::exception& ex)
       {
-         auto callbackData = shared::CDataContainer::make();
-         callbackData->set("file", file);
-         callbackData->set("progress", progress);
-         //progress is the progression of pure download (from 0 to 100)
-         //so the download progress, will update the task progression between min and max
-         const auto fullProgression = min + (((max - min) / 100.0f) * progress);
-         callback(true, fullProgression, function, std::string(), callbackData);
+         //delete folder tempItemFolder
+         YADOMS_LOG(error) << "Operation fail (read json):" << ex.what();
+         shared::tools::CFilesystem::remove(tempItemFolder, true);
+         throw;
       }
-   } // namespace worker
-} // namespace update
+   }
+   catch (shared::exception::CExtract& ex)
+   {
+      YADOMS_LOG(error) << "Cannot extract package :" << ex.what();
+      shared::tools::CFilesystem::remove(tempItemFolder, true);
+      throw;
+   }
+}
+
+void CWorkerHelpers::reportDownloadProgress(const std::string& file,
+                                            float progress,
+                                            const WorkerProgressFunc& callback,
+                                            const std::string& function,
+                                            float min,
+                                            float max)
+{
+   auto callbackData = shared::CDataContainer::make();
+   callbackData->set("file", file);
+   callbackData->set("progress", progress);
+   //progress is the progression of pure download (from 0 to 100)
+   //so the download progress, will update the task progression between min and max
+   const auto fullProgression = min + (((max - min) / 100.0f) * progress);
+   callback(true, fullProgression, function, std::string(), callbackData);
+}

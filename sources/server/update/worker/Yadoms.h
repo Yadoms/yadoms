@@ -30,7 +30,7 @@ namespace update
          ///\param [in] commandToRun                The script command to run
          ///\param [in] runningInfo                 The current yadoms running information
          //---------------------------------------------
-         static void step4RunUpdaterProcess(const boost::filesystem::path& extractedPackageLocation,
+         static void step4RunUpdaterProcess(const std::filesystem::path& extractedPackageLocation,
                                             const std::string& commandToRun,
                                             boost::shared_ptr<IRunningInformation>& runningInfo);
       };

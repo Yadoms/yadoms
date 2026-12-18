@@ -7,9 +7,7 @@
 #include <shared/StringExtension.h>
 #include <boost/random/mersenne_twister.hpp>
 #include <boost/random/uniform_int_distribution.hpp>
-#include <Poco/Net/SocketAddress.h>
-#include <Poco/Net/NetworkInterface.h>
-#include <Poco/Net/NetException.h>
+#include <boost/asio/steady_timer.hpp>
 #include <shared/Log.h>
 #include <shared/tools/Random.h>
 
@@ -21,15 +19,15 @@
 
 namespace xplcore
 {
-   CXplServiceTask::CXplServiceTask(Poco::Net::NetworkInterface& networkInterface,
+   CXplServiceTask::CXplServiceTask(const shared::CNetworkInterface& networkInterface,
                                     const std::string& vendorId,
                                     const std::string& deviceId,
                                     const std::string& instanceId,
                                     shared::event::CEventHandler* pHubFoundEventHandler,
                                     int hubFoundEventCode)
-      : Poco::Task(networkInterface.address().toString()),
-        m_pHubFoundEventHandler(pHubFoundEventHandler),
+      : m_pHubFoundEventHandler(pHubFoundEventHandler),
         m_hubFoundEventCode(hubFoundEventCode),
+        m_socket(m_ioContext),
         m_source(CXplActor::createActor(vendorId, deviceId, instanceId))
    {
       initializeConnector(networkInterface);
@@ -37,12 +35,23 @@ namespace xplcore
 
    CXplServiceTask::~CXplServiceTask()
    {
-      m_socket.close();
+      boost::system::error_code ec;
+      m_socket.close(ec);
    }
 
    CXplActor CXplServiceTask::getActor() const
    {
       return m_source;
+   }
+
+   void CXplServiceTask::cancel()
+   {
+      m_isCancelled = true;
+   }
+
+   bool CXplServiceTask::isCancelled() const
+   {
+      return m_isCancelled;
    }
 
 
@@ -65,16 +74,36 @@ namespace xplcore
             else
             {
                boost::array<char, 2048> receiveBuffer;
-               Poco::Net::SocketAddress sender;
-               auto ready = m_socket.poll(Poco::Timespan(1, 0), Poco::Net::Socket::SELECT_READ);
-               if (!ready)
+               boost::asio::ip::udp::endpoint sender;
+               boost::system::error_code receiveEc;
+               std::size_t bytesRead = 0;
+               bool received = false;
+
+               boost::asio::steady_timer timer(m_ioContext, std::chrono::seconds(1));
+               timer.async_wait([&](const boost::system::error_code& ec) {
+                  if (!ec)
+                     m_socket.cancel();
+               });
+
+               m_socket.async_receive_from(
+                  boost::asio::buffer(receiveBuffer), sender,
+                  [&](const boost::system::error_code& ec, std::size_t len) {
+                     receiveEc = ec;
+                     bytesRead = len;
+                     received = true;
+                     timer.cancel();
+                  });
+
+               m_ioContext.restart();
+               m_ioContext.run();
+
+               if (!received || receiveEc == boost::asio::error::operation_aborted || bytesRead == 0)
                {
                   continue;
                }
-               auto bytesRead = m_socket.receiveFrom(receiveBuffer.c_array(), 2048, sender);
-               if (bytesRead == 0)
+               if (receiveEc)
                {
-                  continue;
+                  throw boost::system::system_error(receiveEc);
                }
 
                // Create an XplMsg object from the received data
@@ -97,7 +126,7 @@ namespace xplcore
       YADOMS_LOG(information) << "XplServiceTask : stopped" ;
    }
 
-   void CXplServiceTask::initializeConnector(Poco::Net::NetworkInterface& networkInterface)
+   void CXplServiceTask::initializeConnector(const shared::CNetworkInterface& networkInterface)
    {
       m_hubHasBeenFound = false;
       m_startDate = shared::currentTime::Provider().now();
@@ -106,20 +135,23 @@ namespace xplcore
       //(take the ip from the interface and get an used port between 49152 and 65535 according to xpl documentation)
       auto port = shared::tools::CRandom::generate(49152, 65535);
 
-      //because our socket only supports ipv4; we need to get the first ipv4 address
-      const auto& firstIpV4Addr = networkInterface.firstAddress(Poco::Net::IPAddress::Family::IPv4);
-      m_localEndPoint = Poco::Net::SocketAddress(firstIpV4Addr, static_cast<std::uint16_t>(port)); //cast allowed because value is in [49152, 65535]
+      // This XPL socket only supports IPv4.
+      if (!networkInterface.address.is_v4())
+         throw std::runtime_error("The selected XPL network interface has no IPv4 address");
+      m_localEndPoint = boost::asio::ip::udp::endpoint(networkInterface.address.to_v4(),
+                                                       static_cast<std::uint16_t>(port));
 
       //the remote interface is just a broadcast one on xpl port
-      m_remoteEndPoint = Poco::Net::SocketAddress(Poco::Net::IPAddress::broadcast(),
-                                                  CXplHelper::XplProtocolPort);
+      m_remoteEndPoint = boost::asio::ip::udp::endpoint(boost::asio::ip::address_v4::broadcast(),
+                                                        CXplHelper::XplProtocolPort);
 
       //we configure the socket
-      YADOMS_LOG(information) << "CXplService : Remote EndPoint: " << m_remoteEndPoint.toString() << " on port : " << m_remoteEndPoint.port() ;
-      YADOMS_LOG(information) << "CXplService : Try to bind local endPoint: " << m_localEndPoint.toString() << " on port : " << m_localEndPoint.port() ;
-      m_socket.setReuseAddress(true);
-      m_socket.setBroadcast(true);
-      m_socket.bind(m_localEndPoint, true);
+      YADOMS_LOG(information) << "CXplService : Remote EndPoint: " << m_remoteEndPoint << " on port : " << m_remoteEndPoint.port() ;
+      YADOMS_LOG(information) << "CXplService : Try to bind local endPoint: " << m_localEndPoint << " on port : " << m_localEndPoint.port() ;
+      m_socket.open(boost::asio::ip::udp::v4());
+      m_socket.set_option(boost::asio::socket_base::reuse_address(true));
+      m_socket.set_option(boost::asio::socket_base::broadcast(true));
+      m_socket.bind(m_localEndPoint);
    }
 
 
@@ -162,19 +194,12 @@ namespace xplcore
          //we set always the interval of HeartbeatInterval in the message
          auto msg = CXplMessageFactory::createHeartbeatAppMessage(m_source,
                                                                   HeartbeatInterval,
-                                                                  m_localEndPoint.host().toString(),
+                                                                  m_localEndPoint.address().to_string(),
                                                                   m_localEndPoint.port());
          sendMessage(msg);
 
          //We relaunch the hbeat
          runHeartbeatSequenceIn(heartbeatInterval);
-      }
-      catch (Poco::Net::NetException& netex)
-      {
-         YADOMS_LOG(error) << "Sending Message fail. Net Exception : " << netex.what()
-            << std::endl << netex.displayText()
-            << std::endl << netex.message()
-            ;
       }
       catch (std::exception& ex)
       {
@@ -188,7 +213,7 @@ namespace xplcore
 
 
    void CXplServiceTask::onXplMessageReceived(CXplMessage& msg,
-                                              Poco::Net::SocketAddress& sender)
+                                              const boost::asio::ip::udp::endpoint& sender)
    {
       //the message is successfully parsed
       YADOMS_LOG(information) << "Message received : " << msg.toString() ;
@@ -212,7 +237,7 @@ namespace xplcore
 
 
    void CXplServiceTask::manageReceivedHeartBeatMessage(const CXplMessage& hbeatMessage,
-                                                        Poco::Net::SocketAddress& sender)
+                                                        const boost::asio::ip::udp::endpoint& sender)
    {
       if (CXplMessageSchemaIdentifier::isHeartbeatApp(hbeatMessage.getMessageSchemaIdentifier()))
       {
@@ -220,9 +245,9 @@ namespace xplcore
          try
          {
             const auto port = std::stoi(hbeatMessage.getBodyValue("port"));
-            if ((!m_hubHasBeenFound) && (m_localEndPoint.host().toString() == hbeatMessage.getBodyValue("remote-ip")) && (sender.port() == port))
+            if ((!m_hubHasBeenFound) && (m_localEndPoint.address().to_string() == hbeatMessage.getBodyValue("remote-ip")) && (sender.port() == port))
             {
-               YADOMS_LOG(information) << "Hub found on network : " << m_localEndPoint.host().toString();
+               YADOMS_LOG(information) << "Hub found on network : " << m_localEndPoint.address().to_string();
                m_hubHasBeenFound = true;
 
                if (m_pHubFoundEventHandler != nullptr)
@@ -368,16 +393,7 @@ namespace xplcore
          boost::lock_guard<boost::mutex> lock(m_socketLocker);
 
          //send message
-         m_socket.sendTo(buf.c_str(), buf.size(), m_remoteEndPoint);
-      }
-      catch (Poco::Net::NetException& netex)
-      {
-         YADOMS_LOG(error) << "Sending Message fail. Net Exception : " << netex.what()
-            << std::endl << netex.displayText()
-            << std::endl << netex.message()
-            ;
-
-         YADOMS_LOG(error) << "Remote endpoint : " << m_remoteEndPoint.toString() ;
+         m_socket.send_to(boost::asio::buffer(buf), m_remoteEndPoint);
       }
       catch (std::exception& ex)
       {

@@ -32,7 +32,7 @@ namespace shared
       ///               This code must be executed in the module which the path is required,
       ///               so let it in the header file.
       //--------------------------------------------------------------
-      static const boost::filesystem::path getModuleFullPath()
+      static const std::filesystem::path getModuleFullPath()
       { 
          Dl_info dl_info; 
          if (dladdr((void *)getModulePath, &dl_info) == 0) 
@@ -42,7 +42,7 @@ namespace shared
          } 
          
          /* We've got the path, construct a path from it */
-         return boost::filesystem::path(dl_info.dli_fname);
+         return std::filesystem::path(dl_info.dli_fname);
       }
 
       //--------------------------------------------------------------
@@ -50,7 +50,7 @@ namespace shared
       ///               This code must be executed in the module which the path is required,
       ///               so let it in the header file.
       //--------------------------------------------------------------
-      static boost::filesystem::path getModulePath()
+      static std::filesystem::path getModulePath()
       {
          return getModuleFullPath().parent_path();                                                                                 
       }

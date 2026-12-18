@@ -18,7 +18,7 @@ namespace owfs
          /// \brief	Constructor
          /// \param[in]	devicePath Device path
          //--------------------------------------------------------------
-         explicit CHighPrecisionLiBatteryMonitor(const boost::filesystem::path& devicePath);
+         explicit CHighPrecisionLiBatteryMonitor(const std::filesystem::path& devicePath);
 
          //--------------------------------------------------------------
          /// \brief	Destructor

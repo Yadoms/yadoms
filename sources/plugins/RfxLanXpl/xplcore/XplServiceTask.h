@@ -4,17 +4,16 @@
 #include "XplMessage.h"
 #include "XplMessageFilter.h"
 #include <shared/event/EventHandler.hpp>
-#include <Poco/Net/DatagramSocket.h>
-#include <Poco/Task.h>
-#include <Poco/Net/SocketAddress.h>
-#include <Poco/Net/NetworkInterface.h>
+#include <shared/NetworkHelper.h>
+#include <boost/asio.hpp>
+#include <atomic>
 
 namespace xplcore
 {
    //--------------------------------------------------------------
    /// \brief		  This class implements a Xpl service on a network interface
    //--------------------------------------------------------------
-   class CXplServiceTask : public Poco::Task
+   class CXplServiceTask
    {
    public:
       //--------------------------------------------------------------
@@ -26,7 +25,7 @@ namespace xplcore
       /// \param [in]   pHubFoundEventHandler   The event handler to notify when a hub is found
       /// \param [in]   hubFoundEventCode       The event id to use in "hub found" notification
       //--------------------------------------------------------------
-      CXplServiceTask(Poco::Net::NetworkInterface& networkInterface,
+      CXplServiceTask(const shared::CNetworkInterface& networkInterface,
                       const std::string& vendorId,
                       const std::string& deviceId,
                       const std::string& instanceId,
@@ -41,7 +40,18 @@ namespace xplcore
       //--------------------------------------------------------------
       /// \brief		  The main working method (listen the xpl socket)
       //--------------------------------------------------------------
-      void runTask() override;
+      void runTask();
+
+      //--------------------------------------------------------------
+      /// \brief		  Request the task to stop
+      //--------------------------------------------------------------
+      void cancel();
+
+      //--------------------------------------------------------------
+      /// \brief		  Check if the task was cancelled
+      /// \return		  true if cancelled, false otherwise
+      //--------------------------------------------------------------
+      bool isCancelled() const;
 
       //--------------------------------------------------------------
       /// \brief		   Subscribe to receive all messages
@@ -119,7 +129,7 @@ namespace xplcore
       /// \brief			Initialize the service
       /// \param [in]   networkInterface  The network interface to use
       //--------------------------------------------------------------
-      void initializeConnector(Poco::Net::NetworkInterface& networkInterface);
+      void initializeConnector(const shared::CNetworkInterface& networkInterface);
 
       //--------------------------------------------------------------
       /// \brief			Start a heartbeat sequence
@@ -139,7 +149,7 @@ namespace xplcore
       /// \param [in]   sender   The sender
       //--------------------------------------------------------------
       void onXplMessageReceived(CXplMessage& msg,
-                                Poco::Net::SocketAddress& sender);
+                                const boost::asio::ip::udp::endpoint& sender);
 
       //--------------------------------------------------------------
       /// \brief			Treat a received heartbeat message
@@ -147,7 +157,7 @@ namespace xplcore
       /// \param [in]   sender   The sender
       //--------------------------------------------------------------
       void manageReceivedHeartBeatMessage(const CXplMessage& hbeatMessage,
-                                          Poco::Net::SocketAddress& sender);
+                                          const boost::asio::ip::udp::endpoint& sender);
 
       //--------------------------------------------------------------
       /// \brief			Send notification to all configured subscribers
@@ -171,10 +181,11 @@ namespace xplcore
       static const int HeartbeatFrequencyDuringSecondDiscoveryPhase = 30;
       static const int HeartbeatFrequencyDuringNormalRun = HeartbeatInterval * 60;
 
-      //poco objects
-      Poco::Net::DatagramSocket m_socket;
-      Poco::Net::SocketAddress m_localEndPoint;
-      Poco::Net::SocketAddress m_remoteEndPoint;
+      //asio objects
+      boost::asio::io_context m_ioContext;
+      boost::asio::ip::udp::socket m_socket;
+      boost::asio::ip::udp::endpoint m_localEndPoint;
+      boost::asio::ip::udp::endpoint m_remoteEndPoint;
       boost::posix_time::ptime m_nextHeartbeatTime;
 
       //--------------------------------------------------------------
@@ -195,6 +206,8 @@ namespace xplcore
 
       //xpl data
       CXplActor m_source;
+
+      std::atomic<bool> m_isCancelled{false};
    };
 } // namespace xplcore
 

@@ -3,9 +3,8 @@
 #include <boost/algorithm/string.hpp>
 #include <shared/Log.h>
 #include <shared/ServiceLocator.h>
-#include <Poco/Process.h>
 #include <shared/compression/Extract.h>
-#include "i18n/ClientStrings.h"
+#include "i18n/Labels.h"
 #include <shared/process/SoftwareStop.h> 
 #include "tools/OperatingSystem.h"
 #include <boost/process.hpp>
@@ -28,7 +27,7 @@ namespace update
          auto callbackData = shared::CDataContainer::make();
          callbackData->set("downloadUrl", downloadUrl);
 
-         progressCallback(true, 0.0f, i18n::CClientStrings::UpdateYadomsUpdate, std::string(), callbackData);
+         progressCallback(true, 0.0f, i18n::CLabels::UpdateYadomsUpdate, std::string(), callbackData);
 
          //////////////////////////////////////////////////////////
          // STEP2 : download package file
@@ -37,9 +36,9 @@ namespace update
          try
          {
             YADOMS_LOG(information) << "Downloading package " << downloadUrl;
-            progressCallback(true, 0.0f, i18n::CClientStrings::UpdateYadomsDownload, std::string(), callbackData);
+            progressCallback(true, 0.0f, i18n::CLabels::UpdateYadomsDownload, std::string(), callbackData);
             auto downloadedPackage = CWorkerHelpers::downloadPackageAndVerify(downloadUrl, expectedMd5Hash, progressCallback,
-                                                                            i18n::CClientStrings::UpdateYadomsDownload, 0.0, 50.0);
+                                                                            i18n::CLabels::UpdateYadomsDownload, 0.0, 50.0);
             YADOMS_LOG(information) << "Package successfully downloaded into " << downloadedPackage.string();
 
             //////////////////////////////////////////////////////////
@@ -49,7 +48,7 @@ namespace update
             {
                YADOMS_LOG(information) << "Extracting downloaded package";
 
-               progressCallback(true, 50.0f, i18n::CClientStrings::UpdateYadomsExtract, std::string(), callbackData);
+               progressCallback(true, 50.0f, i18n::CLabels::UpdateYadomsExtract, std::string(), callbackData);
                shared::compression::CExtract unZipper;
                auto extractedPackageLocation = unZipper.here(downloadedPackage);
 
@@ -64,7 +63,7 @@ namespace update
                   const auto& commandToRun = packageJson.get<std::string>("yadoms.information.commandToRun");
 
                   YADOMS_LOG(information) << "Running updater";
-                  progressCallback(true, 90.0f, i18n::CClientStrings::UpdateYadomsDeploy, std::string(), callbackData);
+                  progressCallback(true, 90.0f, i18n::CLabels::UpdateYadomsDeploy, std::string(), callbackData);
                   step4RunUpdaterProcess(extractedPackageLocation, commandToRun, runningInformation);
 
                   //////////////////////////////////////////////////////////
@@ -73,7 +72,7 @@ namespace update
 
                   //exit yadoms
                   YADOMS_LOG(information) << "Exiting Yadoms";
-                  progressCallback(true, 100.0f, i18n::CClientStrings::UpdateYadomsExit, std::string(), callbackData);
+                  progressCallback(true, 100.0f, i18n::CLabels::UpdateYadomsExit, std::string(), callbackData);
 
                   //sleep 1 sec, to ensure clients receive last notification
                   boost::this_thread::sleep(boost::posix_time::seconds(1));
@@ -85,7 +84,7 @@ namespace update
                {
                   //fail to run updater
                   YADOMS_LOG(error) << "Fail to run updater : " << ex.what();
-                  progressCallback(false, 100.0f, i18n::CClientStrings::UpdateYadomsDeployFailed, ex.what(), callbackData);
+                  progressCallback(false, 100.0f, i18n::CLabels::UpdateYadomsDeployFailed, ex.what(), callbackData);
 
                   //remove folder
                   shared::tools::CFilesystem::remove(extractedPackageLocation, true);
@@ -95,7 +94,7 @@ namespace update
             {
                //fail to download package
                YADOMS_LOG(error) << "Fail to extract package : " << ex.what();
-               progressCallback(false, 100.0f, i18n::CClientStrings::UpdateYadomsExtractFailed, ex.what(), callbackData);
+               progressCallback(false, 100.0f, i18n::CLabels::UpdateYadomsExtractFailed, ex.what(), callbackData);
             }
 
             //no more need downloaded zip package
@@ -105,12 +104,12 @@ namespace update
          {
             //fail to download package
             YADOMS_LOG(error) << "Fail to download package : " << ex.what();
-            progressCallback(false, 100.0f, i18n::CClientStrings::UpdateYadomsDownloadFailed, ex.what(), callbackData);
+            progressCallback(false, 100.0f, i18n::CLabels::UpdateYadomsDownloadFailed, ex.what(), callbackData);
          }
       }
 
 
-      void CYadoms::step4RunUpdaterProcess(const boost::filesystem::path& extractedPackageLocation,
+      void CYadoms::step4RunUpdaterProcess(const std::filesystem::path& extractedPackageLocation,
                                            const std::string& commandToRun,
                                            boost::shared_ptr<IRunningInformation>& runningInformation)
       {
@@ -118,19 +117,21 @@ namespace update
          const auto executablePath(extractedPackageLocation / commandToRun);
 
          //create the argument list
-         Poco::Process::Args args;
+         std::vector<std::string> args;
          args.push_back(std::to_string(boost::process::current_pid()));
-         args.push_back(Poco::Path(runningInformation->getExecutablePath()).parent().toString());
+         args.push_back(std::filesystem::path(runningInformation->getExecutablePath()).parent_path().string());
 
          //run updater script
          YADOMS_LOG(debug) << "Launch script \"" << executablePath.string() << "\" with args " << boost::algorithm::join(args, ", ");
-         const auto handle = tools::COperatingSystem::launchNativeScript(executablePath.string(), args);
+         auto process = tools::COperatingSystem::launchNativeScript(executablePath.string(), args);
 
          //the update command is running, wait for 5 seconds and ensure it is always running
          boost::this_thread::sleep(boost::posix_time::seconds(5));
 
-         if (!Poco::Process::isRunning(handle))
+         if (!process.running())
             throw shared::exception::CException("The update command script terminated prematurely");
+
+         process.detach();
       }
    } // namespace worker
 } // namespace update

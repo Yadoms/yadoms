@@ -4,7 +4,7 @@
 #include <boost/regex.hpp> 
 #include <shared/Log.h>
 
-CIOManager::CIOManager(const std::string& device, const Poco::Net::SocketAddress& socket, bool passwordActivated, const std::string& password):
+CIOManager::CIOManager(const std::string& device, const std::string& socket, bool passwordActivated, const std::string& password):
      m_deviceName (device),
      m_socketAddress(socket),
      m_isPasswordActivated(passwordActivated),

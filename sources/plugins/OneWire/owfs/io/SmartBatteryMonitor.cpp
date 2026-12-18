@@ -12,15 +12,15 @@ namespace owfs
 {
    namespace io
    {
-      CSmartBatteryMonitor::CSmartBatteryMonitor(const boost::filesystem::path& devicePath)
-         :m_sensorTypePath(devicePath / boost::filesystem::path("MultiSensor/type")),
+      CSmartBatteryMonitor::CSmartBatteryMonitor(const std::filesystem::path& devicePath)
+         :m_sensorTypePath(devicePath / std::filesystem::path("MultiSensor/type")),
          m_temperatureIo(boost::make_shared<CTemperature>(devicePath)),
          m_humidityIo(boost::make_shared<CHumidity>(devicePath)),
-         m_HIH3600Io(boost::make_shared<CHumidity>(devicePath / boost::filesystem::path("HIH3600"))),
-         m_HIH4000Io(boost::make_shared<CHumidity>(devicePath / boost::filesystem::path("HIH4000"))),
-         m_HTM1735Io(boost::make_shared<CHumidity>(devicePath / boost::filesystem::path("HTM1735"))),
-         m_B1_R1_AIo(boost::make_shared<CPressure>(devicePath / boost::filesystem::path("B1-R1-A"))),
-         m_S3_R1_AIo(boost::make_shared<CIllumination>(devicePath / boost::filesystem::path("S3-R1-A"))),
+         m_HIH3600Io(boost::make_shared<CHumidity>(devicePath / std::filesystem::path("HIH3600"))),
+         m_HIH4000Io(boost::make_shared<CHumidity>(devicePath / std::filesystem::path("HIH4000"))),
+         m_HTM1735Io(boost::make_shared<CHumidity>(devicePath / std::filesystem::path("HTM1735"))),
+         m_B1_R1_AIo(boost::make_shared<CPressure>(devicePath / std::filesystem::path("B1-R1-A"))),
+         m_S3_R1_AIo(boost::make_shared<CIllumination>(devicePath / std::filesystem::path("S3-R1-A"))),
          m_vadIo(boost::make_shared<CVoltage>(devicePath, "VAD")),
          m_vddIo(boost::make_shared<CVoltage>(devicePath, "VDD")),
          m_visIo(boost::make_shared<CVoltage>(devicePath, "vis"))

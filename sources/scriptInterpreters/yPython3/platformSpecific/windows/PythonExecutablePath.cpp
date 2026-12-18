@@ -1,6 +1,5 @@
 #include "stdafx.h"
 #include "PythonExecutablePath.h"
-#include <Poco/Util/WinRegistryKey.h>
 
 const std::string CPythonExecutablePath::PyLauncher32BitPath("SOFTWARE\\Python\\PyLauncher");
 const std::string CPythonExecutablePath::PyLauncher64BitPath("SOFTWARE\\Wow6432Node\\Python\\PyLauncher");
@@ -10,9 +9,9 @@ const std::string CPythonExecutablePath::Python37StandardPath("C:\\python37");
 const std::string CPythonExecutablePath::InstallDir("InstallDir");
 const std::string CPythonExecutablePath::InstallPath("InstallPath");
 
-boost::shared_ptr<std::vector<boost::filesystem::path>> CPythonExecutablePath::getCommonPythonPaths()
+boost::shared_ptr<std::vector<std::filesystem::path>> CPythonExecutablePath::getCommonPythonPaths()
 {
-   auto paths = boost::make_shared<std::vector<boost::filesystem::path>>();
+   auto paths = boost::make_shared<std::vector<std::filesystem::path>>();
    try
    {
       getPyLauncherPath(HKEY_LOCAL_MACHINE, paths);
@@ -41,99 +40,119 @@ const std::string& CPythonExecutablePath::getExecutableName()
    return ExecutableName;
 }
 
-void CPythonExecutablePath::getPyLauncherPath(const HKEY& hKey,
-                                              boost::shared_ptr<std::vector<boost::filesystem::path>> paths)
+void CPythonExecutablePath::getPyLauncherPath(HKEY hKey,
+                                              boost::shared_ptr<std::vector<std::filesystem::path>> paths)
 {
-   Poco::Util::WinRegistryKey winRegistryKey32Bit(hKey, PyLauncher32BitPath, true);
-   fillPythonPath(winRegistryKey32Bit, paths);
+   HKEY winRegistryKey32Bit = nullptr;
+   if (RegOpenKeyExA(hKey, PyLauncher32BitPath.c_str(), 0, KEY_READ, &winRegistryKey32Bit) == ERROR_SUCCESS)
+   {
+      fillPythonPath(winRegistryKey32Bit, paths);
+      RegCloseKey(winRegistryKey32Bit);
+   }
 
-   Poco::Util::WinRegistryKey winRegistryKey64Bit(hKey, PyLauncher64BitPath, true);
-   fillPythonPath(winRegistryKey64Bit, paths);
+   HKEY winRegistryKey64Bit = nullptr;
+   if (RegOpenKeyExA(hKey, PyLauncher64BitPath.c_str(), 0, KEY_READ, &winRegistryKey64Bit) == ERROR_SUCCESS)
+   {
+      fillPythonPath(winRegistryKey64Bit, paths);
+      RegCloseKey(winRegistryKey64Bit);
+   }
 }
 
-void CPythonExecutablePath::fillPythonPath(Poco::Util::WinRegistryKey& winRegistryKey,
-                                           boost::shared_ptr<std::vector<boost::filesystem::path>> paths,
+void CPythonExecutablePath::fillPythonPath(HKEY hKey,
+                                           boost::shared_ptr<std::vector<std::filesystem::path>> paths,
                                            const bool defaultInstallDir)
 {
-   if (winRegistryKey.exists())
+   DWORD dataType = 0;
+   DWORD dataSize = 0;
+   const char* valueName = defaultInstallDir ? InstallDir.c_str() : nullptr;
+
+   if (RegQueryValueExA(hKey, valueName, nullptr, &dataType, nullptr, &dataSize) == ERROR_SUCCESS &&
+       (dataType == REG_SZ || dataType == REG_EXPAND_SZ) &&
+       dataSize > 0)
    {
-      const auto pythonPath = winRegistryKey.getString(defaultInstallDir ? InstallDir : "");
-      if (!pythonPath.empty())
-         paths->emplace_back(pythonPath);
+      std::string pythonPath(dataSize, '\0');
+      if (RegQueryValueExA(hKey, valueName, nullptr, &dataType, reinterpret_cast<LPBYTE>(&pythonPath[0]), &dataSize) == ERROR_SUCCESS)
+      {
+         while (!pythonPath.empty() && pythonPath.back() == '\0')
+            pythonPath.pop_back();
+
+         if (dataType == REG_EXPAND_SZ && !pythonPath.empty())
+         {
+            const DWORD expandedSize = ExpandEnvironmentStringsA(pythonPath.c_str(), nullptr, 0);
+            if (expandedSize > 0)
+            {
+               std::string expandedPath(expandedSize, '\0');
+               if (ExpandEnvironmentStringsA(pythonPath.c_str(), &expandedPath[0], expandedSize) > 0)
+               {
+                  while (!expandedPath.empty() && expandedPath.back() == '\0')
+                     expandedPath.pop_back();
+                  pythonPath = std::move(expandedPath);
+               }
+            }
+         }
+
+         if (!pythonPath.empty())
+            paths->emplace_back(pythonPath);
+      }
    }
 }
 
-void CPythonExecutablePath::getPythonCorePath(const HKEY& hKey,
-                                              boost::shared_ptr<std::vector<boost::filesystem::path>> paths)
+void CPythonExecutablePath::getPythonCorePath(HKEY hKey,
+                                              boost::shared_ptr<std::vector<std::filesystem::path>> paths)
 {
-   Poco::Util::WinRegistryKey pythonCore32Bit(hKey, PythonCore32BitPath, true);
-
-   Poco::Util::WinRegistryKey pythonCore64Bit(hKey, PythonCore64BitPath, true);
-
-   if (pythonCore32Bit.exists())
+   HKEY pythonCoreKey = nullptr;
+   if (RegOpenKeyExA(hKey, PythonCore32BitPath.c_str(), 0, KEY_READ, &pythonCoreKey) == ERROR_SUCCESS)
    {
-      getPythonCorePath(pythonCore32Bit, hKey, paths);
+      getPythonCorePath(pythonCoreKey, hKey, paths);
+      RegCloseKey(pythonCoreKey);
    }
-   else if (pythonCore64Bit.exists())
+   else if (RegOpenKeyExA(hKey, PythonCore64BitPath.c_str(), 0, KEY_READ, &pythonCoreKey) == ERROR_SUCCESS)
    {
-      getPythonCorePath(pythonCore64Bit, hKey, paths);
+      getPythonCorePath(pythonCoreKey, hKey, paths);
+      RegCloseKey(pythonCoreKey);
    }
 }
 
-void CPythonExecutablePath::getPythonCorePath(Poco::Util::WinRegistryKey& winRegistryKey,
-                                              const HKEY& hKey,
-                                              boost::shared_ptr<std::vector<boost::filesystem::path>> paths)
+void CPythonExecutablePath::getPythonCorePath(HKEY pythonCoreKey,
+                                              HKEY rootKey,
+                                              boost::shared_ptr<std::vector<std::filesystem::path>> paths)
 {
-   Poco::Util::WinRegistryKey::Keys installedPythonVersions;
-   winRegistryKey.subKeys(installedPythonVersions);
-   for (auto& installedPythonVersion : installedPythonVersions)
+   DWORD index = 0;
+   char subKeyName[256];
+   DWORD subKeyNameLength = sizeof(subKeyName);
+
+   while (RegEnumKeyExA(pythonCoreKey, index, subKeyName, &subKeyNameLength, nullptr, nullptr, nullptr, nullptr) == ERROR_SUCCESS)
    {
+      const std::string installedPythonVersion(subKeyName, subKeyNameLength);
       if (!installedPythonVersion.empty())
       {
-         fillPythonPathByPyCore(hKey, PythonCore32BitPath, installedPythonVersion, paths);
-         fillPythonPathByPyCore(hKey, PythonCore64BitPath, installedPythonVersion, paths);
+         fillPythonPathByPyCore(rootKey, PythonCore32BitPath, installedPythonVersion, paths);
+         fillPythonPathByPyCore(rootKey, PythonCore64BitPath, installedPythonVersion, paths);
       }
+
+      ++index;
+      subKeyNameLength = sizeof(subKeyName);
    }
 }
 
-void CPythonExecutablePath::fillPythonPathByPyCore(const HKEY& hKey,
+void CPythonExecutablePath::fillPythonPathByPyCore(HKEY hKey,
                                                    const std::string& subKey,
                                                    const std::string& installedPythonVersion,
-                                                   boost::shared_ptr<std::vector<boost::filesystem::path>> paths)
+                                                   boost::shared_ptr<std::vector<std::filesystem::path>> paths)
 {
-   Poco::Util::WinRegistryKey currentVersion(hKey, subKey + "\\" + installedPythonVersion, true);
-   if (currentVersion.exists())
+   const std::string versionKeyPath = subKey + "\\" + installedPythonVersion;
+
+   HKEY installDirKey = nullptr;
+   if (RegOpenKeyExA(hKey, (versionKeyPath + "\\" + InstallDir).c_str(), 0, KEY_READ, &installDirKey) == ERROR_SUCCESS)
    {
-      Poco::Util::WinRegistryKey::Keys subDirs;
-      currentVersion.subKeys(subDirs);
-      try
-      {
-         if (std::find(subDirs.begin(), subDirs.end(), InstallDir) != subDirs.end())
-         {
-            Poco::Util::WinRegistryKey installPath(
-               hKey,
-               subKey + "\\" + installedPythonVersion + "\\" + InstallDir,
-               true);
+      fillPythonPath(installDirKey, paths, false);
+      RegCloseKey(installDirKey);
+   }
 
-            fillPythonPath(installPath, paths, false);
-         }
-      }
-      catch (std::exception&)
-      {
-      }
-
-      try
-      {
-         if (std::find(subDirs.begin(), subDirs.end(), InstallPath) != subDirs.end())
-         {
-            Poco::Util::WinRegistryKey installPath(hKey,
-                                                   subKey + "\\" + installedPythonVersion + "\\" + InstallPath,
-                                                   true);
-            fillPythonPath(installPath, paths, false);
-         }
-      }
-      catch (std::exception&)
-      {
-      }
+   HKEY installPathKey = nullptr;
+   if (RegOpenKeyExA(hKey, (versionKeyPath + "\\" + InstallPath).c_str(), 0, KEY_READ, &installPathKey) == ERROR_SUCCESS)
+   {
+      fillPythonPath(installPathKey, paths, false);
+      RegCloseKey(installPathKey);
    }
 }

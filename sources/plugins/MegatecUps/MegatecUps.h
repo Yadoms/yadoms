@@ -184,7 +184,7 @@ private:
 	void declareDevice(boost::shared_ptr<yApi::IYPluginApi> api,
 	                   const std::string& model) const;
 
-	boost::filesystem::path m_autoTestRunningFlagFilename;
+	std::filesystem::path m_autoTestRunningFlagFilename;
 	void setAutoTestRunningFlag() const;
 	void clearAutoTestRunningFlag() const;
 	bool autoTestRunningFlagIsPresent() const;
@@ -202,7 +202,7 @@ private:
 	//--------------------------------------------------------------
 	/// \brief  The communication port logger
 	//--------------------------------------------------------------
-	boost::shared_ptr<shared::communication::IBufferLogger> m_logger;
+	boost::shared_ptr<shared::communication::IBufferLogger> _logger;
 
 	//--------------------------------------------------------------
 	/// \brief	Wait for answer timer

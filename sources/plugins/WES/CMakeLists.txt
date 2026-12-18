@@ -89,6 +89,8 @@ source_group(sources\\equipments\\WESSubEquipments equipments/WESSubEquipments/*
 ## (by default yadoms-shared and boost are included)
 #########################################
 set(WES_PLUGIN_INCLDIR
+   ${CURLPP_INCLUDE_DIR}
+   ${CURL_INCLUDE_DIR}
 )
 
 #########################################
@@ -96,6 +98,8 @@ set(WES_PLUGIN_INCLDIR
 ## (by default yadoms-shared and boost are included)
 #########################################
 set(WES_PLUGIN_LINK
+   ${CURLPP_LIBRARY}
+   ${CURL_LIBRARY}
 )
 
 #########################################
@@ -109,4 +113,5 @@ set(WES_PLUGIN_LINK
 #########################################
 PLUGIN_SOURCES(WES ${WES_PLUGIN_SOURCES})
 PLUGIN_INCLDIR(WES ${WES_PLUGIN_INCLDIR})
-PLUGIN_LINK   (WES ${WES_PLUGIN_ADDITIONAL_LIB})
+PLUGIN_LINK   (WES ${WES_PLUGIN_LINK} ${WES_PLUGIN_ADDITIONAL_LIB})
+add_dependencies(WES curlpp_build)

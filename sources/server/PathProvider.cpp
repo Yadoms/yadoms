@@ -1,4 +1,4 @@
-﻿#include "stdafx.h"
+#include "stdafx.h"
 #include "PathProvider.h"
 
 CPathProvider::CPathProvider(boost::shared_ptr<const startupOptions::IStartupOptions> startupOptions)
@@ -16,26 +16,26 @@ CPathProvider::CPathProvider(boost::shared_ptr<const startupOptions::IStartupOpt
      m_databaseSqliteFile(startupOptions->getDatabaseSqliteFile()),
      m_backupPath(startupOptions->getBackupPath())
 {
-   if (!boost::filesystem::exists(m_logsPath))
-      boost::filesystem::create_directories(m_logsPath);
-   if (!boost::filesystem::exists(m_dataPath))
-      boost::filesystem::create_directories(m_dataPath);
-   if (!boost::filesystem::exists(m_pluginsLogPath))
-      boost::filesystem::create_directories(m_pluginsLogPath);
-   if (!boost::filesystem::exists(m_pluginsDataPath))
-      boost::filesystem::create_directories(m_pluginsDataPath);
-   if (!boost::filesystem::exists(m_scriptsLogPath))
-      boost::filesystem::create_directories(m_scriptsLogPath);
-   if (!boost::filesystem::exists(m_pluginsPath))
-      boost::filesystem::create_directories(m_pluginsPath);
-   if (!boost::filesystem::exists(m_scriptsPath))
-      boost::filesystem::create_directories(m_scriptsPath);
-   if (!boost::filesystem::exists(m_scriptInterpretersPath))
-      boost::filesystem::create_directories(m_scriptInterpretersPath);
-   if (!boost::filesystem::exists(m_scriptInterpretersLogPath))
-      boost::filesystem::create_directories(m_scriptInterpretersLogPath);
-   if (!boost::filesystem::exists(m_backupPath))
-      boost::filesystem::create_directories(m_backupPath);
+   if (!std::filesystem::exists(m_logsPath))
+      std::filesystem::create_directories(m_logsPath);
+   if (!std::filesystem::exists(m_dataPath))
+      std::filesystem::create_directories(m_dataPath);
+   if (!std::filesystem::exists(m_pluginsLogPath))
+      std::filesystem::create_directories(m_pluginsLogPath);
+   if (!std::filesystem::exists(m_pluginsDataPath))
+      std::filesystem::create_directories(m_pluginsDataPath);
+   if (!std::filesystem::exists(m_scriptsLogPath))
+      std::filesystem::create_directories(m_scriptsLogPath);
+   if (!std::filesystem::exists(m_pluginsPath))
+      std::filesystem::create_directories(m_pluginsPath);
+   if (!std::filesystem::exists(m_scriptsPath))
+      std::filesystem::create_directories(m_scriptsPath);
+   if (!std::filesystem::exists(m_scriptInterpretersPath))
+      std::filesystem::create_directories(m_scriptInterpretersPath);
+   if (!std::filesystem::exists(m_scriptInterpretersLogPath))
+      std::filesystem::create_directories(m_scriptInterpretersLogPath);
+   if (!std::filesystem::exists(m_backupPath))
+      std::filesystem::create_directories(m_backupPath);
 }
 
 CPathProvider::~CPathProvider()
@@ -43,62 +43,62 @@ CPathProvider::~CPathProvider()
 }
 
 
-const boost::filesystem::path& CPathProvider::logsPath() const
+const std::filesystem::path& CPathProvider::logsPath() const
 {
    return m_logsPath;
 }
 
-const boost::filesystem::path& CPathProvider::webServerPath() const
+const std::filesystem::path& CPathProvider::webServerPath() const
 {
    return m_webServerPath;
 }
 
-const boost::filesystem::path& CPathProvider::widgetsPath() const
+const std::filesystem::path& CPathProvider::widgetsPath() const
 {
    return m_widgetsPath;
 }
 
-const boost::filesystem::path& CPathProvider::pluginsLogPath() const
+const std::filesystem::path& CPathProvider::pluginsLogPath() const
 {
    return m_pluginsLogPath;
 }
 
-const boost::filesystem::path& CPathProvider::pluginsDataPath() const
+const std::filesystem::path& CPathProvider::pluginsDataPath() const
 {
    return m_pluginsDataPath;
 }
 
-const boost::filesystem::path& CPathProvider::pluginsPath() const
+const std::filesystem::path& CPathProvider::pluginsPath() const
 {
    return m_pluginsPath;
 }
 
-const boost::filesystem::path& CPathProvider::scriptsPath() const
+const std::filesystem::path& CPathProvider::scriptsPath() const
 {
    return m_scriptsPath;
 }
 
-const boost::filesystem::path& CPathProvider::scriptsLogPath() const
+const std::filesystem::path& CPathProvider::scriptsLogPath() const
 {
    return m_scriptsLogPath;
 }
 
-const boost::filesystem::path& CPathProvider::scriptInterpretersPath() const
+const std::filesystem::path& CPathProvider::scriptInterpretersPath() const
 {
    return m_scriptInterpretersPath;
 }
 
-const boost::filesystem::path& CPathProvider::scriptInterpretersLogPath() const
+const std::filesystem::path& CPathProvider::scriptInterpretersLogPath() const
 {
    return m_scriptInterpretersLogPath;
 }
 
-const boost::filesystem::path& CPathProvider::databaseSqliteFile() const
+const std::filesystem::path& CPathProvider::databaseSqliteFile() const
 {
    return m_databaseSqliteFile;
 }
 
-const boost::filesystem::path& CPathProvider::backupPath() const
+const std::filesystem::path& CPathProvider::backupPath() const
 {
    return m_backupPath;
 }

@@ -7,13 +7,13 @@ namespace kernel
 {
    namespace io
    {
-      void CCommon::sendAndReceive(const boost::filesystem::path& deviceFile,
+      void CCommon::sendAndReceive(const std::filesystem::path& deviceFile,
                                    const unsigned char* cmd,
                                    size_t cmdSize,
                                    unsigned char* answer,
                                    size_t answerSize)
       {
-         const boost::filesystem::path rwFile = deviceFile / "rw";
+         const std::filesystem::path rwFile = deviceFile / "rw";
          std::fstream file(rwFile.string(), std::ios_base::in | std::ios_base::out | std::ios_base::binary);
          if (!file.is_open())
             throw shared::exception::CException("Error opening " + deviceFile.string());

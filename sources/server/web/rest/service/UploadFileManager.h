@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include "IPathProvider.h"
 #include "IUploadFileManager.h"
 #include "UploadFileThread.h"
@@ -26,7 +26,7 @@ namespace web
 
             // IUploadFileManager Implementation
             void storeChunk(const std::string& requestGuid,
-                            const boost::filesystem::path& destinationFullPath,
+                            const std::filesystem::path& destinationFullPath,
                             unsigned int fileSize,
                             const boost::shared_ptr<std::string>& chunkData,
                             int timeoutSeconds = 60000) override;
@@ -34,7 +34,7 @@ namespace web
 
          private:
             void closeFile(const std::string& requestGuid,
-                           const boost::filesystem::path& destinationFullPath);
+                           const std::filesystem::path& destinationFullPath);
 
             const boost::shared_ptr<IPathProvider> m_pathManager;
             std::map<std::string, boost::shared_ptr<CUploadFileThread>> m_uploadingFileThread;

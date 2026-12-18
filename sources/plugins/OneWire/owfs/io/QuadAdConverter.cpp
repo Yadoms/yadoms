@@ -7,7 +7,7 @@ namespace owfs
 {
    namespace io
    {
-      CQuadAdConverter::CQuadAdConverter(const boost::filesystem::path& devicePath)
+      CQuadAdConverter::CQuadAdConverter(const std::filesystem::path& devicePath)
          :m_devicePath(devicePath)
       {
       }
@@ -21,7 +21,7 @@ namespace owfs
          std::string filename("volt.");
          filename.append(1, 'A' + unit);
 
-         boost::filesystem::path readPath = m_devicePath / boost::filesystem::path(filename);
+         std::filesystem::path readPath = m_devicePath / std::filesystem::path(filename);
          std::string readValue = CCommon::read(readPath);
 
          return boost::lexical_cast<double>(readValue);

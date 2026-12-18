@@ -330,7 +330,7 @@ namespace xplrules
 
       std::string CX10Basic::generateVirtualDeviceIdentifier()
       {
-         return (boost::format("%1%") % shared::tools::CRandom::generate()).str();
+         return fmt::format("{}", shared::tools::CRandom::generate());
       }
 
       // [END] ICommandRule implemntation

@@ -15,7 +15,7 @@ namespace update
          //---------------------------------------------
          static void install(CWorkerHelpers::WorkerProgressFunc progressCallback,
                              const std::string& downloadUrl,
-                             const boost::filesystem::path& widgetsPath);
+                             const std::filesystem::path& widgetsPath);
 
          //---------------------------------------------
          ///\brief                        Update a widget
@@ -23,20 +23,20 @@ namespace update
          static void update(CWorkerHelpers::WorkerProgressFunc progressCallback,
                             const std::string& widgetName,
                             const std::string& downloadUrl,
-                            const boost::filesystem::path& widgetsPath);
+                            const std::filesystem::path& widgetsPath);
 
          //---------------------------------------------
          ///\brief                        Remove a widget
          //---------------------------------------------
          static void remove(CWorkerHelpers::WorkerProgressFunc progressCallback,
                             const std::string& widgetName,
-                            const boost::filesystem::path& widgetsPath);
+                            const std::filesystem::path& widgetsPath);
 
          //---------------------------------------------
          ///\brief                        Get installed widgets
          //---------------------------------------------
          typedef std::map<std::string, boost::shared_ptr<const IWidgetInformation>> AvailableWidgetMap;
-         static AvailableWidgetMap getWidgetList(const boost::filesystem::path& widgetsPath);
+         static AvailableWidgetMap getWidgetList(const std::filesystem::path& widgetsPath);
       };
    } // namespace worker
 } // namespace update

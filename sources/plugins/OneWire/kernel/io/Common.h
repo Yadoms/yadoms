@@ -24,7 +24,7 @@ namespace kernel
          /// \param[in] answerSize Answer max size
          /// \throw shared::exception::CException if error accessing device file
          //--------------------------------------------------------------
-         static void sendAndReceive(const boost::filesystem::path& deviceFile,
+         static void sendAndReceive(const std::filesystem::path& deviceFile,
                                     const unsigned char* cmd,
                                     size_t cmdSize,
                                     unsigned char* answer,

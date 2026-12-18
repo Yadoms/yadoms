@@ -1,7 +1,6 @@
 #pragma once
 
 #include <shared/DataContainer.h>
-#include <Poco/DateTime.h>
 
 namespace database
 {
@@ -23,7 +22,6 @@ namespace database
          virtual bool extractValueAsBool(int columnIndex) = 0;
          virtual bool isValueNull(int columnIndex) = 0;
          virtual boost::posix_time::ptime extractValueAsBoostTime(int columnIndex) = 0;
-         virtual Poco::DateTime extractValueAsPocoTime(int columnIndex) = 0;
          virtual boost::shared_ptr<shared::CDataContainer> extractValueAsDataContainer(int columnIndex) = 0;
       };
    } //namespace common

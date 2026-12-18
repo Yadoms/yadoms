@@ -1,22 +1,15 @@
 #pragma once
-#include <Poco/DateTime.h>
+#include <boost/date_time/posix_time/posix_time.hpp>
 
 namespace shared { namespace dateTime {
 
    //--------------------------------------------------------------
    /// \brief	Simple container of a data time.
-   /// The aim is to make it compatible between boost dateTime and Poco::DateTime
-   /// and make boost::posix_time::ptime usable in notification (boost::posix_time::ptime can not be used as template type)
+   /// Formatting is based on Boost posix_time values.
    //--------------------------------------------------------------
 	class CFormat
 	{
 	public:
-		//--------------------------------------------------------------
-		/// \brief	Format a Poco time with given format 
-		/// \return	a string
-		//--------------------------------------------------------------
-		static std::string format(const Poco::DateTime& time, const std::string& boostFormat);
-
 		//--------------------------------------------------------------
 		/// \brief	Format a boost time with given format 
 		/// \return	a string

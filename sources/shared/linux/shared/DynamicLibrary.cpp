@@ -24,7 +24,7 @@ namespace shared
 
    const std::string CDynamicLibrary::ToLibName(const std::string& fileName)
    {
-      boost::filesystem::path libFile(fileName);
+      std::filesystem::path libFile(fileName);
       std::string libFileNameWithoutExtension = libFile.stem().string();
       if (boost::starts_with(libFileNameWithoutExtension, "lib"))
          return libFileNameWithoutExtension.substr(3, libFileNameWithoutExtension.length()-3);

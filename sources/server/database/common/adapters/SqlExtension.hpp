@@ -113,15 +113,6 @@ namespace database
          }
 
          //--------------------------------------------------------------
-         ///\brief  Override method for type = Poco::DateTime (use specific sqlite3 function)
-         //--------------------------------------------------------------
-         template <>
-         inline Poco::DateTime CSqlExtension::extractData(boost::shared_ptr<IResultHandler> resultHandler, int nCol)
-         {
-            return resultHandler->extractValueAsPocoTime(nCol);
-         }
-
-         //--------------------------------------------------------------
          ///\brief  Override method for type = shared::CDataContainer (use specific sqlite3 function)
          //--------------------------------------------------------------
          template <>

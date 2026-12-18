@@ -84,8 +84,8 @@ namespace rfxcomMessages
 	{
 		if (!m_messageFilter->isValid(m_deviceName))
 			throw CMessageFilteredException(
-				(boost::format("Receive unknown device (id %1%) for unsecured protocol (CURRENTENERGY / %2%), may be a transmission error : ignored")
-				 % m_id % m_deviceModel).str());
+				fmt::format("Receive unknown device (id {}) for unsecured protocol (CURRENTENERGY / {}), may be a transmission error : ignored",
+				 m_id, m_deviceModel));
 	}
 
 	void CCurrentEnergy::declareDevice(boost::shared_ptr<yApi::IYPluginApi> api) const

@@ -26,7 +26,7 @@ namespace automation
 
          virtual void postStopRequest() = 0;
          virtual void postInit(boost::shared_ptr<const shared::script::yInterpreterApi::IInformation> information,
-                               const boost::filesystem::path& logFile,
+                               const std::filesystem::path& logFile,
                                const std::string& logLevel) = 0;
 
          virtual void postAvailableRequest(boost::shared_ptr<shared::script::yInterpreterApi::IAvalaibleRequest> request) = 0;

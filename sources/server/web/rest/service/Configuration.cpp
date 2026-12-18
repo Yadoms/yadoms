@@ -1,144 +1,144 @@
 ﻿#include "stdafx.h"
 #include "Configuration.h"
 #include <shared/exception/EmptyResult.hpp>
-#include "web/rest/Result.h"
-#include "web/rest/RestDispatcherHelpers.hpp"
-#include "web/rest/RestDispatcher.h"
+#include <utility>
+#include "RestEndPoint.h"
+#include "web/rest/ErrorAnswer.h"
+#include "web/rest/Helpers.h"
+#include "web/rest/NoContentAnswer.h"
+#include "web/rest/SuccessAnswer.h"
 
-namespace web
+using namespace web::rest::service;
+
+std::string CConfiguration::_restKeyword = std::string("configurations");
+
+
+CConfiguration::CConfiguration(boost::shared_ptr<database::IDataProvider> dataProvider,
+                               boost::shared_ptr<dataAccessLayer::IConfigurationManager> configurationManager)
+   : _dataProvider(std::move(dataProvider)),
+     _configurationManager(std::move(configurationManager))
 {
-	namespace rest
-	{
-		namespace service
-		{
-			std::string CConfiguration::m_restKeyword = std::string("configuration");
+}
 
+boost::shared_ptr<std::vector<boost::shared_ptr<IRestEndPoint>>> CConfiguration::endPoints()
+{
+   if (_endPoints != nullptr)
+      return _endPoints;
 
-			CConfiguration::CConfiguration(boost::shared_ptr<dataAccessLayer::IConfigurationManager> configurationManager)
-				: m_configurationManager(configurationManager)
-			{
-			}
+   _endPoints = boost::make_shared<std::vector<boost::shared_ptr<IRestEndPoint>>>();
+   _endPoints->push_back(MAKE_ENDPOINT(kGet, _restKeyword + "/server", getServerConfigurationV2));
+   _endPoints->push_back(MAKE_ENDPOINT(kPatch, _restKeyword + "/server", updateServerConfigurationV2));
+   _endPoints->push_back(MAKE_ENDPOINT(kDelete, _restKeyword + "/server", resetServerConfigurationV2));
+   _endPoints->push_back(MAKE_ENDPOINT(kGet, _restKeyword + "/externals/{section}", getExternalConfigurationV2));
+   _endPoints->push_back(MAKE_ENDPOINT(kPut, _restKeyword + "/externals/{section}", saveExternalConfigurationV2));
 
+   return _endPoints;
+}
 
-			CConfiguration::~CConfiguration()
-			{
-			}
+boost::shared_ptr<web::rest::IAnswer> CConfiguration::resetServerConfigurationV2(const boost::shared_ptr<IRequest>& request) const
+{
+   try
+   {
+      _configurationManager->resetServerConfiguration();
+      return boost::make_shared<CSuccessAnswer>(*_configurationManager->getServerConfiguration());
+   }
+   catch (const std::exception&)
+   {
+      return boost::make_shared<CErrorAnswer>(shared::http::ECodes::kNotFound,
+                                              "Fail to reset server configuration");
+   }
+}
 
+boost::shared_ptr<web::rest::IAnswer> CConfiguration::getServerConfigurationV2(const boost::shared_ptr<IRequest>& request) const
+{
+   try
+   {
+      return boost::make_shared<CSuccessAnswer>(*_configurationManager->getServerConfiguration());
+   }
+   catch (const std::exception&)
+   {
+      return boost::make_shared<CErrorAnswer>(shared::http::ECodes::kNotFound,
+                                              "Fail to get server configuration");
+   }
+}
 
-			void CConfiguration::configureDispatcher(CRestDispatcher& dispatcher)
-			{
-				REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (m_restKeyword)("server"), CConfiguration::getServerConfiguration);
-				REGISTER_DISPATCHER_HANDLER(dispatcher, "PUT", (m_restKeyword)("server")("reset"), CConfiguration::resetServerConfiguration);
-				REGISTER_DISPATCHER_HANDLER(dispatcher, "PUT", (m_restKeyword)("server"), CConfiguration::saveServerConfiguration);
+boost::shared_ptr<web::rest::IAnswer> CConfiguration::updateServerConfigurationV2(const boost::shared_ptr<IRequest>& request) const
+{
+   try
+   {
+      if (request->contentType() != EContentType::kJson)
+         return boost::make_shared<CErrorAnswer>(shared::http::ECodes::kUnsupportedMediaType);
 
-				REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (m_restKeyword)("databaseVersion"), CConfiguration::getDatabaseVersion);
+      return CHelpers::transactionalMethodV2(
+         request,
+         _dataProvider,
+         [this](const auto& req) -> boost::shared_ptr<IAnswer>
+         {
+            const auto currentConfiguration = _configurationManager->getServerConfiguration();
 
-				REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (m_restKeyword)("external")("*"), CConfiguration::getExternalConfiguration);
-				REGISTER_DISPATCHER_HANDLER(dispatcher, "PUT", (m_restKeyword)("external")("*"), CConfiguration::saveExternalConfiguration);
-			}
+            shared::CDataContainer newConfiguration(req->body());
 
-			boost::shared_ptr<shared::serialization::IDataSerializable> CConfiguration::resetServerConfiguration(const std::vector<std::string>& parameters,
-																												 const std::string& requestContent) const
-			{
-				try
-				{
-					m_configurationManager->resetServerConfiguration();
-					return CResult::GenerateSuccess(*m_configurationManager->getServerConfiguration().get());
-				}
-				catch (shared::exception::CEmptyResult&)
-				{
-					return CResult::GenerateError("Fail to reset server configuration");
-				}
-			}
+            // Protect on overwriting read-only data (removing all read-only data)
+            newConfiguration.remove("firstStart");
+            newConfiguration.remove("location.status");
 
-			boost::shared_ptr<shared::serialization::IDataSerializable> CConfiguration::getServerConfiguration(const std::vector<std::string>& parameters,
-																											   const std::string& requestContent) const
-			{
-				try
-				{
-					return CResult::GenerateSuccess(*m_configurationManager->getServerConfiguration().get());
-				}
-				catch (shared::exception::CEmptyResult&)
-				{
-					return CResult::GenerateError("Fail to get server configuration");
-				}
-			}
+            currentConfiguration->mergeFrom(newConfiguration);
 
-			boost::shared_ptr<shared::serialization::IDataSerializable> CConfiguration::saveServerConfiguration(const std::vector<std::string>& parameters,
-																												const std::string& requestContent) const
-			{
-				try
-				{
-					m_configurationManager->saveServerConfiguration(shared::CDataContainer(requestContent));
-					return CResult::GenerateSuccess();
-				}
-				catch (std::exception& ex)
-				{
-					return CResult::GenerateError(ex);
-				}
-				catch (...)
-				{
-					return CResult::GenerateError("Fail to save server configuration");
-				}
-			}
+            _configurationManager->saveServerConfiguration(*currentConfiguration);
+            return boost::make_shared<CNoContentAnswer>();
+         });
+   }
+   catch (const std::exception&)
+   {
+      return boost::make_shared<CErrorAnswer>(shared::http::ECodes::kInternalServerError,
+                                              "Fail to save server configuration");
+   }
+}
 
-			boost::shared_ptr<shared::serialization::IDataSerializable> CConfiguration::getDatabaseVersion(const std::vector<std::string>& parameters,
-																										   const std::string& requestContent) const
-			{
-				try
-				{
-					return CResult::GenerateSuccess(m_configurationManager->getDatabaseVersion());
-				}
-				catch (shared::exception::CEmptyResult&)
-				{
-					return CResult::GenerateError("Fail to get server configuration");
-				}
-			}
+boost::shared_ptr<web::rest::IAnswer> CConfiguration::getExternalConfigurationV2(const boost::shared_ptr<IRequest>& request) const
+{
+   try
+   {
+      // Section
+      const auto section = request->pathVariable("section", std::string());
+      if (section.empty())
+         return boost::make_shared<CErrorAnswer>(shared::http::ECodes::kBadRequest,
+                                                 "External configuration section was not provided");
 
+      return boost::make_shared<CSuccessAnswer>(*_configurationManager->getExternalConfiguration(section));
+   }
+   catch (const shared::exception::CEmptyResult&)
+   {
+      return boost::make_shared<CNoContentAnswer>();
+   }
+   catch (const std::exception&)
+   {
+      return boost::make_shared<CErrorAnswer>(shared::http::ECodes::kInternalServerError,
+                                              "No external configuration for " + request->queryParam("section") + " section");
+   }
+}
 
-			boost::shared_ptr<shared::serialization::IDataSerializable> CConfiguration::getExternalConfiguration(const std::vector<std::string>& parameters,
-																												 const std::string& requestContent) const
-			{
-				if (parameters.size() < 3)
-					return CResult::GenerateError("GET /rest/configuration request : missing section name");
-				const auto section = parameters[2];
+boost::shared_ptr<web::rest::IAnswer> CConfiguration::saveExternalConfigurationV2(const boost::shared_ptr<IRequest>& request) const
+{
+   try
+   {
+      // Section
+      const auto section = request->pathVariable("section", std::string());
+      if (section.empty())
+         return boost::make_shared<CErrorAnswer>(shared::http::ECodes::kBadRequest,
+                                                 "External configuration section was not provided");
 
-				try
-				{
-					const auto configFound = m_configurationManager->getExternalConfiguration(section);
-					return CResult::GenerateSuccess(configFound);
-				}
-				catch (shared::exception::CEmptyResult&)
-				{
-					return CResult::GenerateError(std::string("[Section = ")
-												  + section
-												  + "] not found.");
-				}
-			}
+      if (request->contentType() != EContentType::kJson)
+         return boost::make_shared<CErrorAnswer>(shared::http::ECodes::kUnsupportedMediaType);
 
-			boost::shared_ptr<shared::serialization::IDataSerializable> CConfiguration::saveExternalConfiguration(const std::vector<std::string>& parameters,
-																												  const std::string& requestContent) const
-			{
-				if (parameters.size() < 3)
-					return CResult::GenerateError("PUT /rest/configuration request : missing section name");
-				const auto section = parameters[2];
+      _configurationManager->saveExternalConfiguration(section,
+                                                       shared::CDataContainer(request->body()));
 
-				try
-				{
-					m_configurationManager->saveExternalConfiguration(section,
-																	  shared::CDataContainer(requestContent));
-
-					return CResult::GenerateSuccess(m_configurationManager->getExternalConfiguration(section));
-				}
-				catch (std::exception& ex)
-				{
-					return CResult::GenerateError(ex);
-				}
-				catch (...)
-				{
-					return CResult::GenerateError("Unknown exception in updating a configuration value");
-				}
-			}
-		} //namespace service
-	} //namespace rest
-} //namespace web 
+      return boost::make_shared<CNoContentAnswer>();
+   }
+   catch (const std::exception&)
+   {
+      return boost::make_shared<CErrorAnswer>(shared::http::ECodes::kInternalServerError,
+                                              "Fail to save external configuration for " + request->queryParam("section") + " section");
+   }
+}

@@ -12,16 +12,16 @@ namespace interpreter_cpp_api
 
       // IStartScript Implementation
       int getScriptInstanceId() const override;
-      const boost::filesystem::path& getScriptPath() const override;
+      const std::filesystem::path& getScriptPath() const override;
       const std::string& getScriptApiId() const override;
-      const boost::filesystem::path& getScriptLogPath() const override;
+      const std::filesystem::path& getScriptLogPath() const override;
       // [END] IStartScript Implementation
 
    private:
       const int m_scriptInstanceId;
-      const boost::filesystem::path m_scriptPath;
+      const std::filesystem::path m_scriptPath;
       const std::string m_scriptApiId;
-      const boost::filesystem::path m_scriptLogPath;
+      const std::filesystem::path m_scriptLogPath;
    };
 } // namespace interpreter_cpp_api	
 

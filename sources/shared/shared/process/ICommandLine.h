@@ -20,13 +20,13 @@ namespace shared
          /// \return                      The executable full path (with extension)
          /// \note Can contain folders or not (if in environment PATH or local file)
          //--------------------------------------------------------------
-         virtual const boost::filesystem::path& executable() const = 0;
+         virtual const std::filesystem::path& executable() const = 0;
 
          //--------------------------------------------------------------
          /// \brief	                     Get the working directory to use to call executable
          /// \return                      The working directory (relative to current module)
          //--------------------------------------------------------------
-         virtual const boost::filesystem::path& workingDirectory() const = 0;
+         virtual const std::filesystem::path& workingDirectory() const = 0;
 
          //--------------------------------------------------------------
          /// \brief	                     Get the command line args

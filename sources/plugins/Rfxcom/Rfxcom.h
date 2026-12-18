@@ -5,7 +5,7 @@
 #include <shared/communication/IAsyncPort.h>
 #include "rfxcomMessages/Ack.h"
 #include "rfxcomMessages/TransceiverStatus.h"
-#include <shared/communication/BufferLogger.h>
+#include <shared/communication/IBufferLogger.h>
 #include <shared/DataContainer.h>
 #include <shared/event/EventTimer.h>
 #include <shared/communication/AsyncPortConnectionNotification.h>
@@ -226,7 +226,7 @@ private:
    //--------------------------------------------------------------
    /// \brief  The buffer logger use to log what is send and receive on serial link
    //--------------------------------------------------------------
-   shared::communication::CBufferLogger m_logger;
+   boost::shared_ptr<shared::communication::IBufferLogger> _logger;
 
    //--------------------------------------------------------------
    /// \brief	Wait for answer timer

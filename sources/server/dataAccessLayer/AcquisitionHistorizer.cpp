@@ -7,123 +7,144 @@
 #include "notification/summary/Notification.hpp"
 #include "notification/Helpers.hpp"
 
-namespace dataAccessLayer
+using namespace dataAccessLayer;
+
+CAcquisitionHistorizer::CAcquisitionHistorizer(const boost::shared_ptr<database::IDataProvider>& dataProvider)
+   : _dataProvider(dataProvider)
 {
-   CAcquisitionHistorizer::CAcquisitionHistorizer(boost::shared_ptr<database::IDataProvider> dataProvider)
-      : m_dataProvider(dataProvider)
+}
+
+void CAcquisitionHistorizer::saveData(int keywordId,
+                                      const shared::plugin::yPluginApi::historization::IHistorizable& data)
+{
+   auto currentDate = shared::currentTime::Provider().now();
+
+   const auto transactionalEngine = _dataProvider->getTransactionalEngine();
+
+   try
    {
-   }
+      if (transactionalEngine)
+         transactionalEngine->transactionBegin();
 
-   void CAcquisitionHistorizer::saveData(int keywordId,
-                                         const shared::plugin::yPluginApi::historization::IHistorizable& data)
+      const auto savedData = saveData(keywordId, data, currentDate);
+      const auto savedSummary = saveDataSummary(keywordId, data, currentDate);
+
+      if (transactionalEngine)
+         transactionalEngine->transactionCommit();
+
+
+      if (savedData)
+         notification::CHelpers::postNotification(boost::make_shared<notification::acquisition::CNotification>(savedData));
+
+      if (!savedSummary.empty())
+         notification::CHelpers::postNotification(boost::make_shared<notification::summary::CNotification>(savedSummary));
+   }
+   catch (std::exception&)
    {
-      //use ptime as variable, because saveData needs a reference
-      auto currentDate = shared::currentTime::Provider().now();
-
-      //get current transactional engine
-      auto transactionalEngine = m_dataProvider->getTransactionalEngine();
-
-      try
-      {
-         //if possible create transaction
-         if (transactionalEngine)
-            transactionalEngine->transactionBegin();
-
-         //save data
-         saveData(keywordId, data, currentDate);
-
-         //if possible commit transaction
-         if (transactionalEngine)
-            transactionalEngine->transactionCommit();
-      }
-      catch (std::exception&)
-      {
-         //if possible rollback transaction
-         if (transactionalEngine)
-            transactionalEngine->transactionRollback();
-         throw; // rethrow exception, catch is just here to handle transaction
-      }
+      if (transactionalEngine)
+         transactionalEngine->transactionRollback();
+      throw;
    }
+}
 
-   void CAcquisitionHistorizer::saveData(std::vector<int> keywordIdVect,
-                                         const std::vector<boost::shared_ptr<const shared::plugin::yPluginApi::historization::IHistorizable>>&
-                                         dataVect)
+void CAcquisitionHistorizer::saveData(std::vector<int> keywordIdVect,
+                                      const std::vector<boost::shared_ptr<const shared::plugin::yPluginApi::historization::IHistorizable>>&
+                                      dataVect)
+{
+   auto currentDate = shared::currentTime::Provider().now();
+
+   const auto transactionalEngine = _dataProvider->getTransactionalEngine();
+
+   try
    {
-      //use ptime as variable, because saveData needs a reference
-      auto currentDate = shared::currentTime::Provider().now();
+      if (transactionalEngine)
+         transactionalEngine->transactionBegin();
 
-      //get current transactional engine
-      auto transactionalEngine = m_dataProvider->getTransactionalEngine();
+      std::vector<boost::shared_ptr<database::entities::CAcquisition>> savedAcquisitions;
+      for (unsigned int keywordIdCount = 0; keywordIdCount < keywordIdVect.size(); ++keywordIdCount)
+         savedAcquisitions.push_back(saveData(keywordIdVect[keywordIdCount],
+                                              *dataVect[keywordIdCount],
+                                              currentDate));
 
-      try
+      std::vector<boost::shared_ptr<database::entities::CAcquisitionSummary>> savedSummaries;
+      for (unsigned int keywordIdCount = 0; keywordIdCount < keywordIdVect.size(); ++keywordIdCount)
       {
-         //if possible create transaction
-         if (transactionalEngine)
-            transactionalEngine->transactionBegin();
-
-         //save all data
-         for (unsigned int keywordIdCount = 0; keywordIdCount < keywordIdVect.size(); ++keywordIdCount)
-         {
-            saveData(keywordIdVect[keywordIdCount], *dataVect[keywordIdCount], currentDate);
-         }
-
-         //if possible commit transaction
-         if (transactionalEngine)
-            transactionalEngine->transactionCommit();
+         const auto summariesToAdd = saveDataSummary(keywordIdVect[keywordIdCount],
+                                                     *dataVect[keywordIdCount],
+                                                     currentDate);
+         if (!summariesToAdd.empty())
+            savedSummaries.insert(savedSummaries.end(),
+                                  summariesToAdd.begin(),
+                                  summariesToAdd.end());
       }
-      catch (std::exception&)
-      {
-         //if possible rollback transaction
-         if (transactionalEngine)
-            transactionalEngine->transactionRollback();
-         throw; // rethrow exception, catch is just here to handle transaction
-      }
+
+      if (transactionalEngine)
+         transactionalEngine->transactionCommit();
+
+      for (const auto& savedAcquisition : savedAcquisitions)
+         notification::CHelpers::postNotification(boost::make_shared<notification::acquisition::CNotification>(savedAcquisition));
+
+      if (!savedSummaries.empty())
+         notification::CHelpers::postNotification(boost::make_shared<notification::summary::CNotification>(savedSummaries));
    }
-
-   void CAcquisitionHistorizer::saveData(int keywordId,
-                                         const shared::plugin::yPluginApi::historization::IHistorizable& data,
-                                         boost::posix_time::ptime& dataTime)
+   catch (std::exception&)
    {
-      boost::shared_ptr<database::entities::CAcquisition> acq;
-
-      //save data
-      if (data.getMeasureType() == shared::plugin::yPluginApi::EMeasureType::kIncrement)
-         acq = m_dataProvider->getAcquisitionRequester()->incrementData(keywordId, data.formatValue(), dataTime);
-      else
-         acq = m_dataProvider->getAcquisitionRequester()->saveData(keywordId, data.formatValue(), dataTime);
-
-      if (acq)
-      {
-         std::vector<boost::shared_ptr<database::entities::CAcquisitionSummary>> acquisitionSummary;
-
-         if (data.getHistoryDepth() != shared::plugin::yPluginApi::EHistoryDepth::kNoHistory)
-         {
-            //only update summary data if already exists
-            //if not exists it will be created by SQLiteSummaryDataTask
-
-            if (m_dataProvider->getAcquisitionRequester()->summaryDataExists(keywordId, database::entities::EAcquisitionSummaryType::kHour, dataTime))
-               acquisitionSummary.push_back(
-                  m_dataProvider->getAcquisitionRequester()->saveSummaryData(keywordId, database::entities::EAcquisitionSummaryType::kHour, dataTime));
-            if (m_dataProvider->getAcquisitionRequester()->summaryDataExists(keywordId, database::entities::EAcquisitionSummaryType::kDay, dataTime))
-               acquisitionSummary.push_back(
-                  m_dataProvider->getAcquisitionRequester()->saveSummaryData(keywordId, database::entities::EAcquisitionSummaryType::kDay, dataTime));
-            if (m_dataProvider->getAcquisitionRequester()->summaryDataExists(keywordId, database::entities::EAcquisitionSummaryType::kMonth, dataTime))
-               acquisitionSummary.push_back(
-                  m_dataProvider->getAcquisitionRequester()->saveSummaryData(keywordId, database::entities::EAcquisitionSummaryType::kMonth, dataTime));
-            if (m_dataProvider->getAcquisitionRequester()->summaryDataExists(keywordId, database::entities::EAcquisitionSummaryType::kYear, dataTime))
-               acquisitionSummary.push_back(
-                  m_dataProvider->getAcquisitionRequester()->saveSummaryData(keywordId, database::entities::EAcquisitionSummaryType::kYear, dataTime));
-         }
-
-         //post notification
-         const auto notificationData = boost::make_shared<notification::acquisition::CNotification>(acq);
-         notification::CHelpers::postNotification(notificationData);
-
-         if (!acquisitionSummary.empty())
-         {
-            const auto notificationDataSummary = boost::make_shared<notification::summary::CNotification>(acquisitionSummary);
-            notification::CHelpers::postNotification(notificationDataSummary);
-         }
-      }
+      if (transactionalEngine)
+         transactionalEngine->transactionRollback();
+      throw;
    }
-} //namespace dataAccessLayer 
+}
+
+boost::shared_ptr<database::entities::CAcquisition> CAcquisitionHistorizer::saveData(
+   int keywordId,
+   const shared::plugin::yPluginApi::historization::IHistorizable& data,
+   boost::posix_time::ptime& dataTime) const
+{
+   return data.getMeasureType() == shared::plugin::yPluginApi::EMeasureType::kIncrement
+             ? _dataProvider->getAcquisitionRequester()->incrementData(keywordId,
+                                                                       data.formatValue(),
+                                                                       dataTime)
+             : _dataProvider->getAcquisitionRequester()->saveData(keywordId,
+                                                                  data.formatValue(),
+                                                                  dataTime);
+}
+
+std::vector<boost::shared_ptr<database::entities::CAcquisitionSummary>> CAcquisitionHistorizer::saveDataSummary(
+   int keywordId,
+   const shared::plugin::yPluginApi::historization::IHistorizable& data,
+   boost::posix_time::ptime& dataTime) const
+{
+   if (data.getHistoryDepth() == shared::plugin::yPluginApi::EHistoryDepth::kNoHistory)
+      return {};
+
+   //only update summary data if already exists
+   //if not exists it will be created by SQLiteSummaryDataTask
+   std::vector<boost::shared_ptr<database::entities::CAcquisitionSummary>> acquisitionSummary;
+
+   if (_dataProvider->getAcquisitionRequester()->summaryDataExists(keywordId,
+                                                                   database::entities::EAcquisitionSummaryType::kHour,
+                                                                   dataTime))
+      acquisitionSummary.push_back(_dataProvider->getAcquisitionRequester()->saveSummaryData(keywordId,
+                                                                                             database::entities::EAcquisitionSummaryType::kHour,
+                                                                                             dataTime));
+   if (_dataProvider->getAcquisitionRequester()->summaryDataExists(keywordId,
+                                                                   database::entities::EAcquisitionSummaryType::kDay,
+                                                                   dataTime))
+      acquisitionSummary.push_back(_dataProvider->getAcquisitionRequester()->saveSummaryData(keywordId,
+                                                                                             database::entities::EAcquisitionSummaryType::kDay,
+                                                                                             dataTime));
+   if (_dataProvider->getAcquisitionRequester()->summaryDataExists(keywordId,
+                                                                   database::entities::EAcquisitionSummaryType::kMonth,
+                                                                   dataTime))
+      acquisitionSummary.push_back(_dataProvider->getAcquisitionRequester()->saveSummaryData(keywordId,
+                                                                                             database::entities::EAcquisitionSummaryType::kMonth,
+                                                                                             dataTime));
+   if (_dataProvider->getAcquisitionRequester()->summaryDataExists(keywordId,
+                                                                   database::entities::EAcquisitionSummaryType::kYear,
+                                                                   dataTime))
+      acquisitionSummary.push_back(_dataProvider->getAcquisitionRequester()->saveSummaryData(keywordId,
+                                                                                             database::entities::EAcquisitionSummaryType::kYear,
+                                                                                             dataTime));
+
+   return acquisitionSummary;
+}

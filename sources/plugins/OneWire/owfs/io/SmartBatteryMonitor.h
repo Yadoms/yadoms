@@ -21,7 +21,7 @@ namespace owfs
          /// \brief	Constructor
          /// \param[in]	devicePath Device path
          //--------------------------------------------------------------
-         explicit CSmartBatteryMonitor(const boost::filesystem::path& devicePath);
+         explicit CSmartBatteryMonitor(const std::filesystem::path& devicePath);
 
          //--------------------------------------------------------------
          /// \brief	Destructor
@@ -46,7 +46,7 @@ namespace owfs
          //--------------------------------------------------------------
          /// \brief	OWFS multisensor type path
          //--------------------------------------------------------------
-         const boost::filesystem::path m_sensorTypePath;
+         const std::filesystem::path m_sensorTypePath;
 
          //--------------------------------------------------------------
          /// \brief	Use standard IO accessors

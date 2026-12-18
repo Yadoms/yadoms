@@ -51,7 +51,7 @@ namespace automation
                                               yInterpreterIpcAdapter);
       }
 
-      boost::filesystem::path CFactory::interpreterLogFile(const std::string& interpreterFileName) const
+      std::filesystem::path CFactory::interpreterLogFile(const std::string& interpreterFileName) const
       {
          return m_pathProvider->scriptInterpretersLogPath() / interpreterFileName / "interpreter.log";
       }

@@ -5,24 +5,25 @@
 //
 #pragma once
 
+#include <boost/asio/ip/address.hpp>
+#include <string>
+#include <vector>
+
 namespace shared
 {
+   struct CNetworkInterface
+   {
+      std::string name;
+      std::string displayName;
+      boost::asio::ip::address address;
+   };
 
-   //--------------------------------------------------------------
-   /// \brief	this class is used to provide helpers in networking
-   //--------------------------------------------------------------
    class CNetworkHelper
    {
    public:
-      //--------------------------------------------------------------
-      /// \brief			Destructor
-      //--------------------------------------------------------------
       virtual ~CNetworkHelper();
 
-      //--------------------------------------------------------------
-      /// \brief			Return all locals ip
-      /// \return a list of ip detected on the computer
-      //--------------------------------------------------------------
+      static std::vector<CNetworkInterface> getNetworkInterfaces();
       static std::vector<boost::asio::ip::address> getLocalIps();
 
    private:

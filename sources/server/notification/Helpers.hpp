@@ -16,6 +16,7 @@
 #include "action/EventAction.hpp"
 
 #include <shared/event/EventHandler.hpp>
+#include <type_traits>
 
 namespace notification
 {
@@ -81,7 +82,8 @@ namespace notification
       ///\template N  The notification data type
       //-----------------------------
       template <class N>
-      static void postNotification(const boost::shared_ptr<N> n, boost::shared_ptr<CNotificationCenter> notificationCenter = boost::shared_ptr<CNotificationCenter>())
+      static void postNotification(const boost::shared_ptr<N> n,
+                                   boost::shared_ptr<CNotificationCenter> notificationCenter = boost::shared_ptr<CNotificationCenter>())
       {
          if (n)
          {
@@ -95,7 +97,10 @@ namespace notification
                   throw shared::exception::CNullReference("Notification center not found");
             }
 
-            boost::shared_ptr<INotification> compatibleNotification = boost::dynamic_pointer_cast<INotification>(n);
+            //dynamic_cast is only allowed on polymorphic types
+            boost::shared_ptr<INotification> compatibleNotification;
+            if constexpr (std::is_polymorphic_v<N>)
+               compatibleNotification = boost::dynamic_pointer_cast<INotification>(n);
 
             //if notification object do not implements INotification,
             //then create a basic notification
@@ -124,7 +129,7 @@ namespace notification
       ///\brief Post a notification
       ///      Manage two cases:
       ///         1. if the parameter is an implementation of INotification, just post the notification
-      ///         1. if the parameter is NOT an implementation of INotification, encapsulate the object into a basic notification and post the notification
+      ///         2. if the parameter is NOT an implementation of INotification, encapsulate the object into a basic notification and post the notification
       ///\param [in] n                    The notification to post (shared_ptr)
       ///\param [in] changeType           The type of change notification to observer (create, update or delete)
       ///\param [in] notificationCenter   The notification center (if not specified, it tries to get the service located NotificationCenter)
@@ -132,7 +137,9 @@ namespace notification
       ///\return The created observer
       //-----------------------------
       template <class N>
-      static void postChangeNotification(const boost::shared_ptr<N> n, change::EChangeType changeType, boost::shared_ptr<CNotificationCenter> notificationCenter = boost::shared_ptr<CNotificationCenter>())
+      static void postChangeNotification(const boost::shared_ptr<N> n,
+                                         change::EChangeType changeType,
+                                         boost::shared_ptr<CNotificationCenter> notificationCenter = boost::shared_ptr<CNotificationCenter>())
       {
          if (n)
          {
@@ -164,13 +171,16 @@ namespace notification
       ///\return The created observer
       //-----------------------------
       template <class N>
-      static boost::shared_ptr<IObserver> subscribeBasicObserver(typename action::CFunctionPointerNotifier<N>::FunctionPtr functor, boost::shared_ptr<CNotificationCenter> notificationCenter = boost::shared_ptr<CNotificationCenter>())
+      static boost::shared_ptr<IObserver> subscribeBasicObserver(typename action::CFunctionPointerNotifier<N>::FunctionPtr functor,
+                                                                 boost::shared_ptr<CNotificationCenter> notificationCenter = boost::shared_ptr<
+                                                                    CNotificationCenter>())
       {
          if (functor)
          {
             //create the action
             boost::shared_ptr<action::IAction<N>> observerAction(boost::make_shared<action::CFunctionPointerNotifier<N>>(functor));
-            return subscribeBasicObserver<N>(observerAction, notificationCenter);
+            return subscribeBasicObserver<N>(observerAction, 
+               notificationCenter);
          }
          else
          {
@@ -187,11 +197,15 @@ namespace notification
       ///\return The created observer
       //-----------------------------
       template <class N>
-      static boost::shared_ptr<IObserver> subscribeBasicObserver(shared::event::CEventHandler& eventHandler, const int notificationEventCode, boost::shared_ptr<CNotificationCenter> notificationCenter = boost::shared_ptr<CNotificationCenter>())
+      static boost::shared_ptr<IObserver> subscribeBasicObserver(shared::event::CEventHandler& eventHandler,
+                                                                 const int notificationEventCode,
+                                                                 boost::shared_ptr<CNotificationCenter> notificationCenter = boost::shared_ptr<
+                                                                    CNotificationCenter>())
       {
          //create the action
          boost::shared_ptr<action::IAction<N>> observerAction(boost::make_shared<action::CEventAction<N>>(eventHandler, notificationEventCode));
-         return subscribeBasicObserver<N>(observerAction, notificationCenter);
+         return subscribeBasicObserver<N>(observerAction, 
+            notificationCenter);
       }
 
       //-----------------------------
@@ -203,11 +217,15 @@ namespace notification
       ///\return The created observer
       //-----------------------------
       template <class N>
-      static boost::shared_ptr<IObserver> subscribeBasicObserver(boost::shared_ptr<shared::event::CEventHandler> eventHandler, const int notificationEventCode, boost::shared_ptr<CNotificationCenter> notificationCenter = boost::shared_ptr<CNotificationCenter>())
+      static boost::shared_ptr<IObserver> subscribeBasicObserver(boost::shared_ptr<shared::event::CEventHandler> eventHandler,
+                                                                 const int notificationEventCode,
+                                                                 boost::shared_ptr<CNotificationCenter> notificationCenter = boost::shared_ptr<
+                                                                    CNotificationCenter>())
       {
          //create the action
          boost::shared_ptr<action::IAction<N>> observerAction(boost::make_shared<action::CEventPtrAction<N>>(eventHandler, notificationEventCode));
-         return subscribeBasicObserver<N>(observerAction, notificationCenter);
+         return subscribeBasicObserver<N>(observerAction, 
+            notificationCenter);
       }
 
 
@@ -220,14 +238,19 @@ namespace notification
       ///\return The created observer
       //-----------------------------
       template <class N>
-      static boost::shared_ptr<IObserver> subscribeChangeObserver(change::EChangeType changeType, typename action::CFunctionPointerNotifier<N>::FunctionPtr functor, boost::shared_ptr<CNotificationCenter> notificationCenter = boost::shared_ptr<CNotificationCenter>())
+      static boost::shared_ptr<IObserver> subscribeChangeObserver(change::EChangeType changeType,
+                                                                  typename action::CFunctionPointerNotifier<N>::FunctionPtr functor,
+                                                                  boost::shared_ptr<CNotificationCenter> notificationCenter = boost::shared_ptr<
+                                                                     CNotificationCenter>())
       {
          if (functor)
          {
             //create the action
             boost::shared_ptr<action::IAction<N>> observerAction(boost::make_shared<action::CFunctionPointerNotifier<N>>(functor));
 
-            return subscribeChangeObserver<N>(changeType, observerAction, notificationCenter);
+            return subscribeChangeObserver<N>(changeType, 
+               observerAction, 
+               notificationCenter);
          }
 
          throw shared::exception::CNullReference("Functor can not be null");
@@ -243,11 +266,17 @@ namespace notification
       ///\return  The created observer
       //-----------------------------
       template <class N>
-      static boost::shared_ptr<IObserver> subscribeChangeObserver(change::EChangeType changeType, shared::event::CEventHandler& eventHandler, const int notificationEventCode, boost::shared_ptr<CNotificationCenter> notificationCenter = boost::shared_ptr<CNotificationCenter>())
+      static boost::shared_ptr<IObserver> subscribeChangeObserver(change::EChangeType changeType,
+                                                                  shared::event::CEventHandler& eventHandler,
+                                                                  const int notificationEventCode,
+                                                                  boost::shared_ptr<CNotificationCenter> notificationCenter = boost::shared_ptr<
+                                                                     CNotificationCenter>())
       {
          //create the action
          boost::shared_ptr<action::IAction<N>> observerAction(boost::make_shared<action::CEventAction<N>>(eventHandler, notificationEventCode));
-         return subscribeChangeObserver<N>(changeType, observerAction, notificationCenter);
+         return subscribeChangeObserver<N>(changeType, 
+            observerAction, 
+            notificationCenter);
       }
 
       //-----------------------------
@@ -260,20 +289,27 @@ namespace notification
       ///\return  The created observer
       //-----------------------------
       template <class N>
-      static boost::shared_ptr<IObserver> subscribeChangeObserver(change::EChangeType changeType, boost::shared_ptr<shared::event::CEventHandler> eventHandler, const int notificationEventCode, boost::shared_ptr<CNotificationCenter> notificationCenter = boost::shared_ptr<CNotificationCenter>())
+      static boost::shared_ptr<IObserver> subscribeChangeObserver(change::EChangeType changeType,
+                                                                  boost::shared_ptr<shared::event::CEventHandler> eventHandler,
+                                                                  const int notificationEventCode,
+                                                                  boost::shared_ptr<CNotificationCenter> notificationCenter = boost::shared_ptr<
+                                                                     CNotificationCenter>())
       {
          //create the action
          boost::shared_ptr<action::IAction<N>> observerAction(boost::make_shared<action::CEventPtrAction<N>>(eventHandler, notificationEventCode));
-         return subscribeChangeObserver<N>(changeType, observerAction, notificationCenter);
+         return subscribeChangeObserver<N>(changeType,
+            observerAction, 
+            notificationCenter);
       }
 
 
       //-----------------------------
       ///\brief unsubscribe an observer
-      ///\param [in] obs                  The observer to unregister
+      ///\param [in] observer             The observer to unregister
       ///\param [in] notificationCenter   The notification center (if not specified, it tries to get the service located NotificationCenter)
       //-----------------------------
-      static void unsubscribeObserver(boost::shared_ptr<IObserver> observer, boost::shared_ptr<CNotificationCenter> notificationCenter = boost::shared_ptr<CNotificationCenter>())
+      static void unsubscribeObserver(const boost::shared_ptr<IObserver>& observer,
+                                      boost::shared_ptr<CNotificationCenter> notificationCenter = boost::shared_ptr<CNotificationCenter>())
       {
          if (observer)
          {
@@ -298,12 +334,13 @@ namespace notification
 
       //-----------------------------
       ///\brief Subscribe a custom observer, which will call a function pointer callback
-      ///\param [in] functor              The function pointer to callback when a basic notification matching N is posted
+      ///\param [in] observer             The observer to register
       ///\param [in] notificationCenter   The notification center (if not specified, it tries to get the service located NotificationCenter)
       ///\template N                      The notification type to observe
       ///\return The created observer
       //-----------------------------
-      static void subscribeCustomObserver(boost::shared_ptr<IObserver> observer, boost::shared_ptr<CNotificationCenter> notificationCenter = boost::shared_ptr<CNotificationCenter>())
+      static void subscribeCustomObserver(const boost::shared_ptr<IObserver>& observer,
+                                          boost::shared_ptr<CNotificationCenter> notificationCenter = boost::shared_ptr<CNotificationCenter>())
       {
          //if notification center is not provided, get the global scope service locator instance
          if (!notificationCenter)
@@ -329,10 +366,13 @@ namespace notification
          ///\param [in] observer             The observer to subscribe
          ///\param [in] notificationCenter   The notification center (if not specified, it tries to get the service located NotificationCenter)
          //-----------------------------
-         CCustomSubscriber(boost::shared_ptr<IObserver> observer, boost::shared_ptr<CNotificationCenter> notificationCenter = boost::shared_ptr<CNotificationCenter>())
-            : m_observer(observer), m_notificationCenter(notificationCenter)
+         explicit CCustomSubscriber(const boost::shared_ptr<IObserver>& observer,
+                                    const boost::shared_ptr<CNotificationCenter>& notificationCenter = boost::shared_ptr<CNotificationCenter>())
+            : _observer(observer),
+         _notificationCenter(notificationCenter)
          {
-            subscribeCustomObserver(m_observer, m_notificationCenter);
+            subscribeCustomObserver(_observer, 
+               _notificationCenter);
          }
 
          //-----------------------------
@@ -340,12 +380,13 @@ namespace notification
          //-----------------------------
          virtual ~CCustomSubscriber()
          {
-            unsubscribeObserver(m_observer, m_notificationCenter);
+            unsubscribeObserver(_observer, 
+               _notificationCenter);
          }
 
       private:
-         boost::shared_ptr<IObserver> m_observer;
-         boost::shared_ptr<CNotificationCenter> m_notificationCenter;
+         boost::shared_ptr<IObserver> _observer;
+         boost::shared_ptr<CNotificationCenter> _notificationCenter;
       };
 
    private:
@@ -357,7 +398,9 @@ namespace notification
       ///\return The created observer
       //-----------------------------
       template <class N>
-      static boost::shared_ptr<IObserver> subscribeBasicObserver(boost::shared_ptr<action::IAction<N>> action, boost::shared_ptr<CNotificationCenter> notificationCenter = boost::shared_ptr<CNotificationCenter>())
+      static boost::shared_ptr<IObserver> subscribeBasicObserver(boost::shared_ptr<action::IAction<N>> action,
+                                                                 boost::shared_ptr<CNotificationCenter> notificationCenter = boost::shared_ptr<
+                                                                    CNotificationCenter>())
       {
          //if notification center is not provided, get the global scope service locator instance
          if (!notificationCenter)
@@ -386,7 +429,10 @@ namespace notification
       ///\return The created observer
       //-----------------------------
       template <class N>
-      static boost::shared_ptr<IObserver> subscribeChangeObserver(change::EChangeType changeType, boost::shared_ptr<action::IAction<N>> action, boost::shared_ptr<CNotificationCenter> notificationCenter = boost::shared_ptr<CNotificationCenter>())
+      static boost::shared_ptr<IObserver> subscribeChangeObserver(change::EChangeType changeType,
+                                                                  boost::shared_ptr<action::IAction<N>> action,
+                                                                  boost::shared_ptr<CNotificationCenter> notificationCenter = boost::shared_ptr<
+                                                                     CNotificationCenter>())
       {
          //if notification center is not provided, get the global scope service locator instance
          if (!notificationCenter)
@@ -405,5 +451,3 @@ namespace notification
       }
    };
 } // namespace notification
-
-

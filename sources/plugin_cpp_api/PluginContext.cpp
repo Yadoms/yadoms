@@ -3,7 +3,7 @@
 #include "ApiImplementation.h"
 #include "CommandLine.h"
 #include <shared/currentTime/Local.h>
-#include <Poco/Debugger.h>
+#include <shared/debug/Debugger.h>
 #include <shared/Log.h>
 #include <shared/process/YadomsSubModuleLogConfiguration.h>
 #include <shared/communication/SmallHeaderMessageAssembler.h>
@@ -14,7 +14,7 @@ namespace plugin_cpp_api
 {
    CPluginContext::CPluginContext(int argc,
                                   char** argv,
-                                  boost::shared_ptr<IPlugin> plugin)
+                                  const boost::shared_ptr<IPlugin>& plugin)
       : m_commandLine(boost::make_shared<CCommandLine>(argc, argv)),
         m_plugin(plugin),
         m_returnCode(kOk)
@@ -22,13 +22,9 @@ namespace plugin_cpp_api
       shared::currentTime::Provider().setProvider(boost::make_shared<shared::currentTime::Local>());
    }
 
-   CPluginContext::~CPluginContext()
-   {
-   }
-
    void CPluginContext::run()
    {
-      auto api = boost::make_shared<CApiImplementation>();
+      const auto api = boost::make_shared<CApiImplementation>();
 
       try
       {
@@ -81,9 +77,9 @@ namespace plugin_cpp_api
       closeMessageQueues();
    }
 
-   void CPluginContext::waitDebugger(boost::shared_ptr<CApiImplementation> api) const
+   void CPluginContext::waitDebugger(const boost::shared_ptr<CApiImplementation>& api)
    {
-      if (boost::filesystem::exists(api->getInformation()->getPath() / "waitForDebuggerAtStart"))
+      if (std::filesystem::exists(api->getInformation()->getPath() / "waitForDebuggerAtStart"))
       {
          api->setPluginState(yApi::historization::EPluginState::kWaitDebugger);
          std::cout << "***********************************************" << std::endl;
@@ -92,7 +88,7 @@ namespace plugin_cpp_api
 
          // Check every 300 ms, while 2 minutes
          const auto endTimePoint = shared::currentTime::Provider().now() + boost::posix_time::minutes(2);
-         while (!Poco::Debugger::isAvailable() && shared::currentTime::Provider().now() < endTimePoint)
+         while (!shared::debug::CDebugger::isAvailable() && shared::currentTime::Provider().now() < endTimePoint)
          {
             if (api->getEventHandler().waitForEvents(boost::posix_time::millisec(300)) == yApi::IYPluginApi::kEventStopRequested)
             {
@@ -102,14 +98,14 @@ namespace plugin_cpp_api
             }
          }
 
-         if (Poco::Debugger::isAvailable())
+         if (shared::debug::CDebugger::isAvailable())
             std::cout << api->getInformation()->getType() << " attached to debugger" << std::endl;
          else
             std::cerr << api->getInformation()->getType() << " failed to attach debugger after timeout" << std::endl;
       }
    }
 
-   void CPluginContext::configureLogger(boost::shared_ptr<CApiImplementation> api)
+   void CPluginContext::configureLogger(const boost::shared_ptr<CApiImplementation>& api)
    {
       try
       {
@@ -127,7 +123,7 @@ namespace plugin_cpp_api
          std::cerr << api->getInformation()->getType() << " fail to configure log system with unknown exception" << std::endl;
       }
 
-      YADOMS_LOG_CONFIGURE("mainThread");
+      YADOMS_LOG_CONFIGURE("mainThread")
    }
 
    IPluginContext::EProcessReturnCode CPluginContext::getReturnCode() const
@@ -170,9 +166,9 @@ namespace plugin_cpp_api
       google::protobuf::ShutdownProtobufLibrary();
    }
 
-   void CPluginContext::msgReceiverThreaded(boost::shared_ptr<CApiImplementation> api) const
+   void CPluginContext::msgReceiverThreaded(const boost::shared_ptr<CApiImplementation>& api) const
    {
-      auto message(boost::make_shared<unsigned char[]>(m_receiveMessageQueue->get_max_msg_size()));
+      const auto message(boost::make_shared<unsigned char[]>(m_receiveMessageQueue->get_max_msg_size()));
       const auto messageAssembler = boost::make_shared<shared::communication::SmallHeaderMessageAssembler>(m_receiveMessageQueue->get_max_msg_size());
 
       try

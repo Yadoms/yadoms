@@ -75,6 +75,30 @@ namespace shared
             //--------------------------------------------------------------
             virtual bool getSupportDeviceRemovedNotification() const = 0;
 
+            //--------------------------------------------------------------
+            /// \brief	    Returns the plugin configuration schema
+            /// \return     The configuration schema
+            //--------------------------------------------------------------
+            virtual boost::shared_ptr<const CDataContainer> getConfigurationSchema() const = 0;
+
+            //--------------------------------------------------------------
+            /// \brief	    Returns the device static configuration schema
+            /// \return     The configuration schema (nullptr if none provided)
+            //--------------------------------------------------------------
+            virtual boost::shared_ptr<const CDataContainer> getDeviceStaticConfigurationSchema() const = 0;
+
+            //--------------------------------------------------------------
+            /// \brief	    Returns the device dynamic configuration schema
+            /// \return     The configuration schema (nullptr if none provided)
+            //--------------------------------------------------------------
+            virtual boost::shared_ptr<const CDataContainer> getDeviceDynamicConfigurationSchema() const = 0;
+
+            //--------------------------------------------------------------
+            /// \brief	    Provide the labels content for specified locale
+            /// \param locales The list of requested locales (preferred first)
+            /// \return     the package.json content
+            //--------------------------------------------------------------
+            virtual boost::shared_ptr<const CDataContainer> getLabels(const std::vector<std::string>& locales) const = 0;
 
             //--------------------------------------------------------------
             /// \brief	    Provide the package.json content
@@ -87,7 +111,7 @@ namespace shared
             /// \return     the plugin path (folder)
             /// \note       Do not store data in this path, use the instance data path instead (see IYPluginApi::getDataPath)
             //--------------------------------------------------------------
-            virtual const boost::filesystem::path& getPath() const = 0;
+            virtual const std::filesystem::path& getPath() const = 0;
          };
       }
    }

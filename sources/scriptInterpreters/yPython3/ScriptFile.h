@@ -11,7 +11,7 @@ public:
    /// \brief	Constructor
    /// \param[in] scriptPath   Script path (without name)
    //--------------------------------------------------------------
-   explicit CScriptFile(const boost::filesystem::path& scriptPath);
+   explicit CScriptFile(const std::filesystem::path& scriptPath);
 
    //--------------------------------------------------------------
    /// \brief	Destructor
@@ -19,8 +19,8 @@ public:
    virtual ~CScriptFile();
 
    // IScriptFile Implementation
-   const boost::filesystem::path& pathName() const override;
-   boost::filesystem::path abslouteParentPath() const override;
+   const std::filesystem::path& pathName() const override;
+   std::filesystem::path abslouteParentPath() const override;
    const std::string& module() const override;
    const std::string& entryPoint() const override;
    bool exists() const override;
@@ -37,7 +37,7 @@ private:
    //--------------------------------------------------------------
    /// \brief	Full path of script file
    //--------------------------------------------------------------
-   const boost::filesystem::path m_scriptFile;
+   const std::filesystem::path m_scriptFile;
 
    //--------------------------------------------------------------
    /// \brief	Some internal constant key strings

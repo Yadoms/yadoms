@@ -1,16 +1,9 @@
 ﻿#include "stdafx.h"
 #include "Format.h"
 #include "shared/currentTime/Provider.h"
-#include <Poco/DateTimeFormatter.h>
 #include "DateTimeContainer.h"
 
 namespace shared { namespace dateTime {
-
-	std::string CFormat::format(const Poco::DateTime& time, const std::string& boostFormat)
-	{
-		boost::posix_time::ptime ptime = CDateTimeContainer(time).getBoostDateTime();
-		return format(ptime, boostFormat);
-	}
 
 	
 	std::string CFormat::format(const boost::posix_time::ptime& time, const std::string& boostFormat)

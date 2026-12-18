@@ -10,7 +10,7 @@
 #include "OpenZWaveHelpers.h"
 #include "ZWaveInternalState.h"
 #include <shared/Log.h>
-#include <Poco/DateTime.h>
+#include <chrono>
 #include "OpenZWaveHttpClient.h"
 
 COpenZWaveController::COpenZWaveController()
@@ -78,16 +78,16 @@ IZWaveController::E_StartResult COpenZWaveController::start(boost::function0<voi
 		// The first argument is the path to the config files (where the manufacturer_specific.xml file is located
 		// The second argument is the path for saved Z-Wave network state and the log file.  If you leave it NULL 
 		// the log file will appear in the program's working directory.
-		const boost::filesystem::path full_path(m_configuration->getPath());
+		const std::filesystem::path full_path(m_configuration->getPath());
 		auto folder = full_path;
 		folder /= "config";
 
-		const boost::filesystem::path dataFolder(m_configuration->getDataPath());
-		if (!boost::filesystem::exists(dataFolder))
+		const std::filesystem::path dataFolder(m_configuration->getDataPath());
+		if (!std::filesystem::exists(dataFolder))
 		{
 			boost::system::error_code returnedError;
 
-			boost::filesystem::create_directories(dataFolder, returnedError);
+			std::filesystem::create_directories(dataFolder, returnedError);
 			if (returnedError)
 			{
 				//did not successfully create directories
@@ -178,9 +178,7 @@ IZWaveController::E_StartResult COpenZWaveController::start(boost::function0<voi
 		// been queried as well.)
 
 		const int timeout = m_configuration->getInitTimeout();
-		Poco::DateTime timeoutEnd;
-		if (timeout > 0)
-			timeoutEnd += Poco::Timespan(0, 0, timeout, 0, 0);;
+		const auto timeoutEnd = std::chrono::steady_clock::now() + std::chrono::seconds(timeout);
 
 		while (!m_nodesQueried && !m_initFailed)
 		{
@@ -189,7 +187,7 @@ IZWaveController::E_StartResult COpenZWaveController::start(boost::function0<voi
 
 			if (timeout > 0)
 			{
-				if (Poco::DateTime() > timeoutEnd)
+				if (std::chrono::steady_clock::now() > timeoutEnd)
 				{
 					//timeout expired
 					YADOMS_LOG(warning) << "Initialization timeout expired";

@@ -27,7 +27,7 @@ namespace automation
          // IProperties Implementation
          std::string interpreterName() const override;
          bool isModelBased() const override;
-         boost::filesystem::path scriptPath() const override;
+         std::filesystem::path scriptPath() const override;
          const boost::shared_ptr<shared::CDataContainer>& configuration() const override;
          // [END] IProperties Implementation
 
@@ -37,7 +37,7 @@ namespace automation
          ///\param[in] ruleData Rule data
          ///\return              The script path
          //-----------------------------------------------------
-         boost::filesystem::path buildScriptPath(boost::shared_ptr<const database::entities::CRule> ruleData) const;
+         std::filesystem::path buildScriptPath(boost::shared_ptr<const database::entities::CRule> ruleData) const;
 
       private:
          //-----------------------------------------------------
@@ -53,7 +53,7 @@ namespace automation
          //-----------------------------------------------------
          ///\brief               The script path
          //-----------------------------------------------------
-         const boost::filesystem::path m_scriptPath;
+         const std::filesystem::path m_scriptPath;
 
          //-----------------------------------------------------
          ///\brief               The configuration

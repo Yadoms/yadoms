@@ -20,21 +20,21 @@ public:
 
 protected:
    std::string getPythonForcedPath() const;
-   const boost::filesystem::path& getInterpreterPath() const;
+   const std::filesystem::path& getInterpreterPath() const;
    const std::string& getScriptTemplate() const;
    bool isAvailable() const;
    std::string loadScriptContent(const std::string& scriptPath) const;
    static void saveScriptContent(const std::string& scriptPath,
                                  const std::string& content);
    void startScript(int scriptInstanceId,
-                    const boost::filesystem::path& scriptPath,
+                    const std::filesystem::path& scriptPath,
                     const std::string& scriptApiId,
-                    const boost::filesystem::path& scriptLogPath);
+                    const std::filesystem::path& scriptLogPath);
    void stopScript(int scriptInstanceId);
    void onScriptStopped(const boost::shared_ptr<const IEventScriptStopped> eventStopped);
    void onStopRequested();
    void deleteScriptLog(int scriptInstanceId,
-                        const boost::filesystem::path& scriptLogPath);
+                        const std::filesystem::path& scriptLogPath);
 
 private:
    boost::shared_ptr<IFactory> m_factory;

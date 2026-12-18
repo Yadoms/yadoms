@@ -3,9 +3,9 @@
 #include "XplActor.h"
 #include "XplMessage.h"
 #include <shared/event/EventHandler.hpp>
-#include <Poco/TaskManager.h>
-#include <Poco/ThreadPool.h>
-#include <Poco/Net/NetworkInterface.h>
+#include <shared/NetworkHelper.h>
+#include <memory>
+#include <thread>
 #include "XplServiceTask.h"
 
 namespace xplcore
@@ -26,7 +26,7 @@ namespace xplcore
       /// \param [in]   externalIOService       a pointer to an external ioservice. if NULL a new ioservice is created.
       /// \note         Using this constructor implies that vendor Id will be CXplConstants::getYadomsVendorId
       //--------------------------------------------------------------
-      CXplService(Poco::Net::NetworkInterface& networkInterface,
+      CXplService(const shared::CNetworkInterface& networkInterface,
                   const std::string& deviceId,
                   const std::string& instanceId,
                   shared::event::CEventHandler* pHubFoundEventHandler = nullptr,
@@ -118,20 +118,14 @@ namespace xplcore
 
    private:
       //--------------------------------------------------------------
-      /// \brief			XplService thread pool (required for task manager)
+      /// \brief			XplService task
       //--------------------------------------------------------------
-      Poco::ThreadPool m_localThreadPool;
+      std::unique_ptr<CXplServiceTask> m_xplTask;
 
       //--------------------------------------------------------------
-      /// \brief			XplService task manager
+      /// \brief			XplService worker thread
       //--------------------------------------------------------------
-      Poco::TaskManager m_taskManager;
-
-      //--------------------------------------------------------------
-      /// \brief			XplService task pointer
-      ///               use pointer because taskManager take the ownership and destroy it at end
-      //--------------------------------------------------------------
-      CXplServiceTask* m_xplTask;
+      std::thread m_thread;
    };
 } // namespace xplcore
 

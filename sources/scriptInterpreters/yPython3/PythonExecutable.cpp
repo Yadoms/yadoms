@@ -29,7 +29,7 @@ bool CPythonExecutable::inSystemPath() const
    return m_inSystemPath;
 }
 
-boost::filesystem::path CPythonExecutable::path() const
+std::filesystem::path CPythonExecutable::path() const
 {
    return m_executableDirectory / filename();
 }
@@ -40,7 +40,7 @@ std::string CPythonExecutable::filename() const
 }
 
 bool CPythonExecutable::findPythonDirectory(const std::string& pythonForcedPath,
-                                            boost::filesystem::path& pythonDirectory,
+                                            std::filesystem::path& pythonDirectory,
                                             bool& inSystemPath)
 {
    // First search for path configured in configuration file
@@ -63,15 +63,15 @@ bool CPythonExecutable::findPythonDirectory(const std::string& pythonForcedPath,
                    }))
       return true;
 
-   if (isPythonIn(boost::filesystem::path(), pythonDirectory, inSystemPath)) // Empty directory to search in system path
+   if (isPythonIn(std::filesystem::path(), pythonDirectory, inSystemPath)) // Empty directory to search in system path
       return true;
 
    YADOMS_LOG(error) << "Python 3 executable not found";
    return false;
 }
 
-bool CPythonExecutable::isPythonIn(const boost::filesystem::path& directory,
-                                   boost::filesystem::path& pythonDirectory,
+bool CPythonExecutable::isPythonIn(const std::filesystem::path& directory,
+                                   std::filesystem::path& pythonDirectory,
                                    bool& inSystemPath)
 {
    const auto version = readPythonVersion(directory);
@@ -91,26 +91,35 @@ bool CPythonExecutable::isPythonIn(const boost::filesystem::path& directory,
    return true;
 }
 
-std::string CPythonExecutable::readPythonVersion(const boost::filesystem::path& initialDirectory)
+std::string CPythonExecutable::readPythonVersion(const std::filesystem::path& initialDirectory)
 {
    try
    {
-      const auto& command = initialDirectory / shared::CExecutable::ToFileName(
-         CPythonExecutablePath::getExecutableName());
+      boost::filesystem::path command((initialDirectory / shared::CExecutable::ToFileName(
+         CPythonExecutablePath::getExecutableName())).native());
+      if (!command.has_parent_path())
+      {
+         command = boost::process::environment::find_executable(command);
+         if (command.empty())
+            return std::string();
+      }
 
-      Poco::Process::Args args;
-      args.push_back("--version");
+      boost::asio::io_context ioContext;
+      boost::asio::readable_pipe outPipe(ioContext);
+      boost::asio::readable_pipe errPipe(ioContext);
+      boost::process::process process(ioContext,
+                                      command,
+                                      {"--version"},
+                                      boost::process::process_stdio{{}, outPipe, errPipe});
 
-      Poco::Pipe outPipe;
-      const auto processHandle = Poco::Process::launch(command.string(), args, nullptr, &outPipe, &outPipe);
-      processHandle.wait();
-
-      Poco::PipeInputStream iStr(outPipe);
-      std::ostringstream oStr;
-      Poco::StreamCopier::copyStream(iStr, oStr);
-      return oStr.str();
+      std::string output;
+      boost::system::error_code ec;
+      boost::asio::read(outPipe, boost::asio::dynamic_buffer(output), ec);
+      boost::asio::read(errPipe, boost::asio::dynamic_buffer(output), ec);
+      process.wait();
+      return output;
    }
-   catch (Poco::Exception& ex)
+   catch (const std::exception& ex)
    {
       YADOMS_LOG(information) << "Unable to read Python 3 version, " << ex.what();
       return std::string();

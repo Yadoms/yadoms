@@ -15,7 +15,7 @@ namespace owfs
          /// \brief	Constructor
          /// \param[in]	devicePath Device path
          //--------------------------------------------------------------
-         explicit CMicrolanCoupler(const boost::filesystem::path& devicePath);
+         explicit CMicrolanCoupler(const std::filesystem::path& devicePath);
 
          //--------------------------------------------------------------
          /// \brief	Destructor
@@ -32,7 +32,7 @@ namespace owfs
          //--------------------------------------------------------------
          /// \brief	OWFS device path
          //--------------------------------------------------------------
-         const boost::filesystem::path m_devicePath;
+         const std::filesystem::path m_devicePath;
       };
    }
 } // namespace owfs::io

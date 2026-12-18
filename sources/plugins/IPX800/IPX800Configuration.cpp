@@ -15,13 +15,11 @@ void CIPX800Configuration::initializeWith(const boost::shared_ptr<shared::CDataC
    m_data->initializeWith(data);
 }
 
-Poco::Net::SocketAddress CIPX800Configuration::getIPAddressWithSocket() const
+std::string CIPX800Configuration::getIPAddressWithSocket() const
 {
-   auto value = m_data->get<std::string>("IPAddress");
-   value.append(":");
-   value.append(m_data->get<std::string>("Port"));
-
-   return Poco::Net::SocketAddress(value);
+   const auto ip = m_data->get<std::string>("IPAddress");
+   const auto port = m_data->get<std::string>("Port");
+   return (ip.find(':') != std::string::npos ? "[" + ip + "]" : ip) + ":" + port;
 }
 
 bool CIPX800Configuration::isPasswordActivated() const

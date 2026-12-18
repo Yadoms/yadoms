@@ -1,24 +1,25 @@
 #pragma once
-#include <Poco/Util/Timer.h>
-#include <Poco/DateTime.h>
-#include <Poco/Timespan.h>
+#include <condition_variable>
+#include <mutex>
+#include <thread>
+#include <boost/date_time/posix_time/posix_time.hpp>
 
-namespace dateTime {
-
+namespace dateTime
+{
    //-----------------------------------------------------------------------------
-   /// \class   Class which start a date time notifier (send notification every minute)
+   /// \class   Start a date time notifier (send notification every minute)
    //-----------------------------------------------------------------------------
    class CDateTimeNotifier
    {
    public:
-      //-----------------------------------------------------------------------------
-      /// \brief		      Constructor
-      //-----------------------------------------------------------------------------
       CDateTimeNotifier();
 
-      //-----------------------------------------------------------------------------
-      /// \brief		                     Destructor
-      //-----------------------------------------------------------------------------
+      CDateTimeNotifier(const CDateTimeNotifier&) = delete;
+      CDateTimeNotifier(CDateTimeNotifier&&) = delete;
+      CDateTimeNotifier& operator=(const CDateTimeNotifier&) = delete;
+      CDateTimeNotifier& operator=(CDateTimeNotifier&&) = delete;
+
+
       virtual ~CDateTimeNotifier();
 
       //-----------------------------------------------------------------------------
@@ -31,38 +32,30 @@ namespace dateTime {
       //-----------------------------------------------------------------------------
       void stop();
 
-      //-----------------------------------------------------------------------------
-      /// \brief		                     Task runner
-      //-----------------------------------------------------------------------------
-      void taskRun(Poco::Util::TimerTask& task);
-
    private:
+      //-----------------------------------------------------------------------------
+      /// \brief		                     Worker thread loop
+      //-----------------------------------------------------------------------------
+      void workerLoop();
+
       //-----------------------------------------------------------------------------
       /// \brief		                     Schedule the next occurence
       //-----------------------------------------------------------------------------
       void scheduleOnNextMinute();
 
-
-      //--------------------------------------------------------------
-      /// \Brief		The datetime task
-      //--------------------------------------------------------------
-      Poco::Util::TimerTask::Ptr m_dateTimeTask;
-
-      //--------------------------------------------------------------
-      /// \Brief		The datetime timer
-      //--------------------------------------------------------------
-      boost::shared_ptr<Poco::Util::Timer> m_dateTimeTimer;
+      std::thread _workerThread;
+      std::mutex _mutex;
+      std::condition_variable _cv;
+      bool _running = false;
 
       //--------------------------------------------------------------
       /// \Brief		The next minute to wait
       //--------------------------------------------------------------
-      Poco::DateTime m_nextMinute;
+      boost::posix_time::ptime _nextMinute;
 
       //--------------------------------------------------------------
       /// \Brief		One minute offset
       //--------------------------------------------------------------
-      static Poco::Timespan m_oneMinuteOffset;
-
+      static const boost::posix_time::time_duration _oneMinuteOffset;
    };
-
-} //namespace dateTime
+}

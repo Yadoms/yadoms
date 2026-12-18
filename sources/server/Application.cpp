@@ -1,80 +1,180 @@
 #include "stdafx.h"
 #include "Application.h"
+#include "IniFile.h"
+#include "service/ServiceManager.h"
 #include "logging/LogConfiguration.h"
 #include <shared/Log.h>
 
-#include <Poco/Util/Option.h>
-#include <Poco/Util/OptionSet.h>
-#include <Poco/Util/HelpFormatter.h>
-#include <Poco/Net/HTTPStreamFactory.h>
+#include <CLI/CLI.hpp>
 
 #include "Supervisor.h"
-#include "ErrorHandler.h"
 #include "RunningInformation.h"
 #include "PathProvider.h"
 #include <shared/ServiceLocator.h>
 #include <shared/process/ApplicationStopHandler.h>
 #include <openssl/opensslv.h>
-#include <Poco/Environment.h>
-#include <Poco/Format.h>
 #include <google/protobuf/stubs/common.h>
+#include <shared/debug/Debugger.h>
+
 #include "shared/http/Proxy.h"
 
-//define the main entry point
-POCO_SERVER_MAIN(CYadomsServer)
+#include <cstdlib>
+#include <iostream>
+#include <vector>
+
+namespace
+{
+   template <typename TChar>
+   int runApplication(int argc,
+                      TChar** argv)
+   {
+      std::vector<std::string> rawArgs;
+      if (argc > 0 && argv != nullptr)
+      {
+         rawArgs.reserve(static_cast<std::size_t>(argc));
+         for (int i = 0; i < argc; ++i)
+         {
+            if constexpr (std::is_same_v<TChar, wchar_t>)
+               rawArgs.push_back(CLI::narrow(argv[i]));
+            else
+               rawArgs.emplace_back(argv[i]);
+         }
+      }
+
+      const auto normalizedArgs = CServiceManager::normalizeServiceArguments(rawArgs);
+      std::vector<const char*> argPtrs;
+      argPtrs.reserve(normalizedArgs.size());
+      for (const auto& arg : normalizedArgs)
+         argPtrs.push_back(arg.c_str());
+
+      const CYadomsServer app;
+      SServiceOptions serviceOptions;
+      if (const auto exitCode = app.parseCommandLine(static_cast<int>(argPtrs.size()),
+                                                     argPtrs.data(),
+                                                     serviceOptions))
+      {
+         return *exitCode;
+      }
+
+      const auto executablePath = CServiceManager::getExecutablePath(
+         normalizedArgs.empty() ? nullptr : normalizedArgs[0].c_str());
+
+      return CServiceManager::run(
+         serviceOptions,
+         executablePath,
+         [&executablePath](bool /*isRunningAsService*/,
+                           const CServiceManager::NotifyReadyCallback& notifyReady) -> int
+         {
+            try
+            {
+               CYadomsServer server;
+               server.initialize(executablePath);
+               const int exitCode = server.run(executablePath, notifyReady);
+               server.uninitialize();
+               return exitCode;
+            }
+            catch (const std::exception& exc)
+            {
+               std::cerr << exc.what() << "\n";
+               return EXIT_FAILURE;
+            }
+            catch (...)
+            {
+               std::cerr << "Unknown fatal error\n";
+               return EXIT_FAILURE;
+            }
+         });
+   }
+} // namespace
+
+#ifdef _WIN32
+int wmain(int argc,
+          wchar_t** argv)
+{
+   return runApplication(argc, argv);
+}
+#else
+int main(int argc,
+         char** argv)
+{
+   return runApplication(argc, argv);
+}
+#endif
 
 static const shared::versioning::CSemVer YadomsVersion(YADOMS_VERSION);
 
 
 CYadomsServer::CYadomsServer()
-   : m_helpRequested(false),
-     m_startupOptions(boost::make_shared<startupOptions::CStartupOptions>(config()))
+   : _startupOptions(boost::make_shared<startupOptions::CStartupOptions>())
 {
-   //define unixstyle for command line parsing
-   //so in Windows platform we use --option and -o for options (instead of /option)
-   setUnixOptions(true);
 }
 
-
-void CYadomsServer::initialize(Application& self)
+std::optional<int> CYadomsServer::parseCommandLine(int argc,
+                                                   const char* const argv[],
+                                                   SServiceOptions& serviceOptions) const
 {
-   //[START] INITIALIZE POCO; DO NOT EDIT THIS CODE
-   loadConfiguration(); // load default configuration files, if present
-   ServerApplication::initialize(self);
-   //[END] INITIALIZE POCO; DO NOT EDIT THIS CODE
+   CLI::App app("Yadoms command line usage");
+   app.set_version_flag("-v,--version", []() { return versionString(); }, "display version");
+   _startupOptions->defineOptions(app);
+   CServiceManager::defineOptions(app, serviceOptions);
 
-   //Do application initialization from here...
+   try
+   {
+      app.parse(argc, argv);
+   }
+   catch (const CLI::ParseError& e)
+   {
+      return app.exit(e);
+   }
+   return std::nullopt;
+}
 
-   //first of all, change the working dir
-   //in daemon mode, poco change dir to '/', (path provider create logs, data, dirs => so fails if working dir is '/')
-   const boost::filesystem::path workingDir(config().getString("application.path"));
-   current_path(workingDir.parent_path());
+void CYadomsServer::initialize(const std::filesystem::path& executablePath)
+{
+   const auto appDir = executablePath.parent_path();
 
-   m_pathProvider = boost::make_shared<CPathProvider>(m_startupOptions);
-   logging::CLogConfiguration::configure(m_startupOptions->getLogLevel(), m_pathProvider->logsPath());
+   // Change the working directory first (e.g. daemon mode sets cwd to '/', Windows SCM sets System32)
+   std::filesystem::current_path(appDir);
 
-   //define proxy settings as earlier possible
+   // Load configuration from <executableStem>.ini or yadoms.ini next to the executable
+   CIniFile iniFile;
+   const auto stemIniPath = appDir / (executablePath.stem().string() + ".ini");
+   const auto defaultIniPath = appDir / "yadoms.ini";
+   if (std::filesystem::exists(stemIniPath))
+      iniFile.load(stemIniPath, appDir);
+   else if (std::filesystem::exists(defaultIniPath))
+      iniFile.load(defaultIniPath, appDir);
+
+   _startupOptions->loadFromConfiguration([&iniFile](const std::string& key) -> std::optional<std::string>
+   {
+      return iniFile.get(key);
+   });
+
+   _pathProvider = boost::make_shared<CPathProvider>(_startupOptions);
+   _logConfiguration = boost::make_shared<logging::CLogConfiguration>(_startupOptions->getLogLevel(),
+                                                                      _pathProvider->logsPath());
+
+   // Define proxy settings as early as possible
    setupProxy();
-   Poco::Net::HTTPStreamFactory::registerFactory();
 }
 
 void CYadomsServer::setupProxy() const
 {
-   if (!m_startupOptions->getProxyHost())
+   if (!_startupOptions->getProxyHost())
       return;
 
-   const auto host = m_startupOptions->getProxyHost().value();
-   const auto port = m_startupOptions->getProxyPort()
-                        ? m_startupOptions->getProxyPort().value()
+   const auto host = _startupOptions->getProxyHost().value();
+   const auto port = _startupOptions->getProxyPort()
+                        ? _startupOptions->getProxyPort().value()
                         : shared::http::CProxy::kUseProxyDefaultPort;
-   const auto username = m_startupOptions->getProxyUsername()
-                            ? m_startupOptions->getProxyUsername().value()
+   const auto username = _startupOptions->getProxyUsername()
+                            ? _startupOptions->getProxyUsername().value()
                             : std::string();
-   const auto password = m_startupOptions->getProxyPassword()
-                            ? m_startupOptions->getProxyPassword().value()
+   const auto password = _startupOptions->getProxyPassword()
+                            ? _startupOptions->getProxyPassword().value()
                             : std::string();
-   const auto bypassRegex = m_startupOptions->getProxyBypass()
-                               ? m_startupOptions->getProxyBypass().value()
+   const auto bypassRegex = _startupOptions->getProxyBypass()
+                               ? _startupOptions->getProxyBypass().value()
                                : std::string();
    shared::http::CProxy::setGlobalProxyConfig(host,
                                               port,
@@ -83,83 +183,24 @@ void CYadomsServer::setupProxy() const
                                               bypassRegex);
 }
 
-void CYadomsServer::uninitialize()
+void CYadomsServer::uninitialize() const
 {
-   ServerApplication::uninitialize();
-   if (!m_helpRequested)
-   {
-      std::cout << "Yadoms is stopped" << std::endl;
-   }
+   std::cout << "Yadoms is stopped\n";
 }
 
-void CYadomsServer::defineOptions(Poco::Util::OptionSet& options)
+std::string CYadomsServer::versionString()
 {
-   //configure Poco::Application options
-   ServerApplication::defineOptions(options);
-
-   //manage only help option
-   options.addOption(
-      Poco::Util::Option("help", "h", "display help information on command line arguments")
-      .required(false)
-      .repeatable(false)
-      .callback(Poco::Util::OptionCallback<CYadomsServer>(this, &CYadomsServer::handleHelp)));
-
-   options.addOption(
-      Poco::Util::Option("version", "v", "display version")
-      .required(false)
-      .repeatable(false)
-      .callback(Poco::Util::OptionCallback<CYadomsServer>(this, &CYadomsServer::handleVersion)));
-
-   //configure startup yadoms options
-   m_startupOptions->defineOptions(options);
+   std::ostringstream oss;
+   oss << "Yadoms version " << YadomsVersion << "\n"
+      << "Libraries: \n"
+      << "    boost: " << (BOOST_VERSION / 100000) << "." << ((BOOST_VERSION / 100) % 1000) << "." << (BOOST_VERSION % 100) << "\n"
+      << "    " << OPENSSL_VERSION_TEXT << "\n"
+      << "    protobuf: " << GOOGLE_PROTOBUF_VERSION_SUFFIX << " " << google::protobuf::internal::VersionString(GOOGLE_PROTOBUF_VERSION);
+   return oss.str();
 }
 
-void CYadomsServer::handleHelp(const std::string& /*name*/, const std::string& /*value*/)
-{
-   m_helpRequested = true;
-   displayHelp();
-   stopOptionsProcessing();
-}
-
-void CYadomsServer::displayHelp() const
-{
-   Poco::Util::HelpFormatter helpFormatter(options());
-   helpFormatter.setUnixStyle(true);
-   helpFormatter.setCommand(commandName());
-   helpFormatter.setUsage("OPTIONS");
-   helpFormatter.setHeader("Yadoms command line usage");
-   helpFormatter.format(std::cout);
-}
-
-void CYadomsServer::handleVersion(const std::string& name, const std::string& value)
-{
-   m_helpRequested = true;
-   displayVersion();
-   stopOptionsProcessing();
-}
-
-void CYadomsServer::displayVersion() const
-{
-   //output string on standard output
-   //because log is not defined (and will not => after calling "yadoms --version", it show version and exit)
-   std::cout << "Yadoms version " << YadomsVersion << std::endl;
-
-   std::cout << "Libraries: " << std::endl;
-   std::cout << "    boost: " << (BOOST_VERSION / 100000) << "." << ((BOOST_VERSION / 100) % 1000) << "." << (
-      BOOST_VERSION % 100) << std::endl;
-   std::cout << "    " << OPENSSL_VERSION_TEXT << std::endl;
-
-   const std::string version = Poco::format("%d.%d.%d",
-                                            static_cast<int>(Poco::Environment::libraryVersion() >> 24),
-                                            static_cast<int>((Poco::Environment::libraryVersion() >> 16) & 0xFF),
-                                            static_cast<int>((Poco::Environment::libraryVersion() >> 8) & 0xFF));
-   std::cout << "    poco: " << version << std::endl;
-   std::cout << "    protobuf: " << GOOGLE_PROTOBUF_VERSION_SUFFIX << " " << google::protobuf::internal::
-      VersionString(GOOGLE_PROTOBUF_VERSION) << std::endl;
-}
-
-
-int CYadomsServer::main(const ArgVec&)
+int CYadomsServer::run(const std::filesystem::path& executablePath,
+                       const CServiceManager::NotifyReadyCallback& notifyReady) const
 {
    try
    {
@@ -169,88 +210,81 @@ int CYadomsServer::main(const ArgVec&)
       };
       auto stoppedEventHandler = boost::make_shared<shared::event::CEventHandler>();
 
-      if (!m_helpRequested)
-      {
-         auto executablePath = config().getString("application.path");
-         m_runningInformation = boost::make_shared<CRunningInformation>(executablePath,
+      auto runningInformation = boost::make_shared<CRunningInformation>(executablePath.string(),
                                                                         YadomsVersion);
 
+      YADOMS_LOG_CONFIGURE("Main")
 
-         YADOMS_LOG_CONFIGURE("Main");
-
-         YADOMS_LOG(information) << "\n********************************************************************";
-         YADOMS_LOG(information) << "Yadoms " << YadomsVersion << " is starting";
+      YADOMS_LOG(information) << "\n********************************************************************";
+      YADOMS_LOG(information) << "Yadoms " << YadomsVersion << " is starting";
+      YADOMS_LOG(information) << "********************************************************************";
+      if (_startupOptions->getDeveloperMode())
+      {
+         YADOMS_LOG(information) << "** !! Developer Mode Enabled !! **";
          YADOMS_LOG(information) << "********************************************************************";
-         if (m_startupOptions->getDeveloperMode())
-         {
-            YADOMS_LOG(information) << "** !! Developer Mode Enabled !! **";
-            YADOMS_LOG(information) << "********************************************************************";
-         }
+      }
 
-         YADOMS_LOG(information) << "Startup options :";
-         YADOMS_LOG(information) << "\tLog level = " << m_startupOptions->getLogLevel();
-         YADOMS_LOG(information) << "\tLog path = " << m_startupOptions->getLogPath();
-         YADOMS_LOG(information) << "\tWeb server port number = " << m_startupOptions->getWebServerPortNumber();
-         YADOMS_LOG(information) << "\tSSL activated = " << m_startupOptions->getIsWebServerUseSSL();
-         YADOMS_LOG(information) << "\tSSL Web server port number = " << m_startupOptions->getSSLWebServerPortNumber();
-         YADOMS_LOG(information) << "\tWeb server ip = " << m_startupOptions->getWebServerIPAddress();
-         YADOMS_LOG(information) << "\tWeb server path = " << m_startupOptions->getWebServerInitialPath();
-         YADOMS_LOG(information) << "\tDatabase engine = " << m_startupOptions->getDatabaseEngine();
+      YADOMS_LOG(information) << "Startup options :";
+      YADOMS_LOG(information) << "\tLog level = " << _startupOptions->getLogLevel();
+      YADOMS_LOG(information) << "\tLog path = " << _startupOptions->getLogPath();
+      YADOMS_LOG(information) << "\tWeb server port number = " << _startupOptions->getWebServerPortNumber();
+      YADOMS_LOG(information) << "\tSSL activated = " << _startupOptions->getIsWebServerUseHttps();
+      YADOMS_LOG(information) << "\tSSL Web server port number = " << _startupOptions->getSslWebServerPortNumber();
+      YADOMS_LOG(information) << "\tWeb server ip = " << _startupOptions->getWebServerIpAddress();
+      YADOMS_LOG(information) << "\tWeb server path = " << _startupOptions->getWebServerInitialPath();
+      YADOMS_LOG(information) << "\tDatabase engine = " << _startupOptions->getDatabaseEngine();
 
-         switch (m_startupOptions->getDatabaseEngine())
-         {
-         case startupOptions::EDatabaseEngine::kSqliteValue:
-            YADOMS_LOG(information) << "\t\tSqlite Database path = " << m_startupOptions->getDatabaseSqliteFile();
-            break;
-         case startupOptions::EDatabaseEngine::kPostgresqlValue:
-            YADOMS_LOG(information) << "\t\tPostgresql host = " << m_startupOptions->getDatabasePostgresqlHost() << ":"
-               << m_startupOptions->getDatabasePostgresqlPort();
-            YADOMS_LOG(information) << "\t\tPostgresql database = " << m_startupOptions->getDatabasePostgresqlDbName();
-            YADOMS_LOG(information) << "\t\tPostgresql login = " << m_startupOptions->getDatabasePostgresqlLogin();
-            break;
-         default:
-            YADOMS_LOG(error) << "\t\tUnsupported database engine" << m_startupOptions->getDatabaseEngine();
-            break;
-         }
+      switch (_startupOptions->getDatabaseEngine())
+      {
+      case startupOptions::EDatabaseEngine::kSqliteValue:
+         YADOMS_LOG(information) << "\t\tSqlite Database path = " << _startupOptions->getDatabaseSqliteFile();
+         break;
+      case startupOptions::EDatabaseEngine::kPostgresqlValue:
+         YADOMS_LOG(information) << "\t\tPostgresql host = " << _startupOptions->getDatabasePostgresqlHost() << ":"
+            << _startupOptions->getDatabasePostgresqlPort();
+         YADOMS_LOG(information) << "\t\tPostgresql database = " << _startupOptions->getDatabasePostgresqlDbName();
+         YADOMS_LOG(information) << "\t\tPostgresql login = " << _startupOptions->getDatabasePostgresqlLogin();
+         break;
+      default:
+         YADOMS_LOG(error) << "\t\tUnsupported database engine" << _startupOptions->getDatabaseEngine();
+         break;
+      }
 
+      if (_startupOptions->getNoPasswordFlag())
+         YADOMS_LOG(information) << "\tnoPassword = true";
+      YADOMS_LOG(information) << "********************************************************************";
 
-         if (m_startupOptions->getNoPasswordFlag())
-            YADOMS_LOG(information) << "\tnoPassword = true";
-         YADOMS_LOG(information) << "********************************************************************";
+      // Register services in serviceLocator
+      shared::CServiceLocator::instance().push<const startupOptions::IStartupOptions>(_startupOptions);
+      shared::CServiceLocator::instance().push<IRunningInformation>(runningInformation);
 
-         //register Services in serviceLocator
-         shared::CServiceLocator::instance().push<const startupOptions::IStartupOptions>(m_startupOptions);
-         shared::CServiceLocator::instance().push<IRunningInformation>(m_runningInformation);
+      // Configure stop handler (Windows SCM stop is handled directly by CServiceManager)
+      enum
+      {
+         kTerminationRequested = shared::event::kUserFirstId
+      };
+      auto stopRequestEventHandler = boost::make_shared<shared::event::CEventHandler>();
+      auto stopHandler = boost::make_shared<shared::process::CApplicationStopHandler>(false);
+      stopHandler->setApplicationStopHandler([stopRequestEventHandler, stoppedEventHandler]() -> bool
+      {
+         // Ask for application stop and wait for application full stop
+         YADOMS_LOG(debug) << "Receive termination request";
+         stopRequestEventHandler->postEvent(kTerminationRequested);
+         const auto stopSuccess = stoppedEventHandler->waitForEvents(
+            shared::debug::CDebugger::isAvailable()
+               ? boost::posix_time::time_duration(boost::date_time::pos_infin)
+               : boost::posix_time::seconds(30)) == kApplicationFullyStopped;
+         if (!stopSuccess)
+            YADOMS_LOG(error) << "Fail to wait the app end event";
+         return stopSuccess;
+      });
 
-         //configure the Poco ErrorHandler
-         CErrorHandler eh;
-         const auto oldErrorHandler = Poco::ErrorHandler::set(&eh);
-
-         //configure stop handler
-         enum
-         {
-            kTerminationRequested = shared::event::kUserFirstId
-         };
-         auto stopRequestEventHandler = boost::make_shared<shared::event::CEventHandler>();
-         auto stopHandler = boost::make_shared<shared::process::CApplicationStopHandler>(
-            m_startupOptions->getIsRunningAsService());
-         stopHandler->setApplicationStopHandler([stopRequestEventHandler, stoppedEventHandler]() -> bool
-         {
-            // Ask for application stop and wait for application full stop
-            YADOMS_LOG(debug) << "Receive termination request";
-            stopRequestEventHandler->postEvent(kTerminationRequested);
-            const auto stopSuccess = stoppedEventHandler->waitForEvents(boost::posix_time::seconds(30)) ==
-               kApplicationFullyStopped;
-            if (!stopSuccess)
-               YADOMS_LOG(error) << "Fail to wait the app end event";
-            return stopSuccess;
-         });
-
-         //create supervisor
-         CSupervisor supervisor(m_pathProvider,
+      {
+         CSupervisor supervisor(_pathProvider,
                                 YadomsVersion);
-         Poco::Thread supervisorThread("Supervisor");
-         supervisorThread.start(supervisor);
+
+         if (notifyReady)
+            notifyReady();
 
          //
          // Yadoms is running
@@ -259,25 +293,15 @@ int CYadomsServer::main(const ArgVec&)
          // Wait for stop
          YADOMS_LOG(debug) << "Yadoms is running";
          while (stopRequestEventHandler->waitForEvents() != kTerminationRequested)
-         {
             YADOMS_LOG(warning) << "Wrong application stop event received : " << stopRequestEventHandler->getEventId();
-         }
 
          YADOMS_LOG(information) << "Receive termination request : ask supervisor to stop...";
-         supervisor.requestToStop();
-         supervisorThread.join();
-         YADOMS_LOG(debug) << "Supervisor stopped";
-
-         //restore Poco ErrorHandler
-         Poco::ErrorHandler::set(oldErrorHandler);
       }
+      YADOMS_LOG(debug) << "Supervisor stopped";
 
-      if (!m_helpRequested)
-      {
-         YADOMS_LOG(information) << "Yadoms is stopped";
-      }
+      YADOMS_LOG(information) << "Yadoms is stopped";
       stoppedEventHandler->postEvent(kApplicationFullyStopped);
-      return EXIT_OK;
+      return EXIT_SUCCESS;
    }
    catch (...)
    {

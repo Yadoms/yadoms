@@ -13,6 +13,8 @@
 #include "internalPlugin/Information.h"
 #include <shared/process/NativeExecutableCommandLine.h>
 #include <shared/process/Process.h>
+
+#include <utility>
 #include "logging/YadomsSubModuleProcessLogger.h"
 
 
@@ -20,10 +22,12 @@ namespace pluginSystem
 {
    CFactory::CFactory(boost::shared_ptr<const IPathProvider> pathProvider,
                       const shared::versioning::CSemVer& yadomsVersion,
-                      const boost::shared_ptr<shared::ILocation> location)
+                      const boost::shared_ptr<shared::ILocation>& location,
+                      bool developerMode)
       : m_yadomsVersion(yadomsVersion),
-        m_pathProvider(pathProvider),
-        m_location(location)
+        m_pathProvider(std::move(pathProvider)),
+        m_location(location),
+        m_developerMode(developerMode)
    {
    }
 
@@ -81,8 +85,8 @@ namespace pluginSystem
 
    boost::shared_ptr<IInstance> CFactory::createInternalPluginInstance(
       boost::shared_ptr<const database::entities::CPlugin> instanceData,
-      boost::shared_ptr<database::IDataProvider> dataProvider,
-      boost::shared_ptr<dataAccessLayer::IDataAccessLayer> dataAccessLayer,
+      const boost::shared_ptr<database::IDataProvider>& dataProvider,
+      const boost::shared_ptr<dataAccessLayer::IDataAccessLayer>& dataAccessLayer,
       boost::shared_ptr<IQualifier> qualifier,
       boost::function1<void, int> onPluginsStoppedFct) const
    {
@@ -92,8 +96,8 @@ namespace pluginSystem
                                                              pluginInformation,
                                                              dataProvider,
                                                              dataAccessLayer,
-                                                             qualifier,
-                                                             onPluginsStoppedFct);
+                                                             std::move(qualifier),
+                                                             std::move(onPluginsStoppedFct));
 
       auto apiImplementation = createApiPluginImplementation(pluginInformation,
                                                              instanceData,
@@ -107,12 +111,12 @@ namespace pluginSystem
                                                            instanceStateHandler);
    }
 
-   boost::filesystem::path CFactory::pluginLogFile(int instanceId) const
+   std::filesystem::path CFactory::pluginLogFile(int instanceId) const
    {
       return m_pathProvider->pluginsLogPath() / std::to_string(instanceId) / "plugin.log";
    }
 
-   boost::filesystem::path CFactory::pluginDataPath(int instanceId) const
+   std::filesystem::path CFactory::pluginDataPath(int instanceId) const
    {
       auto pluginDataPath(m_pathProvider->pluginsDataPath() / std::to_string(instanceId));
 
@@ -127,8 +131,8 @@ namespace pluginSystem
       boost::shared_ptr<const database::entities::CPlugin> instanceData,
       boost::shared_ptr<const shared::plugin::information::IInformation>
       pluginInformation,
-      boost::shared_ptr<database::IDataProvider> dataProvider,
-      boost::shared_ptr<dataAccessLayer::IDataAccessLayer> dataAccessLayer,
+      const boost::shared_ptr<database::IDataProvider>& dataProvider,
+      const boost::shared_ptr<dataAccessLayer::IDataAccessLayer>& dataAccessLayer,
       boost::shared_ptr<IQualifier> qualifier,
       boost::function1<void, int> onPluginsStoppedFct) const
    {
@@ -144,7 +148,7 @@ namespace pluginSystem
    }
 
    boost::shared_ptr<shared::process::ICommandLine> CFactory::createCommandLine(
-      const boost::shared_ptr<const shared::plugin::information::IInformation> pluginInformation,
+      const boost::shared_ptr<const shared::plugin::information::IInformation>& pluginInformation,
       const std::string& messageQueueId) const
    {
       std::vector<std::string> args;
@@ -186,7 +190,7 @@ namespace pluginSystem
       boost::shared_ptr<const database::entities::CPlugin> instanceData,
       boost::shared_ptr<IInstanceStateHandler> instanceStateHandler,
       boost::shared_ptr<database::IDataProvider> dataProvider,
-      boost::shared_ptr<dataAccessLayer::IDataAccessLayer> dataAccessLayer) const
+      const boost::shared_ptr<dataAccessLayer::IDataAccessLayer>& dataAccessLayer) const
    {
       return boost::make_shared<CYPluginApiImplementation>(pluginInformation,
                                                            instanceData,
@@ -208,21 +212,21 @@ namespace pluginSystem
       boost::shared_ptr<dataAccessLayer::IDataAccessLayer> dataAccessLayer) const
    {
       auto apiImplementation =
-         createApiPluginImplementation(pluginInformation,
-                                       instanceData,
-                                       instanceStateHandler,
-                                       dataProvider,
+         createApiPluginImplementation(std::move(pluginInformation),
+                                       std::move(instanceData),
+                                       std::move(instanceStateHandler),
+                                       std::move(dataProvider),
                                        dataAccessLayer);
 
       return boost::make_shared<CIpcAdapter>(apiImplementation);
    }
 
-   bool CFactory::isValidPlugin(const boost::filesystem::path& directory) const
+   bool CFactory::isValidPlugin(const std::filesystem::path& directory) const
    {
       // Check if plugin is a native executable plugin
       const auto expectedExecutableName(shared::CExecutable::ToFileName(directory.filename().string()));
 
-      for (boost::filesystem::directory_iterator fileIterator(directory); fileIterator != boost::filesystem::
+      for (std::filesystem::directory_iterator fileIterator(directory); fileIterator != std::filesystem::
            directory_iterator(); ++fileIterator)
       {
          if (is_regular_file(fileIterator->status()) && // It's a file...
@@ -234,18 +238,18 @@ namespace pluginSystem
       return false;
    }
 
-   std::vector<boost::filesystem::path> CFactory::findPluginDirectories() const
+   std::vector<std::filesystem::path> CFactory::findPluginDirectories() const
    {
       // Look for all subdirectories in plugin path directory, where it contains library with same name,
       // for example a sub-directory "fakePlugin" containing a "fakePlugin.dll|so" file
-      std::vector<boost::filesystem::path> pluginDirectories;
+      std::vector<std::filesystem::path> pluginDirectories;
 
       if (exists(m_pathProvider->pluginsPath()) && is_directory(
          m_pathProvider->pluginsPath()))
       {
          // Check all subdirectories in plugin path
-         for (boost::filesystem::directory_iterator subDirIterator(m_pathProvider->pluginsPath());
-              subDirIterator != boost::filesystem::directory_iterator();
+         for (std::filesystem::directory_iterator subDirIterator(m_pathProvider->pluginsPath());
+              subDirIterator != std::filesystem::directory_iterator();
               ++subDirIterator)
          {
             if (is_directory(subDirIterator->status()) && isValidPlugin(subDirIterator->path()))
@@ -260,26 +264,30 @@ namespace pluginSystem
    {
       AvailablePluginMap availablePlugins;
 
-      auto pluginDirectories = findPluginDirectories();
+      const auto pluginDirectories = findPluginDirectories();
 
-      for (auto pluginDirectory = pluginDirectories.begin();
-           pluginDirectory != pluginDirectories.end(); ++pluginDirectory)
+      for (auto& pluginDirectory : pluginDirectories)
       {
          try
          {
             // Get information for current found plugin
-            const auto pluginName = pluginDirectory->filename().string();
+            const auto pluginName = pluginDirectory.filename().string();
 
             const auto pluginInformation = createInformation(pluginName);
-            if (pluginInformation->isSupportedOnThisPlatform())
+            if (!pluginInformation->isSupportedOnThisPlatform())
             {
-               availablePlugins[pluginName] = pluginInformation;
-               YADOMS_LOG(information) << "Plugin " << pluginName << " found";
+               YADOMS_LOG(debug) << "Plugin " << pluginName << " found but unsupported on this platform";
+               continue;
             }
-            else
+
+            if (!m_developerMode && boost::starts_with(pluginName, "dev-"))
             {
-               YADOMS_LOG(warning) << "Plugin " << pluginName << " found but unsupported on this platform";
+               YADOMS_LOG(debug) << "Plugin " << pluginName << " for debug purpose only (need developper mode enable)";
+               continue;
             }
+
+            availablePlugins[pluginName] = pluginInformation;
+            YADOMS_LOG(information) << "Plugin " << pluginName << " found";
          }
          catch (CInvalidPluginException& e)
          {

@@ -53,9 +53,9 @@ namespace automation
          ///\param[in] scriptLogPath      The script log path
          //-----------------------------------------------------    
          virtual void startScript(int scriptInstanceId,
-                                  const boost::filesystem::path& scriptPath,
+                                  const std::filesystem::path& scriptPath,
                                   const std::string& yScriptApiId,
-                                  const boost::filesystem::path& scriptLogPath) const = 0;
+                                  const std::filesystem::path& scriptLogPath) const = 0;
 
          //-----------------------------------------------------
          ///\brief               Stop the script
@@ -69,7 +69,7 @@ namespace automation
          ///\param[in] scriptLogPath      The script instance ID to purge log (needed when rule is not running)
          //-----------------------------------------------------    
          virtual void purgeScriptLog(int scriptInstanceId,
-                                     const boost::filesystem::path& scriptLogPath) const = 0;
+                                     const std::filesystem::path& scriptLogPath) const = 0;
       };
    }
 } // namespace automation::interpreter

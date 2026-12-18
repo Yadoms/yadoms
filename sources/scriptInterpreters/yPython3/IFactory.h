@@ -16,10 +16,10 @@ public:
 
    virtual boost::shared_ptr<IPythonExecutable> createPythonExecutable(const std::string& pythonForcedPath) const = 0;
    virtual boost::shared_ptr<shared::process::IProcess> createScriptProcess(int scriptInstanceId,
-                                                                            const boost::filesystem::path& scriptPath,
+                                                                            const std::filesystem::path& scriptPath,
                                                                             boost::shared_ptr<IPythonExecutable> pythonExecutable,
-                                                                            const boost::filesystem::path& interpreterPath,
+                                                                            const std::filesystem::path& interpreterPath,
                                                                             const std::string& scriptApiId,
-                                                                            const boost::filesystem::path& scriptLogPath,
+                                                                            const std::filesystem::path& scriptLogPath,
                                                                             boost::function3<void, bool, int, const std::string&> onInstanceStateChangedFct) const = 0;
 };

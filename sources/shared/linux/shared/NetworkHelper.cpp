@@ -3,12 +3,12 @@
 #include "../../shared/exception/Exception.hpp"
 #include "../../shared/Log.h"
 #include "NetworkHelper.h"
-#include <sys/types.h>
-#include <sys/socket.h>
-#include <netinet/in.h>
 #include <arpa/inet.h>
-#include <net/if.h>
 #include <ifaddrs.h>
+#include <memory>
+#include <net/if.h>
+#include <sys/socket.h>
+#include <sys/types.h>
 
 namespace shared
 {
@@ -21,56 +21,56 @@ CNetworkHelper::~CNetworkHelper()
 {
 }
 
+std::vector<CNetworkInterface> CNetworkHelper::getNetworkInterfaces()
+{
+   struct ifaddrs* rawInterfaces = nullptr;
+   if (getifaddrs(&rawInterfaces) != 0)
+      throw exception::CException("Unable to list local network interfaces");
+
+   const std::unique_ptr<ifaddrs, decltype(&freeifaddrs)> interfaces(rawInterfaces, &freeifaddrs);
+   std::vector<CNetworkInterface> result;
+   for (auto* interface = interfaces.get(); interface; interface = interface->ifa_next)
+   {
+      if (!interface->ifa_addr || !(interface->ifa_flags & IFF_UP))
+         continue;
+
+      char addressBuffer[INET6_ADDRSTRLEN] = {};
+      const auto family = interface->ifa_addr->sa_family;
+      const void* address = nullptr;
+      if (family == AF_INET)
+         address = &reinterpret_cast<const sockaddr_in*>(interface->ifa_addr)->sin_addr;
+      else if (family == AF_INET6)
+         address = &reinterpret_cast<const sockaddr_in6*>(interface->ifa_addr)->sin6_addr;
+      else
+         continue;
+
+      if (!inet_ntop(family, address, addressBuffer, sizeof(addressBuffer)))
+         throw exception::CException("Unable to format network interface address");
+
+      boost::system::error_code error;
+      auto parsedAddress = boost::asio::ip::make_address(addressBuffer, error);
+      if (error)
+         throw exception::CException("Unable to parse network interface address " + std::string(addressBuffer) + ": " + error.message());
+      if (family == AF_INET6)
+      {
+         auto addressV6 = parsedAddress.to_v6();
+         addressV6.scope_id(reinterpret_cast<const sockaddr_in6*>(interface->ifa_addr)->sin6_scope_id);
+         parsedAddress = addressV6;
+      }
+
+      result.push_back({interface->ifa_name, interface->ifa_name, parsedAddress});
+   }
+   return result;
+}
+
 std::vector<boost::asio::ip::address> CNetworkHelper::getLocalIps()
 {
    std::vector<boost::asio::ip::address> result;
-   struct ifaddrs *myaddrs, *ifa;
-   void *in_addr;
-
-   if(getifaddrs(&myaddrs) != 0)
-       throw exception::CException("Unable to list local IPs");
-
-   for (ifa = myaddrs; ifa != NULL; ifa = ifa->ifa_next)
+   for (const auto& interface : getNetworkInterfaces())
    {
-      if (ifa->ifa_addr == NULL)
-          continue;
-      if (!(ifa->ifa_flags & IFF_UP))
-          continue;
-
-      switch (ifa->ifa_addr->sa_family)
-      {
-          case AF_INET:
-          {
-              struct sockaddr_in *s4 = (struct sockaddr_in *)ifa->ifa_addr;
-              in_addr = &s4->sin_addr;
-               
-              //we convert in_addr to string
-              char str[INET_ADDRSTRLEN];
-
-              if (!inet_ntop(AF_INET, in_addr, str, INET_ADDRSTRLEN))
-                 throw exception::CException("Unable to get IP object from in_addr object");
-                  
-              boost::system::error_code ec;
-              boost::asio::ip::address addr = boost::asio::ip::make_address(str, ec);
-              if (ec)
-                 throw exception::CException("Unable to get IP object from ip string : " + std::string(str) + ": " + ec.message());
-               
-              result.push_back(addr);
-              break;
-          }
-
-          case AF_INET6:
-          {
-              //we don't manage ipv6
-              break;
-          }
-
-           default:
-             continue;
-       }
+      if (interface.address.is_v4())
+         result.push_back(interface.address);
    }
-
-   freeifaddrs(myaddrs);
    return result;
 }
 

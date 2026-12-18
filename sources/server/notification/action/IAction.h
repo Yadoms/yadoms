@@ -1,31 +1,23 @@
 #pragma once
 
-namespace notification
+namespace notification::action
 {
-   namespace action
-   {
-      //-----------------------------
-      ///\brief Interface for notification Action
+   //-----------------------------
+   ///\brief Interface for notification Action
       ///\template T The notification content type
-      //-----------------------------
-      template <class T>
-      class IAction
+   //-----------------------------
+   template <class T>
+   class IAction
+   {
+   public:
+      virtual ~IAction()
       {
-      public:
-         //-----------------------------
-         ///\brief Destructor
-         //-----------------------------
-         virtual ~IAction()
-         {
-         }
+      }
 
-         //-----------------------------
-         ///\brief Send notification
+      //-----------------------------
+      ///\brief Send notification
          ///\param [in] notification  The notification to send
-         //-----------------------------
-         virtual void sendNotification(boost::shared_ptr<T> notification) = 0;
-      };
-   } // namespace action
-} // namespace notification
-
-
+      //-----------------------------
+      virtual void sendNotification(boost::shared_ptr<T> notification) = 0;
+   };
+}

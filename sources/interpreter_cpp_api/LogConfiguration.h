@@ -1,7 +1,4 @@
 #pragma once
-#include <Poco/PatternFormatter.h>
-#include <Poco/FormattingChannel.h>
-#include <Poco/FileChannel.h>
 
 namespace interpreter_cpp_api
 {
@@ -15,11 +12,7 @@ namespace interpreter_cpp_api
       virtual ~CLogConfiguration();
 
       void configure(const std::string& logLevel,
-                     boost::filesystem::path& logfilepath);
-   private:
-      Poco::AutoPtr<Poco::PatternFormatter> m_patternFormatter;
-      Poco::AutoPtr<Poco::FormattingChannel> m_formattingFileChannel;
-      Poco::AutoPtr<Poco::FileChannel> m_fileChannel;
+                     std::filesystem::path& logfilepath);
    };
 } // namespace interpreter_cpp_api
 

@@ -85,7 +85,7 @@ inline bool COpenZWaveNodeKeywordBase::realSendCommand(const T& data)
 {
 	try
 	{
-		std::string s = (boost::format("%1%") % data).str();
+		std::string s = fmt::format("{}", data);
 		return OpenZWave::Manager::Get()->SetValue(m_valueId, s);
 	}
 	catch (OpenZWave::OZWException& ex)
@@ -164,7 +164,7 @@ inline bool COpenZWaveNodeKeywordBase::realSendCommand(const bool& data)
 		}
 		case OpenZWave::ValueID::ValueType_String:
 		{
-			return OpenZWave::Manager::Get()->SetValue(m_valueId, (boost::format("%1%") % data).str());
+			return OpenZWave::Manager::Get()->SetValue(m_valueId, fmt::format("{}", data));
 		}
 		default:
 			YADOMS_LOG(error) << "Fail to send command from 'bool' to OpenZWave::ValueID::ValueType =" << (int)(m_valueId.GetType());
@@ -215,7 +215,7 @@ inline bool COpenZWaveNodeKeywordBase::realSendCommand(const std::uint8_t& data)
 		}
 		case OpenZWave::ValueID::ValueType_String:
 		{
-			return OpenZWave::Manager::Get()->SetValue(m_valueId, (boost::format("%1%") % data).str());
+			return OpenZWave::Manager::Get()->SetValue(m_valueId, fmt::format("{}", data));
 		}
 		default:
 			YADOMS_LOG(error) << "Fail to send command from 'UInt8' to OpenZWave::ValueID::ValueType =" << (int)(m_valueId.GetType());
@@ -273,7 +273,7 @@ inline bool COpenZWaveNodeKeywordBase::realSendCommand(const std::int16_t& data)
 		}
 		case OpenZWave::ValueID::ValueType_String:
 		{
-			return OpenZWave::Manager::Get()->SetValue(m_valueId, (boost::format("%1%") % data).str());
+			return OpenZWave::Manager::Get()->SetValue(m_valueId, fmt::format("{}", data));
 		}
 		default:
 			YADOMS_LOG(error) << "Fail to send command from 'Int16' to OpenZWave::ValueID::ValueType =" << (int)(m_valueId.GetType());
@@ -331,7 +331,7 @@ inline bool COpenZWaveNodeKeywordBase::realSendCommand(const std::int32_t& data)
 		}
 		case OpenZWave::ValueID::ValueType_String:
 		{
-			return OpenZWave::Manager::Get()->SetValue(m_valueId, (boost::format("%1%") % data).str());
+			return OpenZWave::Manager::Get()->SetValue(m_valueId, fmt::format("{}", data));
 		}
 		default:
 			YADOMS_LOG(error) << "Fail to send command from 'Int32' to OpenZWave::ValueID::ValueType =" << (int)(m_valueId.GetType());
@@ -401,7 +401,7 @@ inline bool COpenZWaveNodeKeywordBase::realSendCommand(const float& data)
 		}
 		case OpenZWave::ValueID::ValueType_String:
 		{
-			return OpenZWave::Manager::Get()->SetValue(m_valueId, (boost::format("%1%") % data).str());
+			return OpenZWave::Manager::Get()->SetValue(m_valueId, fmt::format("{}", data));
 		}
 		default:
 			YADOMS_LOG(error) << "Fail to send command from 'float' to OpenZWave::ValueID::ValueType =" << (int)(m_valueId.GetType());

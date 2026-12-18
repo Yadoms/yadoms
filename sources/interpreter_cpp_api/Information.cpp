@@ -60,7 +60,7 @@ namespace interpreter_cpp_api
       return boost::make_shared<const shared::CDataContainer>(m_buffer->packagefilecontent());
    }
 
-   const boost::filesystem::path& CInformation::getPath() const
+   const std::filesystem::path& CInformation::getPath() const
    {
       return m_path;
    }

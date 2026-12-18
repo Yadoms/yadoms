@@ -7,7 +7,7 @@ namespace owfs
 {
    namespace io
    {
-      CDualAddressableSwitchPlus1kMemory::CDualAddressableSwitchPlus1kMemory(const boost::filesystem::path& devicePath)
+      CDualAddressableSwitchPlus1kMemory::CDualAddressableSwitchPlus1kMemory(const std::filesystem::path& devicePath)
          :m_devicePath(devicePath)
       {
       }
@@ -18,7 +18,7 @@ namespace owfs
 
       unsigned int CDualAddressableSwitchPlus1kMemory::nbChannels() const
       {
-         boost::filesystem::path readPath = m_devicePath / boost::filesystem::path("channels");
+         std::filesystem::path readPath = m_devicePath / std::filesystem::path("channels");
          std::string readValue = CCommon::read(readPath);
 
          if (readValue.empty())
@@ -31,7 +31,7 @@ namespace owfs
          std::string filename("sensed.");
          filename.append(1, 'A' + unit);
 
-         boost::filesystem::path readPath = m_devicePath / boost::filesystem::path(filename);
+         std::filesystem::path readPath = m_devicePath / std::filesystem::path(filename);
          std::string readValue = CCommon::read(readPath);
 
          // Caution : read value correspond to voltage level, inverted from the transistor state
@@ -44,7 +44,7 @@ namespace owfs
          std::string filename("PIO.");
          filename.append(1, 'A' + unit);
 
-         boost::filesystem::path writePath = m_devicePath / boost::filesystem::path(filename);
+         std::filesystem::path writePath = m_devicePath / std::filesystem::path(filename);
          CCommon::write(writePath, state ? "1" : "0");
       }
    }

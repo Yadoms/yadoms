@@ -15,7 +15,7 @@ namespace owfs
          /// \brief	Constructor
          /// \param[in]	devicePath Device path
          //--------------------------------------------------------------
-         explicit CQuadAdConverter(const boost::filesystem::path& devicePath);
+         explicit CQuadAdConverter(const std::filesystem::path& devicePath);
 
          //--------------------------------------------------------------
          /// \brief	Destructor
@@ -31,7 +31,7 @@ namespace owfs
          //--------------------------------------------------------------
          /// \brief	OWFS device path
          //--------------------------------------------------------------
-         const boost::filesystem::path m_devicePath;
+         const std::filesystem::path m_devicePath;
       };
    }
 } // namespace owfs::io

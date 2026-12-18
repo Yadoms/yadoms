@@ -6,8 +6,8 @@ namespace owfs
 {
    namespace io
    {
-      CMicrolanCoupler::CMicrolanCoupler(const boost::filesystem::path& devicePath)
-         :m_devicePath(devicePath / boost::filesystem::path("control"))
+      CMicrolanCoupler::CMicrolanCoupler(const std::filesystem::path& devicePath)
+         :m_devicePath(devicePath / std::filesystem::path("control"))
       {
       }
 

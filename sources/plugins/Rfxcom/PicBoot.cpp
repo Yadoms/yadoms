@@ -37,11 +37,12 @@
 #include "PicBootReceiveBufferHandler.h"
 #include "PicBootPacketControlCharacters.h"
 #include <shared/Log.h>
+#include <shared/communication/BufferLoggerFactory.hpp>
 
 
 enum EBootLoaderCommand : unsigned char
 {
-   kCommandReadVer= 0,
+   kCommandReadVer = 0,
    kCommandReadPm = 1,
    kCommandWritePm = 2,
    kCommandErasePm = 3,
@@ -63,24 +64,24 @@ CPicBoot::CPicBoot(const std::string& comPort,
                    boost::posix_time::time_duration readTimeOut,
                    const unsigned int maxRetrys)
    : m_port(boost::make_shared<shared::communication::CAsyncSerialPort>(
-        comPort,
-        boost::asio::serial_port_base::baud_rate(38400))),
-     m_logger("debug"),
-     m_maxRetrys(maxRetrys)
+      comPort,
+      boost::asio::serial_port_base::baud_rate(38400))),
+   _logger(shared::communication::CBufferLoggerFactory::makeBufferLogger({ "debug" })),
+   m_maxRetrys(maxRetrys)
 {
    m_port->subscribeForConnectionEvents(m_eventHandler, kEvtPicBootPortConnection);
 
    auto receiveBufferHandler = boost::make_shared<CPicBootReceiveBufferHandler>(m_eventHandler,
                                                                                 kEvtPicBootPortDataReceived,
                                                                                 readTimeOut,
-                                                                                m_logger);
+                                                                                _logger);
    m_port->setReceiveBufferHandler(receiveBufferHandler);
 
    m_port->start();
 
-   if (! (m_eventHandler.waitForEvents(boost::posix_time::seconds(10)) == kEvtPicBootPortConnection
-      && m_eventHandler.getEventData<boost::shared_ptr<shared::communication::CAsyncPortConnectionNotification>>()->
-                        isConnected()))
+   if (!(m_eventHandler.waitForEvents(boost::posix_time::seconds(10)) == kEvtPicBootPortConnection
+         && m_eventHandler.getEventData<boost::shared_ptr<shared::communication::CAsyncPortConnectionNotification>>()->
+         isConnected()))
       throw std::runtime_error("Unable to open serial port");
 
    receiveBufferHandler->flush();
@@ -97,12 +98,10 @@ void CPicBoot::setPicConfiguration(const boost::shared_ptr<picConfigurations::IP
    //Limit to 1 to 3 bytes per addr
    if (!m_picConfiguration->bytesPerAddr())
       throw std::invalid_argument(
-         (boost::format("CPicBoot::setPicConfiguration : bytes per address value too small %1%") % m_picConfiguration->
-            bytesPerAddr()).str());
+         fmt::format("CPicBoot::setPicConfiguration : bytes per address value too small {}", m_picConfiguration->bytesPerAddr()));
    if (m_picConfiguration->bytesPerAddr() > 3)
       throw std::invalid_argument(
-         (boost::format("CPicBoot::setPicConfiguration : bytes per address value too big %1%") % m_picConfiguration->
-            bytesPerAddr()).str());
+         fmt::format("CPicBoot::setPicConfiguration : bytes per address value too big {}", m_picConfiguration->bytesPerAddr()));
 }
 
 boost::shared_ptr<std::vector<unsigned char>> CPicBoot::readPic(const EMemoryKind memory,
@@ -123,13 +122,12 @@ boost::shared_ptr<std::vector<unsigned char>> CPicBoot::readPic(const EMemoryKin
       command = kCommandReadCfg;
       break;
    default:
-      throw std::runtime_error((boost::format("CPicBoot::readPic : Invalid memory kind : %1%") % memory).str());
+      throw std::runtime_error(fmt::format("CPicBoot::readPic : Invalid memory kind : {}", static_cast<int>(memory)));
    }
 
    if (nbBytesToRead / m_picConfiguration->readBlockSize() > kMaxPacket)
       throw std::invalid_argument(
-         (boost::format("CPicBoot::readPic : packet too big %1%, expected %2% max") % (nbBytesToRead /
-            m_picConfiguration->readBlockSize()) % kMaxPacket).str());
+         fmt::format("CPicBoot::readPic : packet too big {}, expected {} max", (nbBytesToRead / m_picConfiguration->readBlockSize()), static_cast<int>(kMaxPacket)));
 
    auto messageToSend = boost::make_shared<std::vector<unsigned char>>();
 
@@ -145,8 +143,7 @@ boost::shared_ptr<std::vector<unsigned char>> CPicBoot::readPic(const EMemoryKin
    // Remove header from answer
    if (receivedMessage->size() < 6)
       throw std::invalid_argument(
-         (boost::format("CPicBoot::readPic : received message too small %1%, expected 6 min") % receivedMessage->size())
-         .str());
+         fmt::format("CPicBoot::readPic : received message too small {}, expected 6 min", receivedMessage->size()));
 
    return boost::make_shared<std::vector<unsigned char>>(receivedMessage->begin() + 5,
                                                          receivedMessage->end());
@@ -168,18 +165,18 @@ unsigned int CPicBoot::readPicDeviceId()
 
    if (receivedMessage->size() != 9)
       throw std::runtime_error(
-         (boost::format("CPicBoot::readPicDeviceId : answer message has bad size (%1%), expected (%2%)") %
-            receivedMessage->size() % 9).str());
+         fmt::format("CPicBoot::readPicDeviceId : answer message has bad size ({}), expected ({})",
+          receivedMessage->size(), 9));
 
    if (receivedMessage->at(0) != kCommandReadPm || receivedMessage->at(1) != 0x01)
       throw std::runtime_error("CPicBoot::readPicDeviceId : wrong message answer (inconsistent header)");
 
    const auto deviceIdAddressReceived = receivedMessage->at(2) + (receivedMessage->at(3) << 8) + (receivedMessage->at(4)
-      << 16);
+                                                                                                  << 16);
    if (deviceIdAddressReceived != DeviceIdAddress)
       throw std::runtime_error(
-         (boost::format("CPicBoot::readPicDeviceId : wrong received address %1$#06x, expected %2$#06x") %
-            deviceIdAddressReceived % DeviceIdAddress).str());
+         fmt::format("CPicBoot::readPicDeviceId : wrong received address {:#06x}, expected {:#06x}",
+          deviceIdAddressReceived, DeviceIdAddress));
 
    return receivedMessage->at(5) + (receivedMessage->at(6) << 8);
 }
@@ -196,8 +193,8 @@ std::string CPicBoot::readPicVersion()
 
    if (receivedMessage->size() != 4)
       throw std::runtime_error(
-         (boost::format("CPicBoot::readPicVersion : answer message has bad size (%1%), expected (%2%)") %
-            receivedMessage->size() % 4).str());
+         fmt::format("CPicBoot::readPicVersion : answer message has bad size ({}), expected ({})",
+          receivedMessage->size(), 4));
 
    if (receivedMessage->at(0) != kCommandReadVer || receivedMessage->at(1) != 0x02)
       throw std::runtime_error("CPicBoot::readPicVersion : wrong message answer (inconsistent header)");
@@ -228,24 +225,23 @@ void CPicBoot::writePic(const EMemoryKind memory,
       command = kCommandWriteCfg;
       break;
    default:
-      throw std::runtime_error((boost::format("CPicBoot::writePic : Invalid memory kind : %1%") % memory).str());
+      throw std::runtime_error(fmt::format("CPicBoot::writePic : Invalid memory kind : {}", static_cast<int>(memory)));
    }
 
    if (blockData.size() / m_picConfiguration->writeBlockSize() > kMaxPacket - 6)
       throw std::invalid_argument(
-         (boost::format("CPicBoot::writePic : packet too big %1%, expected %2% max") % (blockData.size() /
-            m_picConfiguration->writeBlockSize()) % (kMaxPacket - 6)).str());
+         fmt::format("CPicBoot::writePic : packet too big {}, expected {} max", (blockData.size() / m_picConfiguration->writeBlockSize()), (kMaxPacket - 6)));
 
    if (blockAddress * m_picConfiguration->bytesPerAddr() % m_picConfiguration->writeBlockSize())
       throw std::invalid_argument(
-         (boost::format(
-            "CPicBoot::writePic : packet bad aligned, bytes number (%1%) is not a multiple of block size (%2%)") % (
-            blockAddress * m_picConfiguration->bytesPerAddr()) % m_picConfiguration->writeBlockSize()).str());
+         fmt::format(
+            "CPicBoot::writePic : packet bad aligned, bytes number ({}) is not a multiple of block size ({})",
+               (blockAddress * m_picConfiguration->bytesPerAddr()), m_picConfiguration->writeBlockSize()));
    if (blockData.size() % m_picConfiguration->writeBlockSize())
       throw std::invalid_argument(
-         (boost::format(
-               "CPicBoot::writePic : packet bad aligned, data size (%1%) is not a multiple of block size (%2%)") %
-            blockData.size() % m_picConfiguration->writeBlockSize()).str());
+         fmt::format(
+            "CPicBoot::writePic : packet bad aligned, data size ({}) is not a multiple of block size ({})",
+            blockData.size(), m_picConfiguration->writeBlockSize()));
 
 
    auto messageToSend = boost::make_shared<std::vector<unsigned char>>();
@@ -263,8 +259,8 @@ void CPicBoot::writePic(const EMemoryKind memory,
 
    if (receivedMessage->size() != 1 || receivedMessage->back() != command)
       throw std::runtime_error(
-         (boost::format("CPicBoot::writePic : answer message has bad size (%1%) or bad command value (%2%)") %
-            receivedMessage->size() % receivedMessage->back()).str());
+         fmt::format("CPicBoot::writePic : answer message has bad size ({}) or bad command value ({})",
+          receivedMessage->size(), receivedMessage->back()));
 }
 
 void CPicBoot::writePicVerifyOk()
@@ -278,8 +274,8 @@ void CPicBoot::writePicVerifyOk()
 
    if (receivedMessage->size() != 1)
       throw std::runtime_error(
-         (boost::format("CPicBoot::writePicVerifyOk : answer message has bad size (%1%), expected (%2%)") %
-            receivedMessage->size() % 1).str());
+         fmt::format("CPicBoot::writePicVerifyOk : answer message has bad size ({}), expected ({})",
+          receivedMessage->size(), 1));
 
    if (receivedMessage->at(0) != kCommandVerifyOk)
       throw std::runtime_error("CPicBoot::writePicVerifyOk : wrong message answer");
@@ -301,8 +297,8 @@ void CPicBoot::erasePic(const unsigned int picAddr,
 
    if (receivedMessage->size() != 1 || receivedMessage->back() != kCommandErasePm)
       throw std::runtime_error(
-         (boost::format("CPicBoot::erasePic : answer message has bad size (%1%) or bad command value (%2%)") %
-            receivedMessage->size() % receivedMessage->back()).str());
+         fmt::format("CPicBoot::erasePic : answer message has bad size ({}) or bad command value ({})",
+          receivedMessage->size(), receivedMessage->back()));
 }
 
 void CPicBoot::reBootPic()
@@ -364,8 +360,7 @@ void CPicBoot::sendPacket(const boost::shared_ptr<const std::vector<unsigned cha
 {
    if (packetData->size() > kMaxPacket)
       throw std::runtime_error(
-         (boost::format("CPicBoot::sendPacket : packetData is too large : %1% bytes, %2% max expected") % packetData->
-            size() % kMaxPacket).str());
+         fmt::format("CPicBoot::sendPacket : packetData is too large : {} bytes, {} max expected", packetData->size(), static_cast<int>(kMaxPacket)));
 
    std::vector<unsigned char> buffer;
 
@@ -410,7 +405,7 @@ void CPicBoot::sendPacket(const boost::shared_ptr<const std::vector<unsigned cha
 
    // Send
    const auto buf = shared::communication::CByteBuffer(buffer);
-   m_logger.logSent(buf);
+   _logger->logSent(buf);
    m_port->send(buf);
 }
 
@@ -429,8 +424,7 @@ boost::shared_ptr<const std::vector<unsigned char>> CPicBoot::sendGetPacket(
       {
          YADOMS_LOG(warning) << "Error receiveing packet, " << exception.what();
       }
-   }
-   while (--m_maxRetrys);
+   } while (--m_maxRetrys);
 
    throw std::runtime_error("Fail to send/get packet");
 }

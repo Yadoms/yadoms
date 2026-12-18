@@ -26,7 +26,7 @@ public:
    /// \param[in] password          password used to access the equipment
    //--------------------------------------------------------------
    explicit CIOManager(const std::string& device, 
-                       const Poco::Net::SocketAddress& socket,
+                       const std::string& socket,
                        bool passwordActivated, 
                        const std::string& password);
 
@@ -99,7 +99,7 @@ private:
    //--------------------------------------------------------------
    /// \brief	socket and address used to access the equipment
    //--------------------------------------------------------------
-   Poco::Net::SocketAddress m_socketAddress;
+   std::string m_socketAddress;
 
    //--------------------------------------------------------------
    /// \brief	Password activation

@@ -1,8 +1,6 @@
 #pragma once
 
 #include <shared/DataContainer.h>
-#include <Poco/Net/NetworkInterface.h>
-#include <Poco/Net/Socket.h>
 
 //--------------------------------------------------------------
 /// \brief	All url handling
@@ -17,6 +15,6 @@ public:
    /// \param[in]  parameters          extra-parameters to the url
    /// \return     the answer of the request
    //--------------------------------------------------------------
-   static boost::shared_ptr<shared::CDataContainer> sendCommand(Poco::Net::SocketAddress socket, boost::shared_ptr<shared::CDataContainer> parameters);
+   static boost::shared_ptr<shared::CDataContainer> sendCommand(const std::string& socket, boost::shared_ptr<shared::CDataContainer> parameters);
 
 };

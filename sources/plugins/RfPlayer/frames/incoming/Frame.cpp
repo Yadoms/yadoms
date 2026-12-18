@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include "Frame.h"
-#include <shared/communication/BufferLogger.h>
+#include <shared/communication/BufferLoggerFactory.hpp>
 
 namespace frames {
 namespace incoming {
@@ -48,7 +48,7 @@ namespace incoming {
          return m_asciiBuffer->getContent();
 
       case kBinaryFrame:
-         return shared::communication::CBufferLogger::msgToString(*m_binaryBuffer->getContent());
+         return shared::communication::CBufferLoggerFactory::makeBufferLogger({})->msgToString(*m_binaryBuffer->getContent());
 
       default:
          return "";

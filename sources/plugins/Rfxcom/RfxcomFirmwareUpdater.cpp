@@ -49,7 +49,7 @@ void CRfxcomFirmwareUpdater::update()
    // - 10-94% : write RFXCom
    // - 95-100% : reboot RFXCom
 
-   const auto hexFile = m_extraQuery->getData()->data()->get<yApi::configuration::CFile>("fileContent");
+   const auto hexFile = m_extraQuery->getData()->data()->get<yApi::configuration::CFile>("fileContent.value");
 
    // Load input file
    m_extraQuery->reportProgress(0.0f, "customLabels.firmwareUpdate.loadInputFile");
@@ -153,30 +153,26 @@ boost::shared_ptr<CRfxcomFirmwareUpdater::CHexData> CRfxcomFirmwareUpdater::load
          // ':' + BB + AAAA + TT + CC
          if (line.size() < 11)
             throw std::invalid_argument(
-               (boost::format("Line %1% : Invalid minimal line size %2% bytes, expected 11 bytes") % lineCount % line.
-                  size()).str());
+               fmt::format("Line {} : Invalid minimal line size {} bytes, expected 11 bytes", lineCount, line.size()));
 
          // Check line start character
          if (line[kIdxStartLineChar] != ':')
             throw std::invalid_argument(
-               (boost::format("Line %1% : Invalid first character : '%2%', expected ':'") % lineCount % line[
-                  kIdxStartLineChar]).str());
+               fmt::format("Line {} : Invalid first character : '{}', expected ':'", lineCount, line[kIdxStartLineChar]));
 
          // Check data size
          // BB is the data size. So data size is line size minus (':' + BB + AAAA + TT + CC)
          const auto readDataSize = hexStringToUInt(line.substr(kIdxBytesCount, 2));
          if (readDataSize != (line.size() - 11) / 2)
             throw std::invalid_argument(
-               (boost::format("Line %1% : Invalid data size %2% bytes, expected %3% bytes ('BB' field)") % lineCount % (
-                  line.size() - 11) % readDataSize).str());
+               fmt::format("Line {} : Invalid data size {} bytes, expected {} bytes ('BB' field)", lineCount, (line.size() - 11), readDataSize));
 
          // Check the line checksum
          const auto readChecksum = hexStringToUInt(line.substr(kIdxData + (readDataSize * 2), 2));
          const auto computedChecksum = computeLineChecksum(line);
          if (readChecksum != computedChecksum)
             throw std::invalid_argument(
-               (boost::format("Line %1% : Invalid line checksum %2%, expected %3%") % lineCount % computedChecksum %
-                  readChecksum).str());
+               fmt::format("Line {} : Invalid line checksum {}, expected {}", lineCount, computedChecksum, readChecksum));
 
          // Process line content
          // Check the line type, only Extended Linear Address Record type is supported.
@@ -194,7 +190,7 @@ boost::shared_ptr<CRfxcomFirmwareUpdater::CHexData> CRfxcomFirmwareUpdater::load
                const auto address = addressMostSignificantWordMask | hexStringToUInt(line.substr(kIdxAddress, 4));
                if (hexData->find(address) != hexData->end())
                   throw std::invalid_argument(
-                     (boost::format("Line %1% : Address %2% was already defined") % lineCount % address).str());
+                     fmt::format("Line {} : Address {} was already defined", lineCount, address));
 
                for (unsigned byteIndex = 0; byteIndex < readDataSize; ++byteIndex)
                   (*hexData)[address].push_back(
@@ -206,7 +202,7 @@ boost::shared_ptr<CRfxcomFirmwareUpdater::CHexData> CRfxcomFirmwareUpdater::load
             break;
          default:
             throw std::invalid_argument(
-               (boost::format("Line %1% : Unsupported line type %2%") % lineCount % lineType).str());
+               fmt::format("Line {} : Unsupported line type {}", lineCount, lineType));
          }
 
          ++lineCount;
@@ -216,8 +212,7 @@ boost::shared_ptr<CRfxcomFirmwareUpdater::CHexData> CRfxcomFirmwareUpdater::load
       const auto lineType = hexStringToUInt(line.substr(kIdxLineType, 2));
       if (lineType != kEof)
          throw std::invalid_argument(
-            (boost::format("Line %1% : Invalid line type %2%, expected last line type %3%") % lineCount % lineType %
-               kEof).str());
+            fmt::format("Line {} : Invalid line type {}, expected last line type {}", lineCount, lineType, static_cast<int>(kEof)));
 
       YADOMS_LOG(debug) << "Input file is loaded";
       return hexData;
@@ -428,7 +423,7 @@ boost::shared_ptr<picConfigurations::IPicConfiguration> CRfxcomFirmwareUpdater::
    case kRfxLan: return boost::make_shared<picConfigurations::CRfxLan>();
    case kRfxMtr: return boost::make_shared<picConfigurations::CRfxMtr>();
    default:
-      throw std::runtime_error((boost::format("Unsupported device (Unknown device ID %d)") % deviceId).str());
+      throw std::runtime_error(fmt::format("Unsupported device (Unknown device ID {})", deviceId));
    }
 }
 
@@ -441,20 +436,20 @@ void CRfxcomFirmwareUpdater::checkFileCompatibility(const unsigned int deviceId,
    case kRfXTrxX:
       if (!regex_match(fileName, boost::regex("^((RFXtrx)|(RFXrec)).*\\.hex$")))
          throw std::invalid_argument(
-            (boost::format("Filename %1% can not be used to flash device ID %2%") % fileName % deviceId).str());
+            fmt::format("Filename {} can not be used to flash device ID {}", fileName, deviceId));
       break;
    case kRfxLan:
       if (!regex_match(fileName, boost::regex("^((RFXLAN)|(RFXxPL)).*\\.hex$")))
          throw std::invalid_argument(
-            (boost::format("Filename %1% can not be used to flash device ID %2%") % fileName % deviceId).str());
+            fmt::format("Filename {} can not be used to flash device ID {}", fileName, deviceId));
       break;
    case kRfxMtr:
       if (!regex_match(fileName, boost::regex("^RFXmtr.*\\.hex$")))
          throw std::invalid_argument(
-            (boost::format("Filename %1% can not be used to flash device ID %2%") % fileName % deviceId).str());
+            fmt::format("Filename {} can not be used to flash device ID {}", fileName, deviceId));
       break;
    default:
-      throw std::runtime_error((boost::format("Unsupported device (Unknown device ID %d)") % deviceId).str());
+      throw std::runtime_error(fmt::format("Unsupported device (Unknown device ID {})", deviceId));
    }
 }
 
@@ -567,7 +562,7 @@ void CRfxcomFirmwareUpdater::rfxcomWriteMemory(boost::shared_ptr<CPicBoot> picBo
                               writeBlockAddress,
                               writeBlockData))
          throw std::runtime_error(
-            (boost::format("Error verifying written data at %1%") % dataBlockIterator->first).str());
+            fmt::format("Error verifying written data at {}", dataBlockIterator->first));
    }
 }
 

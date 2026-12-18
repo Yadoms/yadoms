@@ -22,7 +22,7 @@ public:
    /// \param[in] processObserver The process observer
    //--------------------------------------------------------------
    CScriptProcess(boost::shared_ptr<IPythonExecutable> executable,
-                  const boost::filesystem::path& interpreterPath,
+                  const std::filesystem::path& interpreterPath,
                   boost::shared_ptr<const IScriptFile> scriptFile,
                   const std::string& scriptApiId,
                   boost::shared_ptr<shared::process::IExternalProcessLogger> scriptLogger,
@@ -55,7 +55,7 @@ private:
    //--------------------------------------------------------------
    /// \brief	The current library path
    //--------------------------------------------------------------
-   const boost::filesystem::path& m_interpreterPath;
+   const std::filesystem::path& m_interpreterPath;
 
    //--------------------------------------------------------------
    /// \brief	The script file to execute

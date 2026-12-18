@@ -20,8 +20,8 @@
 #include <boost/bind/bind.hpp>
 #include <boost/interprocess/ipc/message_queue.hpp>
 #include <boost/date_time/posix_time/posix_time.hpp>
-#include <boost/filesystem.hpp>
-#include <boost/format.hpp>
+#include <filesystem>
+#include <fmt/format.h>
 #include <boost/function.hpp>
 #include <boost/make_shared.hpp>
 #include <boost/preprocessor.hpp>
@@ -33,11 +33,3 @@
 #include <boost/thread/thread.hpp>
 #include <boost/thread/exceptions.hpp>
 #include <boost/thread/recursive_mutex.hpp>
-
-
-////////////////////////////////////////
-// Poco libraries
-//
-// ! please keep for full list alphabetic ordered !!
-////////////////////////////////////////
-#include <Poco/Util/AbstractConfiguration.h>

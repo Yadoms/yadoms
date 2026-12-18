@@ -15,9 +15,11 @@ void CmasterDeviceConfiguration::initializeWith(const boost::shared_ptr<shared::
    m_data->initializeWith(data);
 }
 
-Poco::Net::SocketAddress CmasterDeviceConfiguration::getIPAddressWithSocket() const
+std::string CmasterDeviceConfiguration::getIPAddressWithSocket() const
 {
-   return Poco::Net::SocketAddress(m_data->get<std::string>("IPAddress"), m_data->get<std::string>("Port"));
+   const auto ip = m_data->get<std::string>("IPAddress");
+   const auto port = m_data->get<std::string>("Port");
+   return (ip.find(':') != std::string::npos ? "[" + ip + "]" : ip) + ":" + port;
 }
 
 std::string CmasterDeviceConfiguration::getPassword() const

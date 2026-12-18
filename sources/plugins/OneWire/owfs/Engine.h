@@ -39,7 +39,7 @@ namespace owfs
       /// \param[in] nodePath The node path to scan
       /// \param[inout] devices The list to complete with found devies
       //--------------------------------------------------------------
-      void scanNetworkNode(const boost::filesystem::path& nodePath,
+      void scanNetworkNode(const std::filesystem::path& nodePath,
                            std::map<std::string,
                            boost::shared_ptr<device::IDevice> >& devices);
 
@@ -48,7 +48,7 @@ namespace owfs
       /// \param[in] dir Path to check
       /// \return true if valid, false if not
       //--------------------------------------------------------------
-      bool isValidDir(const boost::filesystem::path& path) const;
+      bool isValidDir(const std::filesystem::path& path) const;
 
       //--------------------------------------------------------------
       /// \brief	get device information
@@ -62,7 +62,7 @@ namespace owfs
       /// \param[in] devicePath The OWFS device path
       /// \return new IDevice instance
       //--------------------------------------------------------------
-      boost::shared_ptr<device::IDevice> createDevice(const boost::filesystem::path& devicePath) const;
+      boost::shared_ptr<device::IDevice> createDevice(const std::filesystem::path& devicePath) const;
 
       //--------------------------------------------------------------
       /// \brief	Create device from device properties (family, id, OWFS device path)
@@ -73,7 +73,7 @@ namespace owfs
       //--------------------------------------------------------------
       boost::shared_ptr<device::IDevice> createDevice(EOneWireFamily family,
                                                       const std::string& id,
-                                                      const boost::filesystem::path& devicePath) const;
+                                                      const std::filesystem::path& devicePath) const;
 
    private:
       //--------------------------------------------------------------

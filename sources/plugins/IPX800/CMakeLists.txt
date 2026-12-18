@@ -56,6 +56,8 @@ source_group(sources\\specificHistorizers specificHistorizers/*.*)
 ## (by default yadoms-shared and boost are included)
 #########################################
 set(IPX800_PLUGIN_INCLDIR
+   ${CURLPP_INCLUDE_DIR}
+   ${CURL_INCLUDE_DIR}
 )
 
 #########################################
@@ -63,6 +65,8 @@ set(IPX800_PLUGIN_INCLDIR
 ## (by default yadoms-shared and boost are included)
 #########################################
 set(IPX800_PLUGIN_LINK
+   ${CURLPP_LIBRARY}
+   ${CURL_LIBRARY}
 )
 
 #########################################
@@ -76,4 +80,5 @@ set(IPX800_PLUGIN_LINK
 #########################################
 PLUGIN_SOURCES(IPX800 ${IPX800_PLUGIN_SOURCES})
 PLUGIN_INCLDIR(IPX800 ${IPX800_PLUGIN_INCLDIR})
-PLUGIN_LINK   (IPX800 ${IPX800_PLUGIN_ADDITIONAL_LIB})
+PLUGIN_LINK   (IPX800 ${IPX800_PLUGIN_LINK} ${IPX800_PLUGIN_ADDITIONAL_LIB})
+add_dependencies(IPX800 curlpp_build)

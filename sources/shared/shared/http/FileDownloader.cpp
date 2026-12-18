@@ -5,13 +5,11 @@
 #include <shared/exception/InvalidHash.hpp>
 #include <shared/exception/DownloadFailed.hpp>
 #include <shared/encryption/Md5.h>
-#include <Poco/StreamCopier.h>
 #include <fstream>
 #include <curlpp/Easy.hpp>
 #include <curlpp/Options.hpp>
 #include <curlpp/Infos.hpp>
 #include <utility>
-#include "Proxy.h"
 #include "curlppHelpers.h"
 #include "shared/exception/HttpException.hpp"
 
@@ -19,14 +17,14 @@ namespace shared
 {
 	namespace http
 	{
-		boost::filesystem::path CFileDownloader::downloadFile(const std::string& url,
-															  const boost::filesystem::path& location,
-															  onProgressFunc reporter)
+		std::filesystem::path CFileDownloader::downloadFile(const std::string& url,
+															  const std::filesystem::path& location,
+                                                            OnProgressFunc reporter)
 		{
 			curlpp::Easy request;
 
 			// URL
-			request.setOpt(new curlpp::options::Url(url));
+         request.setOpt<curlpp::options::Url>(url);
 
 			// Headers
 			CCurlppHelpers::setHeaders(request, std::map<std::string, std::string>
@@ -40,8 +38,8 @@ namespace shared
 									 url);
 
 			// Follow redirections
-			request.setOpt(new curlpp::options::FollowLocation(true));
-			request.setOpt(new curlpp::options::MaxRedirs(3));
+         request.setOpt<curlpp::options::FollowLocation>(true);
+         request.setOpt<curlpp::options::MaxRedirs>(3);
 
 			// HTTPS support : skip peer and host verification
 			static const std::string HttpsHeader("https://");
@@ -53,29 +51,29 @@ namespace shared
 			})
 				!= url.end())
 			{
-				request.setOpt(new curlpp::options::SslVerifyPeer(false));
-				request.setOpt(new curlpp::options::SslVerifyHost(false));
+            request.setOpt<curlpp::options::SslVerifyPeer>(false);
+            request.setOpt<curlpp::options::SslVerifyHost>(false);
 			}
 
 			// Progress
-			request.setOpt(new curlpp::options::NoProgress(false));
-			request.setOpt(new curlpp::options::ProgressFunction(
+         request.setOpt<curlpp::options::NoProgress>(false);
+         request.setOpt<curlpp::options::ProgressFunction>(
 				[&location, &reporter](const double totalDownloaded, const double currentlyDownloaded, double, double)-> int
 			{
 				if (totalDownloaded != 0.0)
-					reporter(location.string(), static_cast<float>(currentlyDownloaded * 100.0f / totalDownloaded));
+                  reporter(location.string(), static_cast<float>(currentlyDownloaded * 100.0l / totalDownloaded));
 				return CURL_PROGRESSFUNC_CONTINUE;
-			}));
+            });
 
 			// Downloaded file
 			std::ofstream localFileStream(location.string(), std::ios::binary);
-			request.setOpt(curlpp::options::WriteFunction(
-				[&localFileStream](char* ptr, size_t size, size_t nbItems)
+         request.setOpt<curlpp::options::WriteFunction>(
+            [&localFileStream](const char* ptr, size_t size, size_t nbItems)
 			{
 				const auto incomingSize = size * nbItems;
 				localFileStream.write(ptr, incomingSize);
 				return incomingSize;
-			}));
+            });
 
 			try
 			{
@@ -113,12 +111,12 @@ namespace shared
 			return location;
 		}
 
-		boost::filesystem::path CFileDownloader::downloadFileAndVerify(const std::string& url,
-																	   const boost::filesystem::path& location,
+		std::filesystem::path CFileDownloader::downloadFileAndVerify(const std::string& url,
+																	   const std::filesystem::path& location,
 																	   const std::string& md5HashExpected,
-																	   onProgressFunc reporter)
+                                                                     OnProgressFunc reporter)
 		{
-			const auto result = downloadFile(url,
+         auto result = downloadFile(url,
 											 location,
 											 std::move(reporter));
 
@@ -128,7 +126,7 @@ namespace shared
 			{
 				//fail to verify checksum
 				//remove file
-				boost::filesystem::remove(result);
+				std::filesystem::remove(result);
 				throw exception::CInvalidHash(result, md5HashExpected, md5HashCalculated);
 			}
 

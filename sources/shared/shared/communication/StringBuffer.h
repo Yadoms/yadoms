@@ -1,82 +1,78 @@
 #pragma once
 
 #include "Buffer.hpp"
+#include "ByteBuffer.hpp"
 
-namespace shared
+namespace shared::communication
 {
-   namespace communication
+   //--------------------------------------------------------------
+   /// \brief	This class manage a raw char buffer
+   //--------------------------------------------------------------
+   class CStringBuffer : public CBuffer<char>
    {
+   public:
       //--------------------------------------------------------------
-      /// \brief	This class manage a raw char buffer
+      /// \brief	                     Empty buffer constructor
+      /// \param[in] size              Buffer size
       //--------------------------------------------------------------
-      class CStringBuffer : public CBuffer<char>
-      {
-      public:
-         //--------------------------------------------------------------
-         /// \brief	                     Empty buffer constructor
-         /// \param[in] size              Buffer size
-         //--------------------------------------------------------------
-         explicit CStringBuffer(std::size_t size);
+      explicit CStringBuffer(std::size_t size);
 
-         //--------------------------------------------------------------
-         /// \brief	                     Contructor from array (with data copy)
-         /// \param[in] buffer            A raw buffer 
-         /// \param[in] size              Buffer size
-         //--------------------------------------------------------------
-         CStringBuffer(const char* buffer, std::size_t size);
+      //--------------------------------------------------------------
+      /// \brief	                     Contructor from array (with data copy)
+      /// \param[in] buffer            A raw buffer 
+      /// \param[in] size              Buffer size
+      //--------------------------------------------------------------
+      CStringBuffer(const char* buffer, std::size_t size);
 
-         //--------------------------------------------------------------
-         /// \brief	                     Contructor from array (with data copy)
-         /// \param[in] buffer            A string
-         //--------------------------------------------------------------
-         explicit CStringBuffer(const std::string & buffer);
+      //--------------------------------------------------------------
+      /// \brief	                     Contructor from array (with data copy)
+      /// \param[in] buffer            A string
+      //--------------------------------------------------------------
+      explicit CStringBuffer(const std::string& buffer);
 
-         //--------------------------------------------------------------
-         /// \brief	                     Contructor from vector (with data copy)
-         /// \param[in] buffer            A raw buffer 
-         /// \param[in] size              Buffer size
-         //--------------------------------------------------------------
-         explicit CStringBuffer(const std::vector<char>& src);
+      //--------------------------------------------------------------
+      /// \brief	                     Contructor from vector (with data copy)
+      /// \param[in] buffer            A raw buffer 
+      /// \param[in] size              Buffer size
+      //--------------------------------------------------------------
+      explicit CStringBuffer(const std::vector<char>& src);
 
-         //--------------------------------------------------------------
-         /// \brief	                     Constructor from CByteBuffer
-         /// \param[in] src               Source byte buffer
-         //--------------------------------------------------------------
-         explicit CStringBuffer(const CByteBuffer& src);
+      //--------------------------------------------------------------
+      /// \brief	                     Constructor from CByteBuffer
+      /// \param[in] src               Source byte buffer
+      //--------------------------------------------------------------
+      explicit CStringBuffer(const CByteBuffer& src);
 
-         //--------------------------------------------------------------
-         /// \brief	                     Copy constructor (copy all the buffer, with its content)
-         /// \param[in] src               Source buffer
-         //--------------------------------------------------------------
-         CStringBuffer(const CStringBuffer& src);
+      //--------------------------------------------------------------
+      /// \brief	                     Copy constructor (copy all the buffer, with its content)
+      /// \param[in] src               Source buffer
+      //--------------------------------------------------------------
+      CStringBuffer(const CStringBuffer& src);
 
-         //--------------------------------------------------------------
-         /// \brief	                     Copy constructor (copy all the buffer, with its content)
-         /// \param[in] src               Source buffer
-         //--------------------------------------------------------------
-         CStringBuffer& operator =(const CStringBuffer& src);
-         
-         //--------------------------------------------------------------
-         /// \brief	                     Copy constructor (copy all the buffer, with its content)
-         /// \param[in] src               Source buffer
-         //--------------------------------------------------------------
-         CStringBuffer& operator =(const std::string& src);         
-         
-         
-         //--------------------------------------------------------------
-         /// \brief	                     Destructor
-         //--------------------------------------------------------------
-         virtual ~CStringBuffer();
+      //--------------------------------------------------------------
+      /// \brief	                     Copy constructor (copy all the buffer, with its content)
+      /// \param[in] src               Source buffer
+      //--------------------------------------------------------------
+      CStringBuffer& operator =(const CStringBuffer& src);
 
-         //--------------------------------------------------------------
-         /// \brief	                     Get the buffer content as string
-         /// \return                      The buffer content as a string
-         //--------------------------------------------------------------
-         const std::string toString() const;
-      };
+      //--------------------------------------------------------------
+      /// \brief	                     Copy constructor (copy all the buffer, with its content)
+      /// \param[in] src               Source buffer
+      //--------------------------------------------------------------
+      CStringBuffer& operator =(const std::string& src);
 
 
-   }
-} // namespace shared::communication
+      //--------------------------------------------------------------
+      /// \brief	                     Destructor
+      //--------------------------------------------------------------
+      virtual ~CStringBuffer();
+
+      //--------------------------------------------------------------
+      /// \brief	                     Get the buffer content as string
+      /// \return                      The buffer content as a string
+      //--------------------------------------------------------------
+      const std::string toString() const;
+   };
+}
 
 

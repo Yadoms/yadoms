@@ -32,8 +32,8 @@ namespace pluginSystem
       //--------------------------------------------------------------
       CInstance(boost::shared_ptr<const database::entities::CPlugin> instanceInformation,
                 const boost::shared_ptr<const shared::plugin::information::IInformation> pluginInformation,
-                const boost::filesystem::path& dataPath,
-                const boost::filesystem::path& logPath,
+                const std::filesystem::path& dataPath,
+                const std::filesystem::path& logPath,
                 boost::shared_ptr<shared::process::IProcess> process,
                 boost::shared_ptr<IIpcAdapter> ipcAdapter);
 
@@ -58,7 +58,7 @@ namespace pluginSystem
       // [END] IInstance Implementation
 
    protected:
-      void postInit(boost::shared_ptr<const shared::plugin::information::IInformation> information, const boost::filesystem::path& dataPath, const boost::filesystem::path& logPath) const;
+      void postInit(boost::shared_ptr<const shared::plugin::information::IInformation> information, const std::filesystem::path& dataPath, const std::filesystem::path& logPath) const;
       void postStopRequest() const;
 
    private:

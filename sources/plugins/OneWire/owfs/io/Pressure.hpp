@@ -18,8 +18,8 @@ namespace owfs
          /// \param[in]	devicePath Device path
          /// \param[in]	valueSubPath OWFS value sub-path
          //--------------------------------------------------------------
-         explicit CPressure(const boost::filesystem::path& devicePath,
-                   const boost::filesystem::path& valueSubPath = boost::filesystem::path("pressure"))
+         explicit CPressure(const std::filesystem::path& devicePath,
+                   const std::filesystem::path& valueSubPath = std::filesystem::path("pressure"))
             : CSingleReadOnlyData(devicePath, valueSubPath)
          {
          }

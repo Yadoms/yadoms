@@ -28,7 +28,7 @@ namespace shared
             //-----------------------------------------------------
             ///\brief Get the script path
             //-----------------------------------------------------
-            virtual const boost::filesystem::path& getScriptPath() const = 0;
+            virtual const std::filesystem::path& getScriptPath() const = 0;
 
             //-----------------------------------------------------
             ///\brief Get the script API instance ID
@@ -38,7 +38,7 @@ namespace shared
             //-----------------------------------------------------
             ///\brief Get the script log path
             //-----------------------------------------------------
-            virtual const boost::filesystem::path& getScriptLogPath() const = 0;
+            virtual const std::filesystem::path& getScriptLogPath() const = 0;
          };
       }
    }

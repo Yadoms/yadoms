@@ -3,7 +3,6 @@
 #include <boost/bind/bind.hpp>
 #include <chrono>
 #include <regex>
-#include <Poco/Net/IPAddress.h>
 #include <shared/Log.h>
 
 namespace shared
@@ -33,7 +32,7 @@ namespace shared
             try
             {
                m_socket.set_option(boost::asio::ip::multicast::outbound_interface(
-                  boost::asio::ip::make_address_v4(Poco::Net::IPAddress().toString())));
+                  boost::asio::ip::address_v4::any()));
             }
             catch (std::exception&)
             {
