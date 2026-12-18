@@ -2,56 +2,52 @@
 #include "EOFReceiveBufferHandler.h"
 
 
-namespace shared
+using namespace shared::communication;
+
+CEOFReceiveBufferHandler::CEOFReceiveBufferHandler(event::CEventHandler& receiveDataEventHandler,
+                                                   int receiveDataEventId,
+                                                   char eofCharacter)
+   : _receiveDataEventHandler(receiveDataEventHandler),
+   _receiveDataEventId(receiveDataEventId),
+   _eofCharacter(eofCharacter)
 {
-   namespace communication
+}
+
+CEOFReceiveBufferHandler::~CEOFReceiveBufferHandler()
+{
+}
+
+void CEOFReceiveBufferHandler::push(const CByteBuffer& buffer)
+{
+   boost::lock_guard<boost::recursive_mutex> lock(_contentMutex);
+   for (size_t idx = 0; idx < buffer.size(); ++idx)
    {
-      CEOFReceiveBufferHandler::CEOFReceiveBufferHandler(event::CEventHandler& receiveDataEventHandler,
-                                                         int receiveDataEventId,
-                                                         char eofCharacter)
-         : m_receiveDataEventHandler(receiveDataEventHandler),
-           m_receiveDataEventId(receiveDataEventId),
-           m_eofCharacter(eofCharacter)
-      {
-      }
-
-      CEOFReceiveBufferHandler::~CEOFReceiveBufferHandler()
-      {
-      }
-
-      void CEOFReceiveBufferHandler::push(const CByteBuffer& buffer)
-      {
-         boost::lock_guard<boost::recursive_mutex> lock(m_contentMutex);
-         for (size_t idx = 0; idx < buffer.size(); ++ idx)
-         {
-            auto receivedByte = buffer[idx];
-            m_content.push_back(receivedByte);
-            if (receivedByte == m_eofCharacter)
-               notifyEventHandler(popNextMessage());
-         }
-      }
-
-      void CEOFReceiveBufferHandler::flush()
-      {
-         boost::lock_guard<boost::recursive_mutex> lock(m_contentMutex);
-         m_content.clear();
-      }
-
-      boost::shared_ptr<const CByteBuffer> CEOFReceiveBufferHandler::popNextMessage()
-      {
-         boost::lock_guard<boost::recursive_mutex> lock(m_contentMutex);
-         auto extractedMessage(boost::make_shared<CByteBuffer>(m_content.size()));
-         for (size_t idx = 0; idx < m_content.size(); ++ idx)
-            (*extractedMessage)[idx] = m_content[idx];
-
-         m_content.clear();
-
-         return extractedMessage;
-      }
-
-      void CEOFReceiveBufferHandler::notifyEventHandler(boost::shared_ptr<const CByteBuffer> buffer) const
-      {
-         m_receiveDataEventHandler.postEvent<const CByteBuffer>(m_receiveDataEventId, *buffer);
-      }
+      auto receivedByte = buffer[idx];
+      _content.push_back(receivedByte);
+      if (receivedByte == _eofCharacter)
+         notifyEventHandler(popNextMessage());
    }
-} // namespace shared::communication
+}
+
+void CEOFReceiveBufferHandler::flush()
+{
+   boost::lock_guard<boost::recursive_mutex> lock(_contentMutex);
+   _content.clear();
+}
+
+boost::shared_ptr<const CByteBuffer> CEOFReceiveBufferHandler::popNextMessage()
+{
+   boost::lock_guard<boost::recursive_mutex> lock(_contentMutex);
+   auto extractedMessage(boost::make_shared<CByteBuffer>(_content.size()));
+   for (size_t idx = 0; idx < _content.size(); ++idx)
+      (*extractedMessage)[idx] = _content[idx];
+
+   _content.clear();
+
+   return extractedMessage;
+}
+
+void CEOFReceiveBufferHandler::notifyEventHandler(boost::shared_ptr<const CByteBuffer> buffer) const
+{
+   _receiveDataEventHandler.postEvent<const CByteBuffer>(_receiveDataEventId, *buffer);
+}

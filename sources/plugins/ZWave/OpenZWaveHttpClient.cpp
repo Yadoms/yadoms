@@ -13,7 +13,7 @@ void COpenZWaveHttpClient::downloadAsync(OpenZWave::Internal::HttpDownload* tran
 
    try
    {
-      shared::http::CFileDownloader::downloadFile(transfer->url, boost::filesystem::path(transfer->filename),
+      shared::http::CFileDownloader::downloadFile(transfer->url, std::filesystem::path(transfer->filename),
          [&](const std::string& file, float progress) -> void
          {
 

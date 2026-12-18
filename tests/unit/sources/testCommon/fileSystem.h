@@ -35,6 +35,6 @@ namespace test_common
                                const std::string& oldFile,
                                const std::string& newFile);
 
-        static boost::filesystem::path toBoost(const std::filesystem::path& path);
+        static std::filesystem::path toBoost(const std::filesystem::path& path);
     };
 } // namespace testCommon

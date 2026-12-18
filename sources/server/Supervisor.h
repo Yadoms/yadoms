@@ -1,14 +1,19 @@
 #pragma once
 #include <shared/event/EventHandler.hpp>
 #include <shared/versioning/SemVer.h>
-#include <Poco/Runnable.h>
 #include "IPathProvider.h"
+#include <atomic>
+#include <memory>
+#include <mutex>
+#include <thread>
+
+#include "pluginSystem/Manager.h"
 
 
 //-----------------------------------------------------------------------------
 /// \brief              Yadoms supervisor
 //-----------------------------------------------------------------------------
-class CSupervisor : public Poco::Runnable
+class CSupervisor final
 {
    //--------------------------------------------------------------
    /// \brief	Event IDs
@@ -25,18 +30,15 @@ public:
    /// \param[in] pathProvider            The Yadoms paths provider
    /// \param[in] yadomsVersion           The Yadoms version
    //-----------------------------------------------------------------------------
-   explicit CSupervisor(boost::shared_ptr<const IPathProvider> pathProvider,
-                        const shared::versioning::CSemVer& yadomsVersion);
+   CSupervisor(boost::shared_ptr<const IPathProvider> pathProvider,
+               const shared::versioning::CSemVer& yadomsVersion);
 
-   //-----------------------------------------------------------------------------
-   /// \brief		                     Destructor
-   //-----------------------------------------------------------------------------
-   virtual ~CSupervisor() = default;
+   CSupervisor(const CSupervisor&) = delete;
+   CSupervisor(CSupervisor&&) = delete;
+   CSupervisor& operator=(const CSupervisor&) = delete;
+   CSupervisor& operator=(CSupervisor&&) = delete;
 
-   //-----------------------------------------------------------------------------
-   /// \brief		                     The main method (blocking, returns at Yadoms exit)
-   //-----------------------------------------------------------------------------
-   void run() override;
+   ~CSupervisor();
 
    //-----------------------------------------------------------------------------
    /// \brief  Ask the supervisor to stop
@@ -45,14 +47,19 @@ public:
 
 private:
    //-----------------------------------------------------------------------------
-   /// \brief		                     The supervisor event handler
+   /// \brief		                     The main method (blocking, returns at Yadoms exit)
    //-----------------------------------------------------------------------------
-   shared::event::CEventHandler m_eventHandler;
+   void run();
 
-   //-----------------------------------------------------------------------------
-   /// \brief		                     The Yadoms paths provider
-   //-----------------------------------------------------------------------------
-   boost::shared_ptr<const IPathProvider> m_pathProvider;
+   shared::event::CEventHandler _eventHandler;
 
-   const shared::versioning::CSemVer m_yadomsVersion;
+   boost::shared_ptr<const IPathProvider> _pathProvider;
+
+   const shared::versioning::CSemVer _yadomsVersion;
+
+   std::atomic<bool> _stopRequested{false};
+   mutable std::mutex _pluginManagerMutex;
+   std::weak_ptr<pluginSystem::CManager> _pluginManager;
+
+   std::thread _thread;
 };

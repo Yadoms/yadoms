@@ -62,7 +62,7 @@ void CRfxLanXpl::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
       xplService.subscribeForAllMessages(&api->getEventHandler(), kXplMessageReceived);
 
       //manage xpl hub
-      xplcore::CXplHub hub(m_configuration.getXplNetworkInterface().address().toString());
+      xplcore::CXplHub hub(interface.address.to_string());
       if (m_configuration.getStartXplhub())
       {
          startHub(hub);
@@ -91,7 +91,7 @@ void CRfxLanXpl::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
          case yApi::IYPluginApi::kEventUpdateConfiguration:
             {
                // Configuration was updated
-               api->setPluginState(yApi::historization::EPluginState::kCustom, "updateConfiguration");
+               api->setPluginState(yApi::historization::EPluginState::kCustom, "customLabels.pluginState.updateConfiguration");
                auto newConfiguration = api->getEventHandler().getEventData<boost::shared_ptr<shared::CDataContainer>>();
                YADOMS_LOG(information) << "Update configuration..." ;
 
@@ -165,7 +165,7 @@ void CRfxLanXpl::doWork(boost::shared_ptr<yApi::IYPluginApi> api)
    catch (shared::exception::CException& ex)
    {
       YADOMS_LOG(error) << "The XPL plugin fails. Unknown exception : " << ex.what() ;
-      api->setPluginState(yApi::historization::EPluginState::kError, (boost::format("Unknown exception : %1%") % ex.what()).str());
+      api->setPluginState(yApi::historization::EPluginState::kError, fmt::format("Unknown exception : {}", ex.what()));
    }
 
    YADOMS_LOG(information) << "XPL plugin is now stopping" ;
@@ -259,13 +259,13 @@ void CRfxLanXpl::OnXplMessageReceived(xplcore::CXplMessage& xplMessage,
          }
          else
          {
-            auto errorMessage = (boost::format("Unsupported protocol = %1%") % xplMessage.getMessageSchemaIdentifier().toString()).str();
+            auto errorMessage = fmt::format("Unsupported protocol = {}", xplMessage.getMessageSchemaIdentifier().toString());
             YADOMS_LOG(error) << errorMessage ;
          }
       }
       else
       {
-         auto errorMessage = (boost::format("Unknown xpl source = %1%") % realSource).str();
+         auto errorMessage = fmt::format("Unknown xpl source = {}", realSource);
          YADOMS_LOG(error) << errorMessage ;
       }
    }
@@ -323,26 +323,26 @@ void CRfxLanXpl::OnSendDeviceCommand(boost::shared_ptr<const yApi::IDeviceComman
                }
                else
                {
-                  auto errorMessage = (boost::format("The protocol %1% do not support commands") % protocol).str();
+                  auto errorMessage = fmt::format("The protocol {} do not support commands", protocol);
                   YADOMS_LOG(error) << errorMessage ;
                }
             }
             else
             {
-               auto errorMessage = (boost::format("Unsupported protocol = %1%") % protocol).str();
+               auto errorMessage = fmt::format("Unsupported protocol = {}", protocol);
                YADOMS_LOG(error) << errorMessage ;
             }
          }
          else
          {
-            auto errorMessage = (boost::format("Unknown xpl source = %1%") % source).str();
+            auto errorMessage = fmt::format("Unknown xpl source = {}", source);
             YADOMS_LOG(error) << errorMessage ;
          }
       }
    }
    catch (std::exception& ex)
    {
-      auto errorMessage = (boost::format("xpl plugin fail to send message : %1%") % ex.what()).str();
+      auto errorMessage = fmt::format("xpl plugin fail to send message : {}", ex.what());
       YADOMS_LOG(error) << errorMessage ;
    }
 }
@@ -400,21 +400,21 @@ void CRfxLanXpl::OnCreateDeviceRequest(boost::shared_ptr<yApi::IManuallyDeviceCr
          }
          else
          {
-            auto errorMessage = (boost::format("The protocol %1% do not support device creation") % internalProtocol).str();
+            auto errorMessage = fmt::format("The protocol {} do not support device creation", internalProtocol);
             data->sendError(errorMessage);
             YADOMS_LOG(error) << errorMessage ;
          }
       }
       else
       {
-         auto errorMessage = (boost::format("Unsupported protocol = %1%") % deviceType).str();
+         auto errorMessage = fmt::format("Unsupported protocol = {}", deviceType);
          data->sendError(errorMessage);
          YADOMS_LOG(error) << errorMessage ;
       }
    }
    catch (std::exception& ex)
    {
-      auto errorMessage = (boost::format("xpl plugin fail to create device : %1%") % ex.what()).str();
+      auto errorMessage = fmt::format("xpl plugin fail to create device : {}", ex.what());
       data->sendError(errorMessage);
       YADOMS_LOG(error) << errorMessage ;
    }
@@ -440,14 +440,14 @@ void CRfxLanXpl::OnBindingQueryRequest(boost::shared_ptr<yApi::IBindingQueryRequ
       }
       else
       {
-         auto errorMessage = (boost::format("unknown query : %1%") % data->getData().getQuery()).str();
+         auto errorMessage = fmt::format("unknown query : {}", data->getData().getQuery());
          data->sendError(errorMessage);
          YADOMS_LOG(error) << errorMessage ;
       }
    }
    catch (std::exception& ex)
    {
-      auto errorMessage = (boost::format("xpl plugin fail to create device : %1%") % ex.what()).str();
+      auto errorMessage = fmt::format("xpl plugin fail to create device : {}", ex.what());
       data->sendError(errorMessage);
       YADOMS_LOG(error) << errorMessage ;
    }

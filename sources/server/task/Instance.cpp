@@ -4,165 +4,245 @@
 #include "TaskEvent.h"
 #include <shared/currentTime/Provider.h>
 #include <shared/Log.h>
-#include <shared/ServiceLocator.h>
 #include "notification/Helpers.hpp"
 #include <shared/DataContainer.h>
 
 #include <utility>
-#include "i18n/ClientStrings.h"
+#include "i18n/Labels.h"
 
 #include "InstanceNotificationData.h"
 
-namespace task
+using namespace task;
+
+CInstance::CInstance(const boost::shared_ptr<ITask>& task,
+                     boost::shared_ptr<shared::event::CEventHandler> eventHandler,
+                     const int eventCode,
+                     std::string guid)
+   : CThreadBase("Task " + task->getName()),
+     _currentIsRunning(false),
+     _currentProgression(0.0f),
+     _taskData(shared::CDataContainer::make()),
+     _task(task),
+     _eventHandler(std::move(eventHandler)),
+     _eventCode(eventCode),
+     _guid(std::move(guid)),
+     _currentStatus(ETaskStatus::kStarted),
+     _creationDate(shared::currentTime::Provider().now())
 {
-   CInstance::CInstance(const boost::shared_ptr<ITask>& task,
-                        boost::shared_ptr<shared::event::CEventHandler> eventHandler,
-                        const int eventCode,
-                        std::string guid)
-      : CThreadBase("Task " + task->getName()),
-        m_currentIsRunning(false),
-        m_currentProgression(0.0f),
-        m_currentMessage(""),
-        m_taskData(shared::CDataContainer::make()),
-        m_task(task),
-        m_eventHandler(std::move(eventHandler)),
-        m_eventCode(eventCode),
-        m_guid(std::move(guid)),
-        m_currentStatus(ETaskStatus::kStarted),
-        m_creationDate(shared::currentTime::Provider().now())
+   BOOST_ASSERT(_task);
+}
+
+CInstance::~CInstance()
+{
+   CThreadBase::stop();
+}
+
+void CInstance::start()
+{
+   CThreadBase::start();
+}
+
+boost::shared_ptr<ITask> CInstance::getTask() const
+{
+   std::scoped_lock lock(_taskDataMutex);
+   return _task;
+}
+
+std::string CInstance::guid() const
+{
+   std::scoped_lock lock(_taskDataMutex);
+   return _guid;
+}
+
+boost::optional<float> CInstance::progression() const
+{
+   std::scoped_lock lock(_taskDataMutex);
+   return _currentProgression;
+}
+
+std::string CInstance::message() const
+{
+   std::scoped_lock lock(_taskDataMutex);
+   return _currentMessage;
+}
+
+std::string CInstance::exceptionMessage() const
+{
+   std::scoped_lock lock(_taskDataMutex);
+   return _currentException;
+}
+
+ETaskStatus CInstance::status() const
+{
+   std::scoped_lock lock(_taskDataMutex);
+   return _currentStatus;
+}
+
+std::string CInstance::name() const
+{
+   std::scoped_lock lock(_taskDataMutex);
+   return _task->getName();
+}
+
+std::string CInstance::relatedComponent() const
+{
+   std::scoped_lock lock(_taskDataMutex);
+   return _task->relatedComponent();
+}
+
+boost::shared_ptr<shared::CDataContainer> CInstance::taskData() const
+{
+   std::scoped_lock lock(_taskDataMutex);
+   return _taskData;
+}
+
+boost::posix_time::ptime CInstance::creationDate() const
+{
+   std::scoped_lock lock(_taskDataMutex);
+   return _creationDate;
+}
+
+boost::posix_time::ptime CInstance::endDate() const
+{
+   std::scoped_lock lock(_taskDataMutex);
+   return _endDate;
+}
+
+bool CInstance::cancel(int waitForStopSeconds)
+{
    {
-      BOOST_ASSERT(m_task);
-      CThreadBase::start();
+      std::scoped_lock lock(_taskDataMutex);
+      if (!_task->isCancellable())
+         throw std::runtime_error("Try to cancel non-cancellable task");
    }
 
-   CInstance::~CInstance()
-   {
-      CThreadBase::stop();
-   }
+   CThreadBase::requestToStop();
 
-   boost::shared_ptr<ITask> CInstance::getTask() const
-   {
-      return m_task;
-   }
+   if (waitForStopSeconds == NoWait)
+      return true;
 
-   std::string CInstance::getGuid() const
-   {
-      return m_guid;
-   }
+   return CThreadBase::waitForStop(waitForStopSeconds);
+}
 
-   boost::optional<float> CInstance::getProgression() const
+void CInstance::onTaskProgressUpdated(bool isRunning,
+                                      boost::optional<float> progression,
+                                      const std::string& message,
+                                      const std::string& exception,
+                                      boost::shared_ptr<shared::CDataContainer> taskData)
+{
    {
-      return m_currentProgression;
-   }
+      std::scoped_lock lock(_taskDataMutex);
 
-   std::string CInstance::getMessage() const
-   {
-      return m_currentMessage;
-   }
-
-   std::string CInstance::getExceptionMessage() const
-   {
-      return m_currentException;
-   }
-
-   ETaskStatus CInstance::getStatus() const
-   {
-      return m_currentStatus;
-   }
-
-   std::string CInstance::getName() const
-   {
-      return m_task->getName();
-   }
-
-   boost::shared_ptr<shared::CDataContainer> CInstance::getTaskData() const
-   {
-      return m_taskData;
-   }
-
-   boost::posix_time::ptime CInstance::getCreationDate() const
-   {
-      return m_creationDate;
-   }
-
-   void CInstance::OnTaskProgressUpdated(bool isRunning, boost::optional<float> progression, const std::string& message, const std::string& exception,
-                                         boost::shared_ptr<shared::CDataContainer> taskData)
-   {
       if (!isRunning)
-         m_currentStatus = ETaskStatus::kFail;
+      {
+         if (_currentStatus == ETaskStatus::kStarted)
+            _endDate = shared::currentTime::Provider().now();
+
+         _currentStatus = ETaskStatus::kFail;
+      }
       else
       {
          if (progression)
          {
             if (progression >= 100.0f)
-               m_currentStatus = ETaskStatus::kSuccess;
+            {
+               if (_currentStatus == ETaskStatus::kStarted)
+                  _endDate = shared::currentTime::Provider().now();
+
+               _currentStatus = ETaskStatus::kSuccess;
+            }
          }
       }
-      m_currentIsRunning = isRunning;
-      m_currentProgression = progression;
-      m_currentMessage = message;
-      m_currentException = exception;
-      m_taskData = std::move(taskData);
+      _currentIsRunning = isRunning;
+      _currentProgression = progression;
+      _currentMessage = message;
+      _currentException = exception;
+      _taskData = std::move(taskData);
 
-      if (m_currentProgression)
-         YADOMS_LOG(debug) << m_task->getName() << " report progression " << m_currentProgression.get() << " with message " << m_currentMessage;
+      if (_currentProgression)
+         YADOMS_LOG(debug) << _task->getName() << " report progression " << _currentProgression.get() << " with message " << _currentMessage;
       else
-         YADOMS_LOG(debug) << m_task->getName() << " report progression none with message " << m_currentMessage;
-
-      // Post notification
-      const auto obj = boost::make_shared<CInstanceNotificationData>(*this);
-      notification::CHelpers::postNotification(obj);
+         YADOMS_LOG(debug) << _task->getName() << " report progression none with message " << _currentMessage;
    }
 
-   void CInstance::doWork()
+   notification::CHelpers::postNotification(boost::make_shared<CInstanceNotificationData>(*this));
+}
+
+void CInstance::doWork()
+{
+   BOOST_ASSERT(_task);
+   YADOMS_LOG_CONFIGURE(_task->getName())
+
+   try
    {
-      BOOST_ASSERT(m_task);
-      YADOMS_LOG_CONFIGURE(m_task->getName());
-
-      try
+      //task event started
       {
-         //task event started
-         m_currentStatus = ETaskStatus::kStarted;
-         m_eventHandler->postEvent(m_eventCode, CTaskEvent(m_guid));
+         std::scoped_lock lock(_taskDataMutex);
+         _currentStatus = ETaskStatus::kStarted;
+      }
+      _eventHandler->postEvent(_eventCode, CTaskEvent(_guid));
 
-         OnTaskProgressUpdated(true, 0.0f, i18n::CClientStrings::TaskStarted, std::string(), shared::CDataContainer::make());
+      onTaskProgressUpdated(true, 0.0f, i18n::CLabels::TaskStarted, std::string(), shared::CDataContainer::make());
 
-         // Execute task code
-         m_task->onSetTaskId(getGuid());
-         m_task->doWork(boost::bind(&CInstance::OnTaskProgressUpdated, this, boost::placeholders::_1, boost::placeholders::_2,
-                                    boost::placeholders::_3, boost::placeholders::_4, boost::placeholders::_5));
+      // Execute task code
+      _task->onSetTaskId(guid());
 
-         //check if task is still running (modified by callback)
-         if (m_currentIsRunning && m_currentStatus != ETaskStatus::kSuccess)
+      _task->doWork([this](bool isRunning,
+                           boost::optional<float> progression,
+                           const std::string& message,
+                           const std::string& exception,
+                           boost::shared_ptr<shared::CDataContainer> taskData)
+      {
+         onTaskProgressUpdated(isRunning,
+                               progression,
+                               message,
+                               exception,
+                               std::move(taskData));
+      });
+
+      //check if task is still running (modified by callback)
+      bool stillRunning;
+      {
+         std::scoped_lock lock(_taskDataMutex);
+         stillRunning = _currentIsRunning && _currentStatus != ETaskStatus::kSuccess;
+      }
+
+      if (stillRunning)
+      {
          {
-            m_currentStatus = ETaskStatus::kSuccess;
-            OnTaskProgressUpdated(true, 100.0, i18n::CClientStrings::TaskEnd, std::string(), shared::CDataContainer::make());
-         }
+            std::scoped_lock lock(_taskDataMutex);
 
-         //task event stopped
-         m_eventHandler->postEvent(m_eventCode, CTaskEvent(m_guid));
+            if (_currentStatus == ETaskStatus::kStarted)
+               _endDate = shared::currentTime::Provider().now();
+
+            _currentStatus = ETaskStatus::kSuccess;
+         }
+         onTaskProgressUpdated(true, 100.0, i18n::CLabels::TaskEnd, std::string(), shared::CDataContainer::make());
       }
-      catch (boost::thread_interrupted&)
-      {
-         // End-of-thread exception was not catch by task,
-         // it's a developer's error, we have to report it
-         YADOMS_LOG(error) << m_task->getName() << " didn't catch boost::thread_interrupted.";
-         OnTaskProgressUpdated(false, 100.0, i18n::CClientStrings::TaskInterrupted, "Task interrupted.", shared::CDataContainer::make());
-         m_eventHandler->postEvent(m_eventCode, CTaskEvent(m_guid));
-      }
-      catch (std::exception& e)
-      {
-         // Task crashed
-         YADOMS_LOG(error) << m_task->getName() << " crashed in doWork with exception : " << e.what();
-         OnTaskProgressUpdated(false, 100.0, i18n::CClientStrings::TaskCrashed, e.what(), shared::CDataContainer::make());
-         m_eventHandler->postEvent(m_eventCode, CTaskEvent(m_guid));
-      }
-      catch (...)
-      {
-         // Plugin crashed
-         YADOMS_LOG(error) << m_task->getName() << " crashed in doWork with unknown exception.";
-         OnTaskProgressUpdated(false, 100.0, i18n::CClientStrings::TaskUnkownError, "unknown exception not catched", shared::CDataContainer::make());
-         m_eventHandler->postEvent(m_eventCode, CTaskEvent(m_guid));
-      }
+
+      //task event stopped
+      _eventHandler->postEvent(_eventCode, CTaskEvent(_guid));
    }
-} //namespace task
+   catch (boost::thread_interrupted&)
+   {
+      // End-of-thread exception was not catch by task,
+      // it's a developer's error, we have to report it
+      YADOMS_LOG(error) << _task->getName() << " didn't catch boost::thread_interrupted.";
+      onTaskProgressUpdated(false, 100.0, i18n::CLabels::TaskInterrupted, "Task interrupted.", shared::CDataContainer::make());
+      _eventHandler->postEvent(_eventCode, CTaskEvent(_guid));
+   }
+   catch (std::exception& e)
+   {
+      // Task crashed
+      YADOMS_LOG(error) << _task->getName() << " crashed in doWork with exception : " << e.what();
+      onTaskProgressUpdated(false, 100.0, i18n::CLabels::TaskCrashed, e.what(), shared::CDataContainer::make());
+      _eventHandler->postEvent(_eventCode, CTaskEvent(_guid));
+   }
+   catch (...)
+   {
+      // Plugin crashed
+      YADOMS_LOG(error) << _task->getName() << " crashed in doWork with unknown exception.";
+      onTaskProgressUpdated(false, 100.0, i18n::CLabels::TaskUnkownError, "unknown exception not catched", shared::CDataContainer::make());
+      _eventHandler->postEvent(_eventCode, CTaskEvent(_guid));
+   }
+}

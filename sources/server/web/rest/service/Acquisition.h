@@ -3,56 +3,26 @@
 #include "IRestService.h"
 #include "database/IDataProvider.h"
 
-namespace web
+namespace web::rest::service
 {
-   namespace rest
+   class CAcquisition final : public IRestService
    {
-      namespace service
-      {
-         class CAcquisition : public IRestService
-         {
-         public:
-            explicit CAcquisition(boost::shared_ptr<database::IDataProvider> dataProvider);
-            virtual ~CAcquisition() = default;
+   public:
+      explicit CAcquisition(boost::shared_ptr<database::IDataProvider> dataProvider);
 
-            // IRestService implementation
-            void configureDispatcher(CRestDispatcher& dispatcher) override;
-            // [END] IRestService implementation
+      CAcquisition(const CAcquisition&) = delete;
+      CAcquisition(CAcquisition&&) = delete;
+      CAcquisition& operator=(const CAcquisition&) = delete;
+      CAcquisition& operator=(CAcquisition&&) = delete;
 
-            static const std::string& getRestKeyword();
+      ~CAcquisition() override = default;
 
-         private:
-            boost::shared_ptr<shared::serialization::IDataSerializable> getKeywordLastData(const std::vector<std::string>& parameters,
-                                                                                           const std::string& requestContent) const;
+      // IRestService implementation
+      boost::shared_ptr<std::vector<boost::shared_ptr<IRestEndPoint>>> endPoints() override;
+      // [END] IRestService implementation
 
-            void readKeywordInfo(int keywordId,
-                                 const std::string& info,
-                                 shared::CDataContainer& keywordResult) const;
-            boost::shared_ptr<shared::serialization::IDataSerializable> getKeywordListLastData(const std::vector<std::string>& parameters,
-                                                                                               const std::string& requestContent) const;
-            boost::shared_ptr<shared::serialization::IDataSerializable> getKeywordListInfo(const std::vector<std::string>& parameters,
-                                                                                           const std::string& requestContent) const;
-
-            boost::shared_ptr<shared::serialization::IDataSerializable> getKeywordData(const std::vector<std::string>& parameters,
-                                                                                       const std::string& requestContent) const;
-            boost::shared_ptr<shared::serialization::IDataSerializable> getKeywordInfo(const std::vector<std::string>& parameters,
-                                                                                       const std::string& requestContent) const;
-
-            boost::shared_ptr<shared::serialization::IDataSerializable> getKeywordDataByHour(const std::vector<std::string>& parameters,
-                                                                                             const std::string& requestContent) const;
-
-            boost::shared_ptr<shared::serialization::IDataSerializable> getKeywordDataByDay(const std::vector<std::string>& parameters,
-                                                                                            const std::string& requestContent) const;
-
-            boost::shared_ptr<shared::serialization::IDataSerializable> getKeywordDataByMonth(const std::vector<std::string>& parameters,
-                                                                                              const std::string& requestContent) const;
-
-            boost::shared_ptr<shared::serialization::IDataSerializable> getKeywordDataByYear(const std::vector<std::string>& parameters,
-                                                                                             const std::string& requestContent) const;
-
-            boost::shared_ptr<database::IDataProvider> m_dataProvider;
-            static std::string m_restKeyword;
-         };
-      } //namespace service
-   } //namespace rest
-} //namespace web 
+   private:
+      boost::shared_ptr<database::IDataProvider> _dataProvider;
+      boost::shared_ptr<std::vector<boost::shared_ptr<IRestEndPoint>>> _endPoints;
+   };
+}

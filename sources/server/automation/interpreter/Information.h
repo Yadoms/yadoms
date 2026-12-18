@@ -13,7 +13,7 @@ namespace automation
       class CInformation : public shared::script::yInterpreterApi::IInformation
       {
       public:
-         explicit CInformation(const boost::filesystem::path& interpreterPath);
+         explicit CInformation(const std::filesystem::path& interpreterPath);
          virtual ~CInformation();
 
          // shared::script::yInterpreterApi::IInformation implementation
@@ -26,7 +26,7 @@ namespace automation
          const std::string& getCredits() const override;
          bool isSupportedOnThisPlatform() const override;
          boost::shared_ptr<const shared::CDataContainer> getPackage() const override;
-         const boost::filesystem::path& getPath() const override;
+         const std::filesystem::path& getPath() const override;
          // [END] shared::script::yInterpreterApi::IInformation implementation
 
       private:
@@ -39,7 +39,7 @@ namespace automation
          std::string m_credits;
          bool m_isSupportedOnThisPlatform;
          boost::shared_ptr<shared::CDataContainer> m_package;
-         const boost::filesystem::path m_path;
+         const std::filesystem::path m_path;
       };
    }
 } // namespace automation::interpreter

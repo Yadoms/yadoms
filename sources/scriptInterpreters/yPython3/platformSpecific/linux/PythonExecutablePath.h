@@ -11,7 +11,7 @@ public:
    /// \brief	Get the common python3 paths
    /// \return paths The common python3 installed path list
    //--------------------------------------------------------------
-   static boost::shared_ptr<std::vector<boost::filesystem::path>> getCommonPythonPaths();
+   static boost::shared_ptr<std::vector<std::filesystem::path>> getCommonPythonPaths();
 
    //--------------------------------------------------------------
    /// \brief	Get the common python3 executable name

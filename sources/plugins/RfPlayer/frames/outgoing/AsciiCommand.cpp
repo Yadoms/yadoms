@@ -6,7 +6,7 @@ namespace outgoing {
    
    const std::string CAsciiCommand::generateCommandById(const std::string & protocol, const std::string & command, const std::string & id, const std::string & dim, const std::string & burst, const std::string & qualifier)
    {
-      std::string idCommand = (boost::format("ID %1%") % id).str();
+      std::string idCommand = fmt::format("ID {}", id);
       return generateCommandByAddress(protocol, command, idCommand, dim, burst, qualifier);
    }
 

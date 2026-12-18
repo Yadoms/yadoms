@@ -1,7 +1,6 @@
 #pragma once
 #include <shared/event/EventHandler.hpp>
 #include <shared/communication/IReceiveBufferHandler.h>
-#include <shared/communication/Buffer.hpp>
 #include <shared/communication/IBufferLogger.h>
 #include "ProtocolManager.h"
 
@@ -21,7 +20,7 @@ public:
    /// \param[in] logger                  logger in developer mode
    /// \param[in] isDeveloperMode         developer mode is active
    //--------------------------------------------------------------
-   CLinkyReceiveBufferHandler(const EProtocolType type, 
+   CLinkyReceiveBufferHandler(const EProtocolType type,
                               shared::event::CEventHandler& receiveDataEventHandler,
                               int receiveDataEventId,
                               boost::shared_ptr<shared::communication::IBufferLogger> logger,
@@ -46,14 +45,14 @@ protected:
    /// \brief	                     Check if we got a complete message
    /// \return                      The complet message
    //--------------------------------------------------------------
-   boost::shared_ptr<std::map<std::string, std::vector<std::string> > > getCompleteMessage();
+   boost::shared_ptr<std::map<std::string, std::vector<std::string>>> getCompleteMessage();
 
    //--------------------------------------------------------------
    /// \brief	                     Retreive all labels/values in a frame
    /// \param[in] frame             the frame to decode
    /// \return                      A map containing labels/values
    //--------------------------------------------------------------
-   boost::shared_ptr<std::map<std::string, std::vector<std::string> > > getMessages(boost::shared_ptr<const std::vector<unsigned char>> frame);
+   boost::shared_ptr<std::map<std::string, std::vector<std::string>>> getMessages(boost::shared_ptr<const std::vector<unsigned char>> frame);
 
    //--------------------------------------------------------------
    /// \brief	                     Check if the CRC is ok
@@ -66,7 +65,7 @@ protected:
    /// \brief	                     Send a message to the target event handler
    /// \param[in] messages          Received messages as map(key, value)
    //--------------------------------------------------------------
-   void notifyEventHandler(boost::shared_ptr<std::map<std::string, std::vector<std::string> > > messages) const;
+   void notifyEventHandler(boost::shared_ptr<std::map<std::string, std::vector<std::string>>> messages) const;
 
 private:
    //--------------------------------------------------------------
@@ -87,11 +86,10 @@ private:
    //--------------------------------------------------------------
    /// \brief  The communication port
    //--------------------------------------------------------------
-   boost::shared_ptr<shared::communication::IBufferLogger> m_logger;
+   boost::shared_ptr<shared::communication::IBufferLogger> _logger;
 
    EProtocolType m_type;
 
    bool m_isDeveloperMode;
    bool m_pushActivated;
 };
-

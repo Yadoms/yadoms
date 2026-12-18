@@ -16,7 +16,7 @@ namespace update
 
          virtual const shared::versioning::CSemVer& getVersion() const = 0;
 
-         virtual const boost::filesystem::path& getPath() const = 0;
+         virtual const std::filesystem::path& getPath() const = 0;
       };
    } // namespace worker
 } // namespace update

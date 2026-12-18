@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include <string>
 
 namespace web
@@ -24,7 +24,7 @@ namespace web
             /// \param timeoutSeconds The timeout between 2 chunks (transfer is cancelled if timeout reached)
             //-----------------------------------------------------------------------------   
             virtual void storeChunk(const std::string& requestGuid,
-                                    const boost::filesystem::path& destinationFullPath,
+                                    const std::filesystem::path& destinationFullPath,
                                     unsigned int fileSize,
                                     const boost::shared_ptr<std::string>& chunkData,
                                     int timeoutSeconds = 60000) = 0;

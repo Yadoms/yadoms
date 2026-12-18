@@ -18,8 +18,8 @@ namespace owfs
          /// \param[in]	devicePath Device path
          /// \param[in]	valueSubPath OWFS value sub-path
          //--------------------------------------------------------------
-         explicit CIllumination(const boost::filesystem::path& devicePath,
-                       const boost::filesystem::path& valueSubPath = boost::filesystem::path("illuminance"))
+         explicit CIllumination(const std::filesystem::path& devicePath,
+                       const std::filesystem::path& valueSubPath = std::filesystem::path("illuminance"))
             : CSingleReadOnlyData(devicePath, valueSubPath)
          {
          }

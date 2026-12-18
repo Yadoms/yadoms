@@ -78,7 +78,7 @@ namespace shared
             /// \brief	    Get the interpreter path
             /// \return     the interpreter path (folder)
             //--------------------------------------------------------------
-            virtual const boost::filesystem::path& getPath() const = 0;
+            virtual const std::filesystem::path& getPath() const = 0;
          };
       }
    }

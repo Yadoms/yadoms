@@ -15,7 +15,7 @@ namespace owfs
          /// \brief	Constructor
          /// \param[in]	devicePath Device path
          //--------------------------------------------------------------
-         explicit CDualAddressableSwitchPlus1kMemory(const boost::filesystem::path& devicePath);
+         explicit CDualAddressableSwitchPlus1kMemory(const std::filesystem::path& devicePath);
 
          //--------------------------------------------------------------
          /// \brief	Destructor
@@ -33,7 +33,7 @@ namespace owfs
          //--------------------------------------------------------------
          /// \brief	OWFS device path
          //--------------------------------------------------------------
-         const boost::filesystem::path m_devicePath;
+         const std::filesystem::path m_devicePath;
       };
    }
 } // namespace owfs::io

@@ -129,7 +129,7 @@ std::string CPython3::getPythonForcedPath() const
    try
    {
       const auto yadomsIniPath = getInterpreterPath().parent_path().parent_path() / "yadoms.ini";
-      if (!boost::filesystem::exists(yadomsIniPath))
+      if (!std::filesystem::exists(yadomsIniPath))
          return std::string();
 
       boost::property_tree::ptree pt;
@@ -143,7 +143,7 @@ std::string CPython3::getPythonForcedPath() const
    }
 }
 
-const boost::filesystem::path& CPython3::getInterpreterPath() const
+const std::filesystem::path& CPython3::getInterpreterPath() const
 {
    static const auto InterpreterPath = m_api->getInformation()->getPath();
    return InterpreterPath;
@@ -151,7 +151,7 @@ const boost::filesystem::path& CPython3::getInterpreterPath() const
 
 const std::string& CPython3::getScriptTemplate() const
 {
-   static const auto ScriptTemplate = CScriptFile::pythonFileRead(boost::filesystem::path(getInterpreterPath() / "template.py").string());
+   static const auto ScriptTemplate = CScriptFile::pythonFileRead(std::filesystem::path(getInterpreterPath() / "template.py").string());
    return ScriptTemplate;
 }
 
@@ -177,9 +177,9 @@ void CPython3::saveScriptContent(const std::string& scriptPath,
 }
 
 void CPython3::startScript(int scriptInstanceId,
-                           const boost::filesystem::path& scriptPath,
+                           const std::filesystem::path& scriptPath,
                            const std::string& scriptApiId,
-                           const boost::filesystem::path& scriptLogPath)
+                           const std::filesystem::path& scriptLogPath)
 {
    {
       boost::lock_guard<boost::recursive_mutex> lock(m_processesMutex);
@@ -266,7 +266,7 @@ void CPython3::onStopRequested()
 }
 
 void CPython3::deleteScriptLog(int scriptInstanceId,
-                               const boost::filesystem::path& scriptLogPath)
+                               const std::filesystem::path& scriptLogPath)
 {
    boost::lock_guard<boost::recursive_mutex> lock(m_processesMutex);
 

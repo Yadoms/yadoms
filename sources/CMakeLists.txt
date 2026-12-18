@@ -12,6 +12,8 @@
 cmake_minimum_required (VERSION 3.31.0)
 project (Yadoms)
 
+project (Yadoms)
+
 # Global CMake policies
 cmake_policy(SET CMP0074 NEW)
 cmake_policy(SET CMP0077 NEW)
@@ -110,7 +112,6 @@ set(BOOST_COMPONENTS
    atomic
    chrono
    date_time
-   filesystem
    process
    regex
    thread
@@ -129,7 +130,7 @@ if(UNIX AND NOT APPLE)
    set(LIBS ${LIBS} rt)
 endif()
 
-## Poco dependencies
+## Windows Network dependencies
 if(WIN32)
    set(LIBS ${LIBS} Iphlpapi.lib)
 endif()
@@ -185,42 +186,7 @@ SET(OPENSSL_MSVC_STATIC_RT TRUE)
 FIND_PACKAGE(OpenSSL REQUIRED)
 message("-- Found OpenSSL ${OPENSSL_VERSION}")
 #Do not add OPENSSL_SSL_LIBRARY and OPENSSL_CRYPTO_LIBRARY here; it will be later
-#if done here, this is too early, and for gcc the libraries appears in bad order regarding Poco for example
 
-
-###############################################
-# POCO
-#
-###############################################
-
-SET(POCO_COMPONENTS
-   Util
-   NetSSL
-   Crypto
-   Zip
-   XML
-   Net
-   JSON
-   Foundation
-)
-
-set(POCO_REQUIRE_MINIMUM_VERSION "1.7.3")
-set(POCO_USE_STATIC_RUNTIME 1)
-add_definitions(-DPOCO_STATIC)
-add_definitions(-DPOCO_NO_AUTOMATIC_LIBS)
-if(MSVC)
-	#fix for linking with external OpenSSL
-    set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS}  /NODEFAULTLIB:libssl /NODEFAULTLIB:libcrypto")
-endif(MSVC)
-
-add_definitions(-DPOCO_EXTERNAL_OPENSSL=42) #force an unknown value (empty value do not work correctly)
-
-find_package(Poco CONFIG REQUIRED COMPONENTS ${POCO_COMPONENTS})
-message("-- Found Poco ${Poco_VERSION} : ${POCO_COMPONENTS}")
-set(Poco_TARGETS)
-foreach(c IN LISTS POCO_COMPONENTS)
-  list(APPEND Poco_TARGETS Poco::${c})
-endforeach()
 
 ###############################################
 # Protobuf
@@ -257,12 +223,10 @@ add_definitions("-DCURL_STATICLIB")
 
 # This library Order is VERY important for GCC
 # At this time what is needed:
-#   1/ OpenSSL libs must appear after Poco
-#   2/ Libs must appear after Boost
-#   3/ CMAKE_THREAD_LIBS_INIT must appear after Openssl
+#   1/ Libs must appear after Boost
+#   2/ CMAKE_THREAD_LIBS_INIT must appear after Openssl
 # maybe other conditions are needed, but only those are actually detected
 set(LIBS
-   ${Poco_TARGETS}
    ${OPENSSL_SSL_LIBRARY}
    ${OPENSSL_CRYPTO_LIBRARY}
    ${CMAKE_THREAD_LIBS_INIT}
@@ -282,8 +246,6 @@ set(LIBS
 set(USE_SQLITE_DATABASE ON)
 #Use PostgreSQL database system
 set(USE_PGSQL_DATABASE OFF)
-#Use Poco web server
-set(USE_POCO_WEBSERVER ON)
 
 #include libs (have their own CMakeList.txt)
 add_subdirectory(external-libs)
@@ -300,8 +262,10 @@ set(YADOMS_SRC
    
    server/Application.h
    server/Application.cpp
-   server/ErrorHandler.h
-   server/ErrorHandler.cpp
+   server/IniFile.h
+   server/IniFile.cpp
+   server/service/ServiceCommon.h
+   server/service/ServiceCommon.cpp
    server/IPathProvider.h
    server/PathProvider.cpp
    server/PathProvider.h   
@@ -310,10 +274,6 @@ set(YADOMS_SRC
    server/RunningInformation.h   
    server/Supervisor.cpp
    server/Supervisor.h
-
-   server/authentication/IAuthentication.h
-   server/authentication/BasicAuthentication.h
-   server/authentication/BasicAuthentication.cpp
 
    server/dateTime/DateTimeNotifier.h
    server/dateTime/DateTimeNotifier.cpp
@@ -439,8 +399,10 @@ set(YADOMS_SRC
    server/database/entities/Entities.cpp
    server/database/entities/EntityHelpers.hpp
   
-   server/i18n/ClientStrings.h
-   server/i18n/ClientStrings.cpp
+   server/i18n/Labels.h
+   server/i18n/ITranslator.h
+   server/i18n/Translator.h
+   server/i18n/Translator.cpp
   
    server/hardware/usb/DevicesListerFactory.h
    server/hardware/usb/IDevice.h
@@ -552,20 +514,15 @@ set(YADOMS_SRC
    server/notification/acquisition/Observer.hpp
    server/notification/acquisition/Notification.hpp
    
+   server/notification/summary/Observer.hpp
    server/notification/summary/Notification.hpp
    
    server/startupOptions/DatabaseEngine.h
    server/startupOptions/DatabaseEngine.cpp
-   server/startupOptions/EnumValidator.h
-   server/startupOptions/ListValidator.h
    server/startupOptions/IStartupOptions.h
    server/startupOptions/StartupOptions.h
    server/startupOptions/StartupOptions.cpp
-   server/startupOptions/MustExistPathValidator.h
-   server/startupOptions/MustExistPathValidator.cpp
    
-   server/task/FinishedInstance.h
-   server/task/FinishedInstance.cpp
    server/task/GenericTask.h
    server/task/GenericTask.cpp
    server/task/IInstance.h
@@ -573,22 +530,28 @@ set(YADOMS_SRC
    server/task/Instance.cpp
    server/task/InstanceNotificationData.h
    server/task/InstanceNotificationData.cpp
+   server/task/IRunningTaskMutex.h
    server/task/ITask.h
    server/task/IUnique.h
+   server/task/RunningTaskMutex.h
+   server/task/RunningTaskMutex.cpp
    server/task/Scheduler.h
    server/task/Scheduler.cpp
    server/task/TaskEvent.h
    server/task/TaskEvent.cpp
    server/task/TaskStatus.h
    server/task/TaskStatus.cpp
-   server/task/backup/Backup.h
-   server/task/backup/Backup.cpp
+   server/task/backup/ExportBackupHandler.h
+   server/task/backup/ExportBackupHandler.cpp
    server/task/backup/Restore.h
    server/task/backup/Restore.cpp
+   server/task/exportAcquisitions/ExportAcquisitionsHandler.h
+   server/task/exportAcquisitions/ExportAcquisitionsHandler.cpp
    server/task/exportData/ExportData.h
    server/task/exportData/ExportData.cpp
-   server/task/packLogs/PackLogs.h
-   server/task/packLogs/PackLogs.cpp
+   server/task/exportData/IExportDataHandler.h
+   server/task/exportLogs/ExportLogsHandler.h
+   server/task/exportLogs/ExportLogsHandler.cpp
    server/task/plugins/ExtraQuery.h
    server/task/plugins/ExtraQuery.cpp
    
@@ -596,8 +559,6 @@ set(YADOMS_SRC
    server/update/IUpdateManager.h
    server/update/UpdateManager.h
    server/update/UpdateManager.cpp
-   server/update/UpdateType.h
-   server/update/UpdateType.cpp
    server/update/info/UpdateSite.h
    server/update/info/UpdateSite.cpp
    server/update/worker/IWidgetInformation.h
@@ -616,79 +577,73 @@ set(YADOMS_SRC
    
    server/web/IRestHandler.h
    server/web/IWebServer.h
-   server/web/IWebServerConfigurator.h
  
-   server/web/rest/RestDispatcher.h
-   server/web/rest/RestDispatcher.cpp
-   server/web/rest/RestDispatcherHelpers.hpp
-   server/web/rest/Result.h
-   server/web/rest/Result.cpp
+   server/web/rest/AcceptedAnswer.h
+   server/web/rest/AcceptedAnswer.cpp
+   server/web/rest/ContentType.h
+   server/web/rest/IFormDataPartFileHandler.h
+   server/web/rest/IFormDataPartHandler.h
+   server/web/rest/IFormDataPartStringHandler.h
+   server/web/rest/IRequest.h
+   server/web/rest/IAnswer.h
+   server/web/rest/CreatedAnswer.h
+   server/web/rest/CreatedAnswer.cpp
+   server/web/rest/ErrorAnswer.h
+   server/web/rest/ErrorAnswer.cpp
+   server/web/rest/Helpers.h
+   server/web/rest/Helpers.cpp
+   server/web/rest/NoContentAnswer.h
+   server/web/rest/NoContentAnswer.cpp
+   server/web/rest/Paging.h
+   server/web/rest/Paging.cpp
+   server/web/rest/SeeOtherLocationAnswer.h
+   server/web/rest/SeeOtherLocationAnswer.cpp
+   server/web/rest/SuccessAnswer.h
+   server/web/rest/SuccessAnswer.cpp
    server/web/rest/StringContainer.h
    server/web/rest/StringContainer.cpp
 
    server/web/rest/service/Acquisition.h
    server/web/rest/service/Acquisition.cpp
    server/web/rest/service/AutomationRule.h
-   server/web/rest/service/AutomationRule.cpp
+   server/web/rest/service/AutomationRuleV2.cpp
    server/web/rest/service/Configuration.h
    server/web/rest/service/Configuration.cpp
    server/web/rest/service/Device.h
-   server/web/rest/service/Device.cpp
+   server/web/rest/service/DeviceV2.cpp
    server/web/rest/service/EventLogger.h
    server/web/rest/service/EventLogger.cpp
+   server/web/rest/service/Keyword.h
+   server/web/rest/service/KeywordV2.cpp
    server/web/rest/service/IUploadFileManager.h
    server/web/rest/service/IRestService.h
+   server/web/rest/service/IRestEndPoint.h
    server/web/rest/service/Maintenance.h
-   server/web/rest/service/Maintenance.cpp
+   server/web/rest/service/MaintenanceV2.cpp
    server/web/rest/service/Page.h
    server/web/rest/service/Page.cpp
    server/web/rest/service/Plugin.h
-   server/web/rest/service/Plugin.cpp
+   server/web/rest/service/PluginV2.cpp
+   server/web/rest/service/ConfigurationMerger.h
+   server/web/rest/service/ConfigurationMerger.cpp
    server/web/rest/service/PluginEventLogger.h
    server/web/rest/service/PluginEventLogger.cpp
    server/web/rest/service/Recipient.h
-   server/web/rest/service/Recipient.cpp
+   server/web/rest/service/RecipientV2.cpp
+   server/web/rest/service/RestEndPoint.h
+   server/web/rest/service/RestEndPoint.cpp
    server/web/rest/service/System.h
    server/web/rest/service/System.cpp
    server/web/rest/service/Task.h
    server/web/rest/service/Task.cpp
    server/web/rest/service/Update.h
-   server/web/rest/service/Update.cpp
+   server/web/rest/service/UpdateV2.cpp
    server/web/rest/service/UploadFileManager.h
    server/web/rest/service/UploadFileManager.cpp
    server/web/rest/service/UploadFileThread.h
    server/web/rest/service/UploadFileThread.cpp
    server/web/rest/service/Widget.h
    server/web/rest/service/Widget.cpp
-   
-   server/web/ws/AcquisitionFilterFrame.h
-   server/web/ws/AcquisitionFilterFrame.cpp
-   server/web/ws/AcquisitionUpdateFrame.h
-   server/web/ws/AcquisitionUpdateFrame.cpp
-   server/web/ws/AcquisitionSummaryUpdateFrame.h
-   server/web/ws/AcquisitionSummaryUpdateFrame.cpp
-   server/web/ws/DeviceBlackListedFrame.h
-   server/web/ws/DeviceBlackListedFrame.cpp
-   server/web/ws/DeviceDeletedFrame.h
-   server/web/ws/DeviceDeletedFrame.cpp
-   server/web/ws/KeywordDeletedFrame.h
-   server/web/ws/KeywordDeletedFrame.cpp
-   server/web/ws/KeywordNewFrame.h
-   server/web/ws/KeywordNewFrame.cpp
-   server/web/ws/FrameBase.h
-   server/web/ws/FrameBase.cpp
-   server/web/ws/FrameFactory.h
-   server/web/ws/FrameFactory.cpp
-   server/web/ws/IsAliveFrame.h
-   server/web/ws/IsAliveFrame.cpp
-   server/web/ws/LogEventFrame.h
-   server/web/ws/LogEventFrame.cpp
-   server/web/ws/NewDeviceFrame.h
-   server/web/ws/NewDeviceFrame.cpp
-   server/web/ws/TaskUpdateNotificationFrame.h
-   server/web/ws/TaskUpdateNotificationFrame.cpp
-   server/web/ws/TimeNotificationFrame.h
-   server/web/ws/TimeNotificationFrame.cpp
 )
 
 # Project folders
@@ -719,7 +674,9 @@ source_group(server\\pluginSystem\\internalPlugin server/pluginSystem/internalPl
 source_group(server\\startupOptions  server/startupOptions/*.*)
 source_group(server\\task  server/task/*.*)
 source_group(server\\task\\backup  server/task/backup/*.*)
-source_group(server\\task\\packLogs  server/task/packLogs/*.*)
+source_group(server\\task\\exportAcquisitions  server/task/exportAcquisitions/*.*)
+source_group(server\\task\\exportData  server/task/exportData/*.*)
+source_group(server\\task\\exportLogs  server/task/exportLogs/*.*)
 source_group(server\\task\\plugins  server/task/plugins/*.*)
 source_group(server\\update  server/update/*.*)
 source_group(server\\update\\info  server/update/info/*.*)
@@ -728,7 +685,6 @@ source_group(server\\web  server/web/*.*)
 source_group(server\\web\\rest  server/web/rest/*.*)
 source_group(server\\web\\rest\\json  server/web/rest/json/*.*)
 source_group(server\\web\\rest\\service  server/web/rest/service/*.*)
-source_group(server\\web\\ws  server/web/ws/*.*)
 
 # Tools
 set(YADOMS_SRC ${YADOMS_SRC}
@@ -739,6 +695,8 @@ set(YADOMS_SRC ${YADOMS_SRC}
 IF(WIN32)
    set(YADOMS_SRC ${YADOMS_SRC}
       # Add here server/tools/windows/tools/ sources
+      server/service/windows/service/ServiceManager.h
+      server/service/windows/service/ServiceManager.cpp
       server/tools/windows/tools/OperatingSystem.h
       server/tools/windows/tools/OperatingSystem.cpp
       server/hardware/serial/windows/SerialPortsLister.h
@@ -752,6 +710,10 @@ IF(WIN32)
 ELSEIF(APPLE)
    set(YADOMS_SRC ${YADOMS_SRC}
       # Add here server/tools/mac/tools/ sources
+      server/service/unix/UnixDaemon.h
+      server/service/unix/UnixDaemon.cpp
+      server/service/mac/service/ServiceManager.h
+      server/service/mac/service/ServiceManager.cpp
       server/tools/mac/tools/OperatingSystem.h
       server/tools/mac/tools/OperatingSystem.cpp
       server/hardware/serial/mac/SerialPortsLister.h
@@ -767,6 +729,10 @@ ELSEIF(APPLE)
 ELSE()
    set(YADOMS_SRC ${YADOMS_SRC}
       # Add here server/tools/linux/tools/ sources
+      server/service/unix/UnixDaemon.h
+      server/service/unix/UnixDaemon.cpp
+      server/service/linux/service/ServiceManager.h
+      server/service/linux/service/ServiceManager.cpp
       server/tools/linux/tools/OperatingSystem.h
       server/tools/linux/tools/OperatingSystem.cpp
       server/hardware/serial/linux/SerialPortsLister.h
@@ -783,14 +749,17 @@ ENDIF()
 
 # Define include directories
 IF(WIN32)
+   set(YADOMS_INCL_DIR ${YADOMS_INCL_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/server/service/windows)
    set(YADOMS_INCL_DIR ${YADOMS_INCL_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/server/tools/windows)
    set(YADOMS_INCL_DIR ${YADOMS_INCL_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/server/hardware/serial/windows)
    set(YADOMS_INCL_DIR ${YADOMS_INCL_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/server/hardware/usb/windows)
 ELSEIF(APPLE)
+   set(YADOMS_INCL_DIR ${YADOMS_INCL_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/server/service/mac)
    set(YADOMS_INCL_DIR ${YADOMS_INCL_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/server/tools/mac)
    set(YADOMS_INCL_DIR ${YADOMS_INCL_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/server/hardware/serial/mac)
    set(YADOMS_INCL_DIR ${YADOMS_INCL_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/server/hardware/usb/mac)
 ELSE()
+   set(YADOMS_INCL_DIR ${YADOMS_INCL_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/server/service/linux)
    set(YADOMS_INCL_DIR ${YADOMS_INCL_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/server/tools/linux)
    set(YADOMS_INCL_DIR ${YADOMS_INCL_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/server/hardware/serial/linux)
    set(YADOMS_INCL_DIR ${YADOMS_INCL_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/server/hardware/usb/linux)
@@ -832,10 +801,14 @@ set(YADOMS_SRC ${YADOMS_SRC}
    server/database/common/adapters/DatabaseAdapters.cpp
    server/database/common/adapters/GenericAdapter.h
    server/database/common/adapters/GenericAdapter.cpp
-   server/database/common/adapters/HugeDataVectorForKeywordDataAdapter.h
-   server/database/common/adapters/HugeDataVectorForKeywordDataAdapter.cpp
-   server/database/common/adapters/HugeDataVectorForKeywordSummaryDataAdapter.h
-   server/database/common/adapters/HugeDataVectorForKeywordSummaryDataAdapter.cpp
+   server/database/common/adapters/HugeDataVectorForKeywordDataAdapterV1.h
+   server/database/common/adapters/HugeDataVectorForKeywordDataAdapterV1.cpp
+   server/database/common/adapters/HugeDataVectorForKeywordDataAdapterV2.h
+   server/database/common/adapters/HugeDataVectorForKeywordDataAdapterV2.cpp
+   server/database/common/adapters/HugeDataVectorForKeywordSummaryDataAdapterV1.h
+   server/database/common/adapters/HugeDataVectorForKeywordSummaryDataAdapterV1.cpp
+   server/database/common/adapters/HugeDataVectorForKeywordSummaryDataAdapterV2.h
+   server/database/common/adapters/HugeDataVectorForKeywordSummaryDataAdapterV2.cpp
    server/database/common/adapters/IResultAdapter.h
    server/database/common/adapters/MultipleValueAdapter.hpp
    server/database/common/adapters/SingleValueAdapter.hpp
@@ -889,6 +862,8 @@ set(YADOMS_SRC ${YADOMS_SRC}
    server/database/common/versioning/Version_5_1_0.cpp
    server/database/common/versioning/Version_5_2_0.h
    server/database/common/versioning/Version_5_2_0.cpp
+   server/database/common/versioning/Version_6_0_0.h
+   server/database/common/versioning/Version_6_0_0.cpp
    server/database/common/versioning/VersionUpgraderFactory.h
    server/database/common/versioning/VersionUpgraderFactory.cpp
    server/database/common/versioning/VersionException.h
@@ -990,31 +965,36 @@ IF(USE_PGSQL_DATABASE)
    ENDIF(PostgreSQL_FOUND)   
 ENDIF(USE_PGSQL_DATABASE)
 
-#Web server
-IF(USE_POCO_WEBSERVER)
-   set(YADOMS_SRC ${YADOMS_SRC}
-      server/web/poco/WebServer.h
-      server/web/poco/WebServer.cpp
-      server/web/poco/AuthenticationRequestHandler.h
-      server/web/poco/AuthenticationRequestHandler.cpp
-      server/web/poco/HttpRequestHandlerFactory.h
-      server/web/poco/HttpRequestHandlerFactory.cpp   
-      server/web/poco/HttpRequestHandlerContainer.h
-      server/web/poco/HttpRequestHandlerContainer.cpp
-      server/web/poco/RestRequestHandler.h
-      server/web/poco/RestRequestHandler.cpp
-      server/web/poco/WebsiteCacheManager.h
-      server/web/poco/WebsiteCacheManager.cpp
-      server/web/poco/WebsiteRequestHandler.h
-      server/web/poco/WebsiteRequestHandler.cpp
-      server/web/poco/WebSocketRequestHandler.h
-      server/web/poco/WebSocketRequestHandler.cpp   
-      server/web/poco/MimeType.h
-      server/web/poco/MimeType.cpp   
-   )
-   
-   source_group(server\\web\\poco  server/web/poco/*.*)
-ENDIF()
+# Oatpp-based Web server
+set(YADOMS_SRC ${YADOMS_SRC}
+   server/web/oatppServer/Authentication.h
+   server/web/oatppServer/Authentication.cpp
+   server/web/oatppServer/ErrorHandler.h
+   server/web/oatppServer/ErrorHandler.cpp
+   server/web/oatppServer/FormDataPartFileHandler.h
+   server/web/oatppServer/FormDataPartFileHandler.cpp
+   server/web/oatppServer/FormDataPartStringHandler.h
+   server/web/oatppServer/FormDataPartStringHandler.cpp
+   server/web/oatppServer/WebsocketRequestHandler.h
+   server/web/oatppServer/WebsocketRequestHandler.cpp  
+   server/web/oatppServer/HttpPages.h
+   server/web/oatppServer/HttpPages.cpp
+   server/web/oatppServer/IAuthentication.h
+   server/web/oatppServer/IOatppFormDataPartHandler.h
+   server/web/oatppServer/RestRequest.h
+   server/web/oatppServer/RestRequest.cpp   
+   server/web/oatppServer/RestRequestHandler.h
+   server/web/oatppServer/RestRequestHandler.cpp
+   server/web/oatppServer/WebServer.h
+   server/web/oatppServer/WebServer.cpp
+   server/web/oatppServer/WebSocketClient.h
+   server/web/oatppServer/WebSocketClient.cpp  
+   server/web/oatppServer/WebSocketInstanceListener.h
+   server/web/oatppServer/WebSocketInstanceListener.cpp    
+   server/web/oatppServer/WebsocketListener.h
+   server/web/oatppServer/WebsocketListener.cpp    
+)
+source_group(server\\web\\oatppServer  server/web/oatppServer/*.*)
 
 
 
@@ -1054,6 +1034,13 @@ set(YADOMS_SRC ${YADOMS_SRC}
 
 #define YADOMS output
 add_executable(yadoms ${YADOMS_SRC})
+target_compile_definitions(yadoms PRIVATE LIBARCHIVE_STATIC)
+
+add_dependencies(yadoms oatpp_build oatpp-websocket_build oatpp-openssl_build libarchive_build fmt_build spdlog_build cli11_build)
+
+if(WIN32)
+   add_dependencies(yadoms zlib_build)
+endif()
 
 if(COTIRE_USE)
    #nothing to do
@@ -1132,8 +1119,15 @@ set(YADOMS_ALL_INCL_DIR
    ${PROTOBUF_INCLUDE_DIRS}
    ${BOOST_INCL_DIR} 
    ${OPENSSL_INCLUDE_DIR}
-   ${Poco_INCLUDE_DIRS}
-   ${YADOMS_INCL_DIR} 
+   ${LIBARCHIVE_INCLUDE_DIR}
+   ${ZLIB_INCLUDE_DIR}
+   ${FMT_INCLUDE_DIR}
+   ${SPDLOG_INCLUDE_DIR}
+   ${CLI11_INCLUDE_DIR}
+   ${YADOMS_INCL_DIR}
+   ${OATPP_INCLUDE_DIR}
+   ${OATPP_WEBSOCKET_INCLUDE_DIR}
+   ${OATPP_OPENSSL_INCLUDE_DIR}
 )
 
 set_property(TARGET yadoms PROPERTY INCLUDE_DIRECTORIES ${YADOMS_ALL_INCL_DIR})
@@ -1150,7 +1144,15 @@ target_link_libraries(yadoms
       ${YADOMS_EXTERNAL_LINK}
       ${LIBS}
       ${CMAKE_DL_LIBS}
+   ${OATPP_WEBSOCKET_LIBRARY}
+   ${OATPP_OPENSSL_LIBRARY}
+   ${OATPP_LIBRARY}
+   ${LIBARCHIVE_LIBRARY}
+   ${ZLIB_LIBRARY}
 )
+if(WIN32)
+   target_link_libraries(yadoms PRIVATE xmllite.lib)
+endif()
 
 ##################################################################################################
 ## RPATH
@@ -1186,7 +1188,6 @@ endif()
       
 ##################################################################################################
 ## Manifest
-## Allow Windows10 detection ability by Poco
 ##################################################################################################
 if(WIN32)
    if(MSVC)
@@ -1221,21 +1222,6 @@ endif(WIN32)
 ##################################################################################################
 ## Post build commands
 ##################################################################################################
-
-#copy Poco depends
-FOREACH (PocoNetSSLDepends ${PocoNetSSLDepends})
-   add_custom_command(TARGET yadoms POST_BUILD
-                      COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                          ${PocoNetSSLDepends} $<TARGET_FILE_DIR:yadoms>/)
-                          
-  if(COTIRE_USE)   
-     if(COTIRE_USE_UNITY)
-        add_custom_command(TARGET yadoms_unity POST_BUILD
-                           COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                           ${PocoNetSSLDepends} $<TARGET_FILE_DIR:yadoms_unity>/)
-     endif(COTIRE_USE_UNITY)
-  endif(COTIRE_USE)                          
-ENDFOREACH(PocoNetSSLDepends)
 
 #copy PostgreSql depends
 FOREACH (PostgreSqlDepend ${PostgreSqlDepends})
@@ -1306,7 +1292,7 @@ install(FILES ${backupRestorationScript}
    DESTINATION ${INSTALL_BINDIR})
 
 #Configure all building targets to allow finding dependencies next to them
-#so just copying boost and poco next to yadoms executable and it will work
+#so just copying boost next to yadoms executable and it will work
 set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE) 
 if(UNIX AND NOT APPLE)
    set(CMAKE_EXE_LINKER_FLAGS "-Wl,-rpath='$ORIGIN' ")

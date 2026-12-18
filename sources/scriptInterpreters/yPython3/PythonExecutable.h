@@ -15,7 +15,7 @@ protected:
    bool found() const override;
    std::string version() const override;
    bool inSystemPath() const override;
-   boost::filesystem::path path() const override;
+   std::filesystem::path path() const override;
    std::string filename() const override;
    // [END] IPythonExecutable Implementation
 
@@ -27,7 +27,7 @@ protected:
    /// \return false if not found
    //--------------------------------------------------------------
    static bool findPythonDirectory(const std::string& pythonForcedPath,
-                                   boost::filesystem::path& pythonDirectory,
+                                   std::filesystem::path& pythonDirectory,
                                    bool& inSystemPath);
 
    //--------------------------------------------------------------
@@ -37,8 +37,8 @@ protected:
    /// \param[out] inSystemPath True if found in system path
    /// \return true if Python found in this directory
    //--------------------------------------------------------------
-   static bool isPythonIn(const boost::filesystem::path& directory,
-                          boost::filesystem::path& pythonDirectory,
+   static bool isPythonIn(const std::filesystem::path& directory,
+                          std::filesystem::path& pythonDirectory,
                           bool& inSystemPath);
 
    //--------------------------------------------------------------
@@ -46,14 +46,14 @@ protected:
    /// \param[in] initialDirectory Directory from where to call Python executable
    /// \return string containing the Python version, as returned by Python (probably something like "Python 3.7.3")
    //--------------------------------------------------------------
-   static std::string readPythonVersion(const boost::filesystem::path& initialDirectory);
+   static std::string readPythonVersion(const std::filesystem::path& initialDirectory);
 
 private:
    //--------------------------------------------------------------
    /// \brief	The Python executable directory
    /// \note Empty if Python executable was not found
    //--------------------------------------------------------------
-   boost::filesystem::path m_executableDirectory;
+   std::filesystem::path m_executableDirectory;
 
    //--------------------------------------------------------------
    /// \brief	Python executable is in system path

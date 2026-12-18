@@ -1,5 +1,8 @@
 #pragma once
 
+#include <string>
+#include <fmt/format.h>
+
 namespace shared
 {
 	namespace plugin
@@ -12,12 +15,7 @@ namespace shared
 			class IDeviceCommand
 			{
 			public:
-				//-----------------------------------------------------
-				///\brief               Destructor
-				//-----------------------------------------------------
-				virtual ~IDeviceCommand()
-				{
-				}
+            virtual ~IDeviceCommand()=default;
 
 				//-----------------------------------------------------
 				///\brief               Get the target device

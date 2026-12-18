@@ -6,7 +6,7 @@ boost::posix_time::time_duration urlManager::httpRequestCreationTimeout(boost::p
 boost::posix_time::time_duration urlManager::httpRequestWESTimeout(boost::posix_time::time_duration(boost::posix_time::seconds(25)));
 
 boost::shared_ptr<shared::CDataContainer> urlManager::readFileState(
-	Poco::Net::SocketAddress socket,
+	const std::string& socket,
     const boost::shared_ptr<shared::CDataContainer>& credentials,
     const std::string &file,
 	http::httpContext& context,
@@ -16,14 +16,14 @@ boost::shared_ptr<shared::CDataContainer> urlManager::readFileState(
    boost::shared_ptr<shared::CDataContainer> noParameters = shared::CDataContainer::make();
 
    // create the URL
-   url << "http://" << socket.toString() << "/WEBPROG/CGX/YADOMS/" + file;
+   url << "http://" << socket << "/WEBPROG/CGX/YADOMS/" + file;
    YADOMS_LOG(trace) << "URL : " << url.str();
    boost::shared_ptr<shared::CDataContainer> response =  http::CHttpMethods::SendGetRequest(url.str(), credentials,  noParameters, context, timeout);
    return response;
 }
 
 boost::shared_ptr<shared::CDataContainer> urlManager::setRelayState(
-	Poco::Net::SocketAddress socket,
+	const std::string& socket,
     const boost::shared_ptr<shared::CDataContainer>& credentials,
     const boost::shared_ptr<shared::CDataContainer>& parameters,
 	http::httpContext& context)
@@ -32,7 +32,7 @@ boost::shared_ptr<shared::CDataContainer> urlManager::setRelayState(
    boost::shared_ptr<shared::CDataContainer> response = shared::CDataContainer::make();
 
    // create the URL
-   url << "http://" << socket.toString() << "/RL.cgx";
+   url << "http://" << socket << "/RL.cgx";
    YADOMS_LOG(trace) << "URL : " << url.str();
 
    boost::shared_ptr<shared::CDataContainer> responseTree = http::CHttpMethods::SendGetRequest(

@@ -1,286 +1,225 @@
 #include "stdafx.h"
 #include "Widget.h"
-#include <shared/exception/NotImplemented.hpp>
-#include "web/rest/RestDispatcherHelpers.hpp"
-#include "web/rest/RestDispatcher.h"
-#include "web/rest/Result.h"
 #include <fstream>
 
-namespace web
+#include "RestEndPoint.h"
+#include "shared/exception/EmptyResult.hpp"
+#include "web/rest/CreatedAnswer.h"
+#include "web/rest/ErrorAnswer.h"
+#include "web/rest/Helpers.h"
+#include "web/rest/NoContentAnswer.h"
+
+using namespace web::rest::service;
+
+CWidget::CWidget(const boost::shared_ptr<database::IDataProvider>& dataProvider,
+                 std::string webServerPath)
+   : _dataProvider(dataProvider)
 {
-   namespace rest
+}
+
+boost::shared_ptr<std::vector<boost::shared_ptr<IRestEndPoint>>> CWidget::endPoints()
+{
+   if (_endPoints != nullptr)
+      return _endPoints;
+
+   _endPoints = boost::make_shared<std::vector<boost::shared_ptr<IRestEndPoint>>>();
+
+   _endPoints->push_back(MAKE_ENDPOINT(kGet, "widgets", getWidgetsV2));
+   _endPoints->push_back(MAKE_ENDPOINT(kGet, "widgets/{id}", getWidgetsV2));
+
+   _endPoints->push_back(MAKE_ENDPOINT(kPost, "widgets", createWidgetV2));
+   _endPoints->push_back(MAKE_ENDPOINT(kPatch, "widgets/{id}", updateWidgetV2));
+   _endPoints->push_back(MAKE_ENDPOINT(kDelete, "widgets/{id}", deleteWidgetV2));
+
+   return _endPoints;
+}
+
+boost::shared_ptr<web::rest::IAnswer> CWidget::getWidgetsV2(const boost::shared_ptr<IRequest>& request) const
+{
+   try
    {
-      namespace service
+      // ID
+      const auto widgetId = request->pathVariableExists("id")
+                               ? std::make_optional(static_cast<int>(std::stol(request->pathVariable("id"))))
+                               : std::optional<int>();
+
+      // Filtering
+      const auto page = request->queryParamExists("page")
+                           ? std::make_optional(static_cast<int>(std::stol(request->queryParam("page"))))
+                           : std::optional<int>();
+
+      // Process the request
+      std::vector<boost::shared_ptr<database::entities::CWidget>> widgets;
+      if (widgetId)
+         widgets.push_back(_dataProvider->getWidgetRequester()->getWidget(*widgetId));
+      else if (page)
+         widgets = _dataProvider->getWidgetRequester()->getWidgetsForPage(*page);
+      else
+         widgets = _dataProvider->getWidgetRequester()->getWidgets();
+
+      if (widgets.empty())
+         return boost::make_shared<CNoContentAnswer>();
+
+      // Get requested props
+      const auto props = request->queryParamAsList("prop");
+      std::vector<boost::shared_ptr<shared::CDataContainer>> widgetsEntries;
+      for (const auto& widget : widgets)
       {
-         std::string CWidget::m_restKeyword = std::string("widget");
+         auto widgetEntry = boost::make_shared<shared::CDataContainer>();
+         if (props->empty() || props->find("id") != props->end())
+            widgetEntry->set("id", widget->Id());
+         if (props->empty() || props->find("page") != props->end())
+            widgetEntry->set("page", widget->IdPage());
+         if (props->empty() || props->find("type") != props->end())
+            widgetEntry->set("type", widget->Type());
+         if (props->empty() || props->find("position") != props->end())
+            widgetEntry->set("position", widget->Position());
+         if (props->empty() || props->find("title") != props->end())
+            widgetEntry->set("title", widget->Title());
+         if (props->empty() || props->find("configuration") != props->end())
+            widgetEntry->set("configuration", widget->Configuration());
 
-         CWidget::CWidget(boost::shared_ptr<database::IDataProvider> dataProvider,
-                          const std::string& webServerPath)
-            : m_dataProvider(dataProvider),
-              m_webServerPath(webServerPath)
+         widgetsEntries.push_back(widgetEntry);
+      }
+
+      return CHelpers::formatGetMultiItemsAnswer(widgets.size() == 1,
+                                                 widgetsEntries,
+                                                 "widgets");
+   }
+   catch (const shared::exception::CEmptyResult& exception)
+   {
+      YADOMS_LOG(error) << "Error processing getWidgets request : " << exception.what();
+      return boost::make_shared<CNoContentAnswer>();
+   }
+   catch (const shared::exception::COutOfRange& exception)
+   {
+      YADOMS_LOG(error) << "Error processing getWidgets request : " << exception.what();
+      return boost::make_shared<CErrorAnswer>(shared::http::ECodes::kBadRequest);
+   }
+   catch (const std::exception& exception)
+   {
+      YADOMS_LOG(error) << "Error processing getWidgets request : " << exception.what();
+      return boost::make_shared<CErrorAnswer>(shared::http::ECodes::kInternalServerError,
+                                              "Fail to get widgets");
+   }
+}
+
+boost::shared_ptr<web::rest::IAnswer> CWidget::createWidgetV2(const boost::shared_ptr<IRequest>& request) const
+{
+   try
+   {
+      return CHelpers::transactionalMethodV2(
+         request,
+         _dataProvider,
+         [this](const auto& req) -> boost::shared_ptr<IAnswer>
          {
-         }
+            shared::CDataContainer widgetToCreate(req->body());
 
+            database::entities::CWidget widget;
+            widget.fillFromContent(widgetToCreate);
+            const auto idCreated = _dataProvider->getWidgetRequester()->addWidget(widget);
+            return boost::make_shared<CCreatedAnswer>("widgets/" + std::to_string(idCreated));
+         });
+   }
+   catch (const std::exception&)
+   {
+      return boost::make_shared<CErrorAnswer>(shared::http::ECodes::kInternalServerError,
+                                              "Fail to create plugin instance");
+   }
+}
 
-         void CWidget::configureDispatcher(CRestDispatcher& dispatcher)
+boost::shared_ptr<web::rest::IAnswer> CWidget::updateWidgetV2(const boost::shared_ptr<IRequest>& request) const
+{
+   try
+   {
+      // ID
+      const auto id = request->pathVariable("id", std::string());
+      if (id.empty())
+         return boost::make_shared<CErrorAnswer>(shared::http::ECodes::kBadRequest,
+                                                 "widget id was not provided");
+      const auto widgetId = static_cast<int>(std::stol(id));
+
+      if (request->body().empty())
+         return boost::make_shared<CErrorAnswer>(shared::http::ECodes::kBadRequest,
+                                                 "body was not provided");
+
+      const auto body = shared::CDataContainer::make(request->body());
+      if (body->empty())
+         return boost::make_shared<CErrorAnswer>(shared::http::ECodes::kBadRequest,
+                                                 "body was not provided");
+
+      try
+      {
+         _dataProvider->getWidgetRequester()->getWidget(widgetId);
+      }
+      catch (const shared::exception::CEmptyResult&)
+      {
+         return boost::make_shared<CErrorAnswer>(shared::http::ECodes::kNotFound,
+                                                 "widget not found");
+      }
+
+      // Filter only client-modifiable fields
+      database::entities::CWidget widgetToUpdate;
+      widgetToUpdate.Id = widgetId;
+      if (body->exists("page"))
+         widgetToUpdate.IdPage = body->get<int>("page");
+      if (body->exists("position"))
+         widgetToUpdate.Position = body->get<int>("position");
+      if (body->exists("title"))
+         widgetToUpdate.Title = body->get<std::string>("title");
+      if (body->exists("configuration"))
+         widgetToUpdate.Configuration = body->get<boost::shared_ptr<shared::CDataContainer>>("configuration");
+
+      return CHelpers::transactionalMethodV2(
+         request,
+         _dataProvider,
+         [this, &widgetToUpdate](const auto&) -> boost::shared_ptr<IAnswer>
          {
-            REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (m_restKeyword), CWidget::getAllWidgets);
-            REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (m_restKeyword)("*"), CWidget::getOneWidget);
-            REGISTER_DISPATCHER_HANDLER(dispatcher, "GET", (m_restKeyword)("package"), CWidget::findWidgetPackages);
-            REGISTER_DISPATCHER_HANDLER_WITH_INDIRECTOR(dispatcher, "POST", (m_restKeyword), CWidget::addWidget, CWidget::transactionalMethod);
-            REGISTER_DISPATCHER_HANDLER_WITH_INDIRECTOR(dispatcher, "PUT", (m_restKeyword)("*"), CWidget::updateOneWidget, CWidget::
-               transactionalMethod);
-            REGISTER_DISPATCHER_HANDLER_WITH_INDIRECTOR(dispatcher, "DELETE", (m_restKeyword), CWidget::deleteAllWidgets, CWidget::transactionalMethod
-            );
-            REGISTER_DISPATCHER_HANDLER_WITH_INDIRECTOR(dispatcher, "DELETE", (m_restKeyword)("*"), CWidget::deleteOneWidget, CWidget::
-               transactionalMethod);
-         }
+            _dataProvider->getWidgetRequester()->updateWidget(widgetToUpdate, false);
+            return boost::make_shared<CNoContentAnswer>();
+         });
+   }
+   catch (const std::exception& exception)
+   {
+      YADOMS_LOG(error) << "Error processing updateWidget request : " << exception.what();
+      return boost::make_shared<CErrorAnswer>(shared::http::ECodes::kInternalServerError,
+                                              "Fail to update widget");
+   }
+}
 
-         boost::shared_ptr<shared::serialization::IDataSerializable> CWidget::transactionalMethod(CRestDispatcher::CRestMethodHandler realMethod,
-                                                                                                  const std::vector<std::string>& parameters,
-                                                                                                  const std::string& requestContent) const
+boost::shared_ptr<web::rest::IAnswer> CWidget::deleteWidgetV2(const boost::shared_ptr<IRequest>& request) const
+{
+   try
+   {
+      return CHelpers::transactionalMethodV2(
+         request,
+         _dataProvider,
+         [this](const auto& req) -> boost::shared_ptr<IAnswer>
          {
-            auto pTransactionalEngine = m_dataProvider->getTransactionalEngine();
-            boost::shared_ptr<shared::serialization::IDataSerializable> result;
+            // ID
+            const auto id = req->pathVariable("id", std::string());
+            if (id.empty())
+               return boost::make_shared<CErrorAnswer>(shared::http::ECodes::kBadRequest,
+                                                       "widget id was not provided");
+            const auto widgetId = static_cast<int>(std::stol(id));
+
             try
             {
-               if (pTransactionalEngine)
-                  pTransactionalEngine->transactionBegin();
-               result = realMethod(parameters, requestContent);
+               _dataProvider->getWidgetRequester()->removeWidget(widgetId);
             }
-            catch (std::exception& ex)
+            catch (const shared::exception::CEmptyResult&)
             {
-               result = CResult::GenerateError(ex);
-            }
-            catch (...)
-            {
-               result = CResult::GenerateError("unknown exception widget rest method");
+               return boost::make_shared<CErrorAnswer>(shared::http::ECodes::kNotFound,
+                                                       "widget not found");
             }
 
-            if (pTransactionalEngine)
-            {
-               if (CResult::isSuccess(*boost::dynamic_pointer_cast<shared::CDataContainer>(result)))
-                  pTransactionalEngine->transactionCommit();
-               else
-                  pTransactionalEngine->transactionRollback();
-            }
-            return result;
-         }
-
-
-         const std::string& CWidget::getRestKeyword()
-         {
-            return m_restKeyword;
-         }
-
-
-         boost::shared_ptr<shared::serialization::IDataSerializable> CWidget::getOneWidget(const std::vector<std::string>& parameters,
-                                                                                           const std::string& requestContent) const
-         {
-            try
-            {
-               if (parameters.size() > 1)
-               {
-                  const auto objectId = boost::lexical_cast<int>(parameters[1]);
-                  const auto widgetFound = m_dataProvider->getWidgetRequester()->getWidget(objectId);
-                  return CResult::GenerateSuccess(widgetFound);
-               }
-               return CResult::GenerateError("invalid parameter. Can not retrieve widget id in url");
-            }
-            catch (std::exception& ex)
-            {
-               return CResult::GenerateError(ex);
-            }
-            catch (...)
-            {
-               return CResult::GenerateError("unknown exception in retrieving one widget");
-            }
-         }
-
-         boost::shared_ptr<shared::serialization::IDataSerializable> CWidget::getAllWidgets(const std::vector<std::string>& parameters,
-                                                                                            const std::string& requestContent) const
-         {
-            const auto widgetList = m_dataProvider->getWidgetRequester()->getWidgets();
-            shared::CDataContainer collection;
-            collection.set(getRestKeyword(), widgetList);
-            return CResult::GenerateSuccess(collection);
-         }
-
-
-         boost::shared_ptr<shared::serialization::IDataSerializable> CWidget::addWidget(const std::vector<std::string>& parameters,
-                                                                                        const std::string& requestContent) const
-         {
-            try
-            {
-               database::entities::CWidget widgetToAdd;
-               widgetToAdd.fillFromSerializedString(requestContent);
-               const auto idCreated = m_dataProvider->getWidgetRequester()->addWidget(widgetToAdd);
-               const auto widgetFound = m_dataProvider->getWidgetRequester()->getWidget(idCreated);
-               return CResult::GenerateSuccess(widgetFound);
-            }
-            catch (std::exception& ex)
-            {
-               return CResult::GenerateError(ex);
-            }
-            catch (...)
-            {
-               return CResult::GenerateError("unknown exception in creating a new widget");
-            }
-         }
-
-         boost::shared_ptr<shared::serialization::IDataSerializable> CWidget::updateOneWidget(const std::vector<std::string>& parameters,
-                                                                                              const std::string& requestContent) const
-         {
-            try
-            {
-               database::entities::CWidget widgetToUpdate;
-               widgetToUpdate.fillFromSerializedString(requestContent);
-
-
-               if (parameters.size() > 1)
-               {
-                  const auto objectId = boost::lexical_cast<int>(parameters[1]);
-
-                  if (widgetToUpdate.Id() == objectId)
-                  {
-                     m_dataProvider->getWidgetRequester()->updateWidget(widgetToUpdate, true);
-
-                     const auto wi = m_dataProvider->getWidgetRequester()->getWidget(widgetToUpdate.Id());
-                     return CResult::GenerateSuccess(wi);
-                  }
-                  return CResult::GenerateError("The widget from URL is different than request content one");
-               }
-               return CResult::GenerateError("invalid parameter. Can not retrieve widget id in url");
-            }
-            catch (std::exception& ex)
-            {
-               return CResult::GenerateError(ex);
-            }
-            catch (...)
-            {
-               return CResult::GenerateError("unknown exception in updating a widget value");
-            }
-         }
-
-
-         boost::shared_ptr<shared::serialization::IDataSerializable> CWidget::deleteOneWidget(const std::vector<std::string>& parameters,
-                                                                                              const std::string& requestContent) const
-         {
-            try
-            {
-               if (parameters.size() > 1)
-               {
-                  const auto widgetId = boost::lexical_cast<int>(parameters[1]);
-                  m_dataProvider->getWidgetRequester()->removeWidget(widgetId);
-                  return CResult::GenerateSuccess();
-               }
-               return CResult::GenerateError("invalid parameter. Can not retrieve widget id in url");
-            }
-            catch (std::exception& ex)
-            {
-               return CResult::GenerateError(ex);
-            }
-            catch (...)
-            {
-               return CResult::GenerateError("unknown exception in deleting one widget");
-            }
-         }
-
-         boost::shared_ptr<shared::serialization::IDataSerializable> CWidget::replaceAllWidgets(const std::vector<std::string>& parameters,
-                                                                                                const std::string& requestContent) const
-         {
-            try
-            {
-               m_dataProvider->getWidgetRequester()->removeAllWidgets();
-               const auto widgetsToAdd = shared::CDataContainer(requestContent).get<std::vector<boost::shared_ptr<database::entities::CWidget>>>(
-                  getRestKeyword());
-               for (const auto& i : widgetsToAdd)
-                  m_dataProvider->getWidgetRequester()->addWidget(*i);
-               return CResult::GenerateSuccess();
-            }
-            catch (std::exception& ex)
-            {
-               return CResult::GenerateError(ex);
-            }
-            catch (...)
-            {
-               return CResult::GenerateError("unknown exception in updating all widgets");
-            }
-         }
-
-         boost::shared_ptr<shared::serialization::IDataSerializable> CWidget::deleteAllWidgets(const std::vector<std::string>& parameters,
-                                                                                               const std::string& requestContent) const
-         {
-            try
-            {
-               m_dataProvider->getWidgetRequester()->removeAllWidgets();
-               return CResult::GenerateSuccess();
-            }
-            catch (std::exception& ex)
-            {
-               return CResult::GenerateError(ex);
-            }
-            catch (...)
-            {
-               return CResult::GenerateError("unknown exception in deleting all widgets");
-            }
-         }
-
-
-         boost::shared_ptr<shared::serialization::IDataSerializable> CWidget::findWidgetPackages(const std::vector<std::string>& parameters,
-                                                                                                 const std::string& requestContent) const
-         {
-            try
-            {
-               shared::CDataContainer result;
-
-               //construct widget path
-               auto widgetPath = m_webServerPath;
-               if (!boost::algorithm::ends_with(widgetPath, "/"))
-                  widgetPath += "/";
-               widgetPath += "widgets";
-
-               const boost::filesystem::path someDir(widgetPath);
-               const boost::filesystem::directory_iterator endItr; // default construction yields past-the-end
-
-               if (boost::filesystem::exists(someDir) && boost::filesystem::is_directory(someDir))
-               {
-                  result.createArray("package");
-                  for (boost::filesystem::directory_iterator dirItr(someDir); dirItr != endItr; ++dirItr)
-                  {
-                     if (boost::filesystem::is_directory(*dirItr))
-                     {
-                        //dirItr->m_path
-                        auto packageFile = dirItr->path().string();
-                        if (!boost::algorithm::ends_with(packageFile, "/"))
-                           packageFile += "/";
-                        packageFile += "package.json";
-
-                        boost::filesystem::path packageFileP(packageFile);
-
-                        if (boost::filesystem::exists(packageFileP) && boost::filesystem::is_regular_file(packageFileP))
-                        {
-                           std::ifstream ifs(packageFile.c_str(), std::ios::in);
-                           std::stringstream ss;
-                           ss << ifs.rdbuf();
-                           result.appendArray("package", shared::CDataContainer(ss.str()));
-                        }
-                     }
-                  }
-                  
-                  return CResult::GenerateSuccess(result);
-               }
-               return CResult::GenerateError(widgetPath + " is not a valid directory.");
-            }
-            catch (std::exception& ex)
-            {
-               return CResult::GenerateError(ex);
-            }
-            catch (...)
-            {
-               return CResult::GenerateError("unknown exception in finding wWidget packages");
-            }
-         }
-      } //namespace service
-   } //namespace rest
-} //namespace web 
+            return boost::make_shared<CNoContentAnswer>();
+         });
+   }
+   catch (const std::exception& exception)
+   {
+      YADOMS_LOG(error) << "Error processing deleteWidget request : " << exception.what();
+      return boost::make_shared<CErrorAnswer>(shared::http::ECodes::kInternalServerError,
+                                              "Fail to delete widget");
+   }
+}

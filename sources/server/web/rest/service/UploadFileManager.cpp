@@ -1,4 +1,4 @@
-﻿#include "stdafx.h"
+#include "stdafx.h"
 #include "UploadFileManager.h"
 
 namespace web
@@ -8,7 +8,7 @@ namespace web
       namespace service
       {
          void CUploadFileManager::storeChunk(const std::string& requestGuid,
-                                             const boost::filesystem::path& destinationFullPath,
+                                             const std::filesystem::path& destinationFullPath,
                                              unsigned int fileSize,
                                              const boost::shared_ptr<std::string>& chunkData,
                                              int timeoutSeconds)

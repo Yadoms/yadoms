@@ -19,7 +19,7 @@ namespace automation
                                                                                      boost::function2<void, bool, const std::string&> onInstanceStateChangedFct,
                                                                                      boost::function2<void, int, const std::string&> onScriptStoppedFct) const = 0;
 
-         virtual boost::filesystem::path interpreterLogFile(const std::string& interpreterFileName) const = 0;
+         virtual std::filesystem::path interpreterLogFile(const std::string& interpreterFileName) const = 0;
       };
    }
 } // namespace automation::interpreter

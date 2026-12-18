@@ -21,5 +21,10 @@ public:
    void logSent(const shared::communication::CByteBuffer& data) override
    {
    }
+
+   std::string msgToString(const shared::communication::CByteBuffer& data) const override
+   {
+      return "";
+   }
 };
 

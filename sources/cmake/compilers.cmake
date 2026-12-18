@@ -60,6 +60,9 @@ if(MSVC)
    #  dont use third party script to get current windows version because it fails with win10 and greaters
    #  so just specify it as Win7 (avoid link with Win8 and Win10 sdk; because they are useless for our app)
 	add_definitions(-D_WIN32_WINNT=0x0601)
+
+	# Enable Unicode Win32 APIs (previously propagated by Poco)
+	add_definitions(-DUNICODE -D_UNICODE)
 	
 	#define Rapidjson configuration (make assert throw exceptions)
 	add_definitions(-DRAPIDJSON_ASSERT_THROWS=1)

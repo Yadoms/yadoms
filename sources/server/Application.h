@@ -1,55 +1,70 @@
 #pragma once
-#include <Poco/Util/ServerApplication.h>
+#include "service/ServiceManager.h"
 #include "startupOptions/StartupOptions.h"
 #include "IRunningInformation.h"
 #include "IPathProvider.h"
-
+#include "logging/LogConfiguration.h"
+#include <filesystem>
+#include <optional>
+#include <string>
 
 //-----------------------------
 ///\brief Yadoms application
 //-----------------------------
-class CYadomsServer : public Poco::Util::ServerApplication
+class CYadomsServer final
 {
 public:
    CYadomsServer();
-   virtual ~CYadomsServer() = default;
+
+   CYadomsServer(const CYadomsServer&) = delete;
+   CYadomsServer(CYadomsServer&&) = delete;
+   CYadomsServer& operator=(const CYadomsServer&) = delete;
+   CYadomsServer& operator=(CYadomsServer&&) = delete;
+
+   ~CYadomsServer() = default;
+
+   //-----------------------------
+   ///\brief Parse command line options using CLI11
+   ///\param [in] argc           Argument count
+   ///\param [in] argv           Argument values (UTF-8)
+   ///\param [out] serviceOptions Parsed service/daemon options
+   ///\return std::nullopt to continue running, or exit code if handled (help, version, error)
+   //-----------------------------
+   std::optional<int> parseCommandLine(int argc,
+                                       const char* const argv[],
+                                       SServiceOptions& serviceOptions) const;
+
+   //-----------------------------
+   ///\brief Initialize configuration, working directory, logging, and proxy
+   ///\param [in] executablePath Full path to the Yadoms executable
+   //-----------------------------
+   void initialize(const std::filesystem::path& executablePath);
+
+   //-----------------------------
+   ///\brief Run the Yadoms server until termination is requested
+   ///\param [in] executablePath Full path to the Yadoms executable
+   ///\param [in] notifyReady    Optional callback invoked once server is running
+   ///\return Process exit code
+   //-----------------------------
+   int run(const std::filesystem::path& executablePath,
+           const CServiceManager::NotifyReadyCallback& notifyReady = {}) const;
+
+   //-----------------------------
+   ///\brief Uninitialize application on shutdown
+   //-----------------------------
+   void uninitialize() const;
 
 protected:
-   // Poco::Util::ServerApplication implementation
-   void initialize(Poco::Util::Application& self) override;
-   void uninitialize() override;
-   void defineOptions(Poco::Util::OptionSet& options) override;
-   int main(const ArgVec&) override;
-   // [END] Poco::Util::ServerApplication implementation
+   static std::string versionString();
 
-   void handleHelp(const std::string& name, const std::string& value);
-   void displayHelp() const;
-
-   void handleVersion(const std::string& name, const std::string& value);
-   void displayVersion() const;
 private:
    //-----------------------------
    ///\brief Setup global proxy settings
    //-----------------------------
    void setupProxy() const;
-   
-   //-----------------------------
-   ///\brief Indicate if help display is requested
-   //-----------------------------
-   bool m_helpRequested;
 
-   //-----------------------------
-   ///\brief Startup options
-   //-----------------------------
-   boost::shared_ptr<const startupOptions::CStartupOptions> m_startupOptions;
-   
-   //-----------------------------
-   ///\brief Path provider
-   //-----------------------------
-   boost::shared_ptr<const IPathProvider> m_pathProvider;
-
-   //-----------------------------
-   ///\brief Running information
-   //-----------------------------
-   boost::shared_ptr<IRunningInformation> m_runningInformation;
+   boost::shared_ptr<startupOptions::CStartupOptions> _startupOptions;
+   boost::shared_ptr<const IPathProvider> _pathProvider;
+   boost::shared_ptr<IRunningInformation> _runningInformation;
+   boost::shared_ptr<logging::CLogConfiguration> _logConfiguration;
 };

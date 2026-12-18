@@ -34,7 +34,7 @@ namespace xplrules
       CDeviceIdentifier CX10Security::getDeviceAddressFromMessage(xplcore::CXplMessage& msg)
       {
          //by default : "x10 (deviceAddr)"
-         auto commercialName = (boost::format("x10 (%1%)") % msg.getBodyValue(m_keywordDevice)).str();
+         auto commercialName = fmt::format("x10 ({})", msg.getBodyValue(m_keywordDevice));
          if (msg.getBody().find(m_keywordType) != msg.getBody().end())
          {
             //the type should not be manage as enum 
@@ -136,7 +136,7 @@ namespace xplrules
 
       std::string CX10Security::generateVirtualDeviceIdentifier()
       {
-         return (boost::format("%1%") % shared::tools::CRandom::generate()).str();
+         return fmt::format("{}", shared::tools::CRandom::generate());
       }
 
       // [END] ICommandRule implemntation

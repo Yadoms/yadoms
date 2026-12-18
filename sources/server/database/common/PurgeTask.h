@@ -1,49 +1,44 @@
 #pragma once
 
-#include <Poco/Util/TimerTask.h>
 #include "database/IAcquisitionRequester.h"
 #include "database/IDatabaseRequester.h"
 
-namespace database
+namespace database::common
 {
-   namespace common
+   class CPurgeTask final
    {
-      class CPurgeTask : public Poco::Util::TimerTask
-      {
-      public:
-         //--------------------------------------------------------------
-         /// \brief	Constructor
+   public:
+      //--------------------------------------------------------------
+      /// \brief	Constructor
          /// \param [in]	acquisitionRequester the acquisition requester 
          /// \param [in]	sqlRequester         the sql requester 
-         //--------------------------------------------------------------
-         CPurgeTask(boost::shared_ptr<IAcquisitionRequester> acquisitionRequester, boost::shared_ptr<IDatabaseRequester> sqlRequester);
+      //--------------------------------------------------------------
+      CPurgeTask(const boost::shared_ptr<IAcquisitionRequester>& acquisitionRequester,
+                 const boost::shared_ptr<IDatabaseRequester>& sqlRequester);
 
-         //--------------------------------------------------------------
-         /// \brief	Destructor
-         //--------------------------------------------------------------
-         virtual ~CPurgeTask();
+      CPurgeTask(const CPurgeTask&) = delete;
+      CPurgeTask(CPurgeTask&&) = delete;
+      CPurgeTask& operator=(const CPurgeTask&) = delete;
+      CPurgeTask& operator=(CPurgeTask&&) = delete;
 
-         // Poco::Util::TimerTask implementation 
-         void run() override;
-         // [END] Poco::Util::TimerTask implementation 
+      ~CPurgeTask() = default;
 
-      private:
-         //--------------------------------------------------------------
-         /// \Brief		   Acquisition requester
-         //--------------------------------------------------------------
-         boost::shared_ptr<IAcquisitionRequester> m_acquisitionRequester;
+      void run() const;
 
-         //--------------------------------------------------------------
-         /// \Brief		   Sql requester
-         //--------------------------------------------------------------
-         boost::shared_ptr<IDatabaseRequester> m_sqlRequester;
+   private:
+      //--------------------------------------------------------------
+      /// \Brief		   Acquisition requester
+      //--------------------------------------------------------------
+      boost::shared_ptr<IAcquisitionRequester> _acquisitionRequester;
 
-         //--------------------------------------------------------------
-         /// \Brief		   Acquisition lifetime (in days)
-         //--------------------------------------------------------------
-         int m_acquisitionLifetimeDays;
-      };
-   } //namespace common
-} //namespace database 
+      //--------------------------------------------------------------
+      /// \Brief		   Sql requester
+      //--------------------------------------------------------------
+      boost::shared_ptr<IDatabaseRequester> _sqlRequester;
 
-
+      //--------------------------------------------------------------
+      /// \Brief		   Acquisition lifetime (in days)
+      //--------------------------------------------------------------
+      int _acquisitionLifetimeDays;
+   };
+}

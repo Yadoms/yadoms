@@ -1,7 +1,5 @@
 #pragma once
 #include <shared/DataContainer.h>
-#include <Poco/Net/HTTPClientSession.h>
-#include <Poco/Net/HTTPResponse.h>
 #include "httpContext.h"
 
 namespace http
@@ -71,7 +69,7 @@ namespace http
       /// \return     true if the response is Xml, otherwise false
       //--------------------------------------------------------------
       static bool XmlResponseReader(std::istream& stream,
-                                    Poco::Net::HTTPResponse& httpresponse,
+                                    const std::string& contentType,
                                     boost::shared_ptr<shared::CDataContainer>& treeResponse);
    };
 } // namespace http

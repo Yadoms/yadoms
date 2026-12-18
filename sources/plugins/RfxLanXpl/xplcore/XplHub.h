@@ -2,8 +2,7 @@
 
 #include "XplHubConnectedPeripheral.h"
 #include <shared/ThreadBase.h>
-#include <Poco/Net/DatagramSocket.h>
-#include <Poco/SharedPtr.h>
+#include <boost/asio.hpp>
 
 namespace xplcore
 {
@@ -36,14 +35,14 @@ namespace xplcore
       /// \param [in]   sender   The sender
       //--------------------------------------------------------------
       void onXplMessageReceived(CXplMessage& msg,
-                                Poco::Net::SocketAddress& sender);
+                                const boost::asio::ip::udp::endpoint& sender);
       //--------------------------------------------------------------
       /// \brief			Treat a received heartbeat message
       /// \param [in]   msg      The message
       /// \param [in]   sender   The sender
       //--------------------------------------------------------------
       void manageReceivedHeartbeatMessage(const CXplMessage& hbeatMessage,
-                                          Poco::Net::SocketAddress& sender);
+                                          const boost::asio::ip::udp::endpoint& sender);
 
       //--------------------------------------------------------------
       /// \brief			Broadcast a message to all discovered peripherals
@@ -65,7 +64,8 @@ namespace xplcore
       //--------------------------------------------------------------
       /// \brief			The listening socket
       //--------------------------------------------------------------
-      Poco::Net::DatagramSocket m_socket;
+      boost::asio::io_context m_ioContext;
+      boost::asio::ip::udp::socket m_socket;
 
       bool m_stopHubRequested;
 

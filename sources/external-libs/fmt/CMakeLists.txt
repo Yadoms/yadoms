@@ -1,0 +1,40 @@
+include(ExternalProject)
+
+set(FMT_ROOT ${CMAKE_BINARY_DIR}/external-libs/fmt)
+set(FMT_INSTALL_DIR ${FMT_ROOT}/install)
+
+set(FMT_BUILD_ARGS
+   -DFMT_TEST=OFF
+   -DFMT_DOC=OFF
+   -DFMT_INSTALL=ON
+   -DBUILD_SHARED_LIBS=OFF
+   -DCMAKE_INSTALL_PREFIX=${FMT_INSTALL_DIR}
+   -DCMAKE_INSTALL_LIBDIR=lib
+)
+if(MSVC)
+   list(APPEND FMT_BUILD_ARGS "-DCMAKE_MSVC_RUNTIME_LIBRARY=${CMAKE_MSVC_RUNTIME_LIBRARY}")
+else()
+   list(APPEND FMT_BUILD_ARGS -DCMAKE_POSITION_INDEPENDENT_CODE=ON)
+endif()
+if(CMAKE_TOOLCHAIN_FILE)
+   list(APPEND FMT_BUILD_ARGS -DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE})
+endif()
+
+ExternalProject_Add(fmt_build
+   GIT_REPOSITORY https://github.com/fmtlib/fmt.git
+   GIT_TAG        11.1.4
+   GIT_CONFIG     advice.detachedHead=false
+   PREFIX         ${FMT_ROOT}
+   CMAKE_ARGS     ${FMT_BUILD_ARGS}
+   UPDATE_COMMAND ""
+)
+
+set_property(TARGET fmt_build PROPERTY FOLDER "External Libs")
+
+set(FMT_INSTALL_DIR ${FMT_INSTALL_DIR} PARENT_SCOPE)
+set(FMT_INCLUDE_DIR ${FMT_INSTALL_DIR}/include PARENT_SCOPE)
+if(WIN32)
+   set(FMT_LIBRARY ${FMT_INSTALL_DIR}/lib/fmt$<$<CONFIG:Debug>:d>.lib PARENT_SCOPE)
+else()
+   set(FMT_LIBRARY ${FMT_INSTALL_DIR}/lib/libfmt$<$<CONFIG:Debug>:d>.a PARENT_SCOPE)
+endif()

@@ -1,4 +1,4 @@
-﻿#include "stdafx.h"
+#include "stdafx.h"
 #include "UploadFileThread.h"
 
 #include <shared/tools/Filesystem.h>
@@ -21,7 +21,7 @@ namespace web
          }
 
          void CUploadFileThread::storeChunk(boost::shared_ptr<std::string> chunkData,
-                                            const boost::filesystem::path& destinationFullPath,
+                                            const std::filesystem::path& destinationFullPath,
                                             unsigned int fileSize,
                                             int timeoutSeconds)
          {
@@ -46,17 +46,17 @@ namespace web
                   case kStoreChunk:
                      {
                         const auto data =
-                           m_eventHandler.getEventData<std::tuple<boost::shared_ptr<std::string>, boost::filesystem::path, unsigned int, int>>();
+                           m_eventHandler.getEventData<std::tuple<boost::shared_ptr<std::string>, std::filesystem::path, unsigned int, int>>();
                         boost::shared_ptr<std::string> chunkData;
-                        boost::filesystem::path filename;
+                        std::filesystem::path filename;
                         unsigned int fileSize;
                         std::tie(chunkData, filename, fileSize, timeoutSeconds) = data;
 
                         appendChunkToFile(chunkData);
-                        if (shared::tools::CFilesystem::fileSize(m_temporaryFilename) >= fileSize)
+                        if (std::filesystem::file_size(m_temporaryFilename) >= fileSize)
                         {
-                           shared::tools::CFilesystem::rename(m_temporaryFilename,
-                                                              filename);
+                           std::filesystem::rename(m_temporaryFilename,
+                                                   filename);
                            end = true;
                         }
                         break;

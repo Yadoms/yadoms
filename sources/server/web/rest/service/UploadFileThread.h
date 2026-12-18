@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include <shared/event/EventHandler.hpp>
 
 namespace web
@@ -22,7 +22,7 @@ namespace web
             CUploadFileThread& operator=(const CUploadFileThread&&) = delete;
 
             void storeChunk(boost::shared_ptr<std::string> chunkData,
-                            const boost::filesystem::path& destinationFullPath,
+                            const std::filesystem::path& destinationFullPath,
                             unsigned int fileSize,
                             int timeoutSeconds = kDefaultTimeout);
 
@@ -38,7 +38,7 @@ namespace web
 
             boost::shared_ptr<boost::thread> m_timerThread;
             shared::event::CEventHandler m_eventHandler;
-            boost::filesystem::path m_temporaryFilename;
+            std::filesystem::path m_temporaryFilename;
          };
       } //namespace service
    } //namespace rest

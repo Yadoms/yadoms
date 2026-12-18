@@ -13,8 +13,8 @@ namespace automation
       class CInstance : public IInstance
       {
       public:
-         CInstance(const boost::shared_ptr<const shared::script::yInterpreterApi::IInformation> interpreterInformation,
-                   const boost::filesystem::path& logPath,
+         CInstance(boost::shared_ptr<const shared::script::yInterpreterApi::IInformation> interpreterInformation,
+                   const std::filesystem::path& logPath,
                    boost::shared_ptr<shared::process::IProcess> process,
                    boost::shared_ptr<IIpcAdapter> ipcAdapter);
          virtual ~CInstance()=default;
@@ -27,12 +27,12 @@ namespace automation
          void saveScriptContent(const std::string& scriptPath,
                                 const std::string& scriptContent) const override;
          void startScript(int scriptInstanceId,
-                          const boost::filesystem::path& scriptPath,
+                          const std::filesystem::path& scriptPath,
                           const std::string& yScriptApiId,
-                          const boost::filesystem::path& scriptLogPath) const override;
+                          const std::filesystem::path& scriptLogPath) const override;
          void stopScript(int scriptInstanceId) const override;
          void purgeScriptLog(int scriptInstanceId,
-                             const boost::filesystem::path& scriptLogPath) const override;
+                             const std::filesystem::path& scriptLogPath) const override;
          // [END] IInstance Implementation
 
       protected:

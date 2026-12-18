@@ -1,43 +1,40 @@
 #pragma once
 #include "IRestService.h"
 #include "dataAccessLayer/IConfigurationManager.h"
+#include "database/IDataProvider.h"
+#include "web/rest/IAnswer.h"
 
-namespace web
+namespace web::rest::service
 {
-   namespace rest
+   class CConfiguration final : public IRestService
    {
-      namespace service
-      {
-         class CConfiguration : public IRestService
-         {
-         public:
-            explicit CConfiguration(boost::shared_ptr<dataAccessLayer::IConfigurationManager> configurationManager);
-            virtual ~CConfiguration();
+   public:
+      CConfiguration(boost::shared_ptr<database::IDataProvider> m_dataProvider,
+                     boost::shared_ptr<dataAccessLayer::IConfigurationManager> configurationManager);
 
-            // IRestService implementation
-            void configureDispatcher(CRestDispatcher& dispatcher) override;
-            // [END] IRestService implementation
+      CConfiguration(const CConfiguration&) = delete;
+      CConfiguration(CConfiguration&&) = delete;
+      CConfiguration& operator=(const CConfiguration&) = delete;
+      CConfiguration& operator=(CConfiguration&&) = delete;
 
+      ~CConfiguration() override = default;
 
-         private:
-            boost::shared_ptr<shared::serialization::IDataSerializable> resetServerConfiguration(const std::vector<std::string>& parameters,
-                                                                                                 const std::string& requestContent) const;
-            boost::shared_ptr<shared::serialization::IDataSerializable> getServerConfiguration(const std::vector<std::string>& parameters,
-                                                                                               const std::string& requestContent) const;
-            boost::shared_ptr<shared::serialization::IDataSerializable> saveServerConfiguration(const std::vector<std::string>& parameters,
-                                                                                                const std::string& requestContent) const;
+      // IRestService implementation
+      boost::shared_ptr<std::vector<boost::shared_ptr<IRestEndPoint>>> endPoints() override;
+      // [END] IRestService implementation
 
-            boost::shared_ptr<shared::serialization::IDataSerializable> getDatabaseVersion(const std::vector<std::string>& parameters,
-                                                                                           const std::string& requestContent) const;
+   private:
+      // REST Api v2
+      boost::shared_ptr<IAnswer> getServerConfigurationV2(const boost::shared_ptr<IRequest>& request) const;
+      boost::shared_ptr<IAnswer> updateServerConfigurationV2(const boost::shared_ptr<IRequest>& request) const;
+      boost::shared_ptr<IAnswer> resetServerConfigurationV2(const boost::shared_ptr<IRequest>& request) const;
+      boost::shared_ptr<IAnswer> getExternalConfigurationV2(const boost::shared_ptr<IRequest>& request) const;
+      boost::shared_ptr<IAnswer> saveExternalConfigurationV2(const boost::shared_ptr<IRequest>& request) const;
 
-            boost::shared_ptr<shared::serialization::IDataSerializable> getExternalConfiguration(const std::vector<std::string>& parameters,
-                                                                                                 const std::string& requestContent) const;
-            boost::shared_ptr<shared::serialization::IDataSerializable> saveExternalConfiguration(const std::vector<std::string>& parameters,
-                                                                                                  const std::string& requestContent) const;
+      boost::shared_ptr<database::IDataProvider> _dataProvider;
+      boost::shared_ptr<dataAccessLayer::IConfigurationManager> _configurationManager;
+      static std::string _restKeyword;
 
-            boost::shared_ptr<dataAccessLayer::IConfigurationManager> m_configurationManager;
-            static std::string m_restKeyword;
-         };
-      } //namespace service
-   } //namespace rest
-} //namespace web 
+      boost::shared_ptr<std::vector<boost::shared_ptr<IRestEndPoint>>> _endPoints;
+   };
+}

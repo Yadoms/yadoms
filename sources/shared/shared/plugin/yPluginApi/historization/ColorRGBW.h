@@ -1,6 +1,6 @@
 #pragma once
 #include "SingleHistorizableData.hpp"
-#include <Poco/Types.h>
+#include <cstdint>
 
 namespace shared
 {

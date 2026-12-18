@@ -11,7 +11,18 @@ namespace shared
       void CConsoleControlHandler::setOnStopRequestedHandler(boost::function<bool()> onStopRequestedFct)
       {
          m_onStopRequestedFct = onStopRequestedFct;
-         SetConsoleCtrlHandler(m_onStopRequestedFct.empty() ? NULL : reinterpret_cast<PHANDLER_ROUTINE>(ctrlHandler), TRUE);
+         if (m_onStopRequestedFct.empty())
+         {
+            // Child processes (plugins, interpreters) are controlled via IPC by Yadoms.
+            // Detach from the parent console so closing the Yadoms console window (CTRL_CLOSE_EVENT)
+            // doesn't abruptly terminate them with 0xC000013A before clean IPC shutdown.
+            ::FreeConsole();
+            SetConsoleCtrlHandler(NULL, TRUE);
+         }
+         else
+         {
+            SetConsoleCtrlHandler(reinterpret_cast<PHANDLER_ROUTINE>(ctrlHandler), TRUE);
+         }
       }
 
       BOOL CConsoleControlHandler::ctrlHandler(DWORD fdwCtrlType)

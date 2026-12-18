@@ -251,7 +251,7 @@ boost::shared_ptr<std::queue<shared::communication::CByteBuffer>> CTransceiver::
    }
    catch (shared::exception::CException& e)
    {
-      throw shared::exception::CInvalidParameter((boost::format("Invalid command \"%1%\" : %2%") % command->getBody() % e.what()).str());
+      throw shared::exception::CInvalidParameter(fmt::format("Invalid command \"{}\" : {}", command->getBody(), e.what()));
    }
 }
 

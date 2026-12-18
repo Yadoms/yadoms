@@ -1,9 +1,9 @@
 #include "stdafx.h"
 #include "PythonExecutablePath.h"
 
-boost::shared_ptr<std::vector<boost::filesystem::path>> CPythonExecutablePath::getCommonPythonPaths()
+boost::shared_ptr<std::vector<std::filesystem::path>> CPythonExecutablePath::getCommonPythonPaths()
 {
-   return boost::make_shared<std::vector<boost::filesystem::path>>();
+   return boost::make_shared<std::vector<std::filesystem::path>>();
 }
 
 const std::string& CPythonExecutablePath::getExecutableName()

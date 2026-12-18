@@ -20,7 +20,7 @@ namespace owfs
          /// \param[in]	devicePath Device path
          /// \param[in]	valueSubPath OWFS value sub-path
          //--------------------------------------------------------------
-         CSingleReadOnlyData(const boost::filesystem::path& devicePath, const boost::filesystem::path& valueSubPath)
+         CSingleReadOnlyData(const std::filesystem::path& devicePath, const std::filesystem::path& valueSubPath)
             :m_valuePath(devicePath / valueSubPath)
          {
          }
@@ -48,7 +48,7 @@ namespace owfs
          //--------------------------------------------------------------
          /// \brief	OWFS device value path
          //--------------------------------------------------------------
-         const boost::filesystem::path m_valuePath;
+         const std::filesystem::path m_valuePath;
       };
    }
 } // namespace owfs::io

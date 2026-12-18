@@ -69,9 +69,7 @@ void CGamutOther::setLightState(const std::string& lightUrl, shared::CDataContai
    }
    catch (std::exception& e)
    {
-      const auto message = (boost::format("Fail to send Get http request or interpret answer \"%1%\" : %2%") % lightUrl
-         %
-         e.what()).str();
+      const auto message = fmt::format("Fail to send Get http request or interpret answer \"{}\" : {}", lightUrl, e.what());
       YADOMS_LOG(error) << "Fail to send Get http request or interpret answer " << lightUrl << " : " << e.what();
       throw;
    }
@@ -131,9 +129,7 @@ void CGamutOther::rename(std::string& newLightName)
    }
    catch (std::exception& e)
    {
-      const auto message = (boost::format("Fail to send Put http request or interpret answer \"%1%\" : %2%") % lightUrl
-         %
-         e.what()).str();
+      const auto message = fmt::format("Fail to send Put http request or interpret answer \"{}\" : {}", lightUrl, e.what());
       YADOMS_LOG(error) << "Fail to send Put http request or interpret answer " << lightUrl << " : " << e.what();
       throw;
    }

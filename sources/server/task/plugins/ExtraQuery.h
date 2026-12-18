@@ -2,49 +2,36 @@
 #include "task/ITask.h"
 #include "pluginSystem/IInstance.h"
 
-namespace task
+namespace task::plugins
 {
-   namespace plugins
+   //------------------------------------------
+   ///\brief   Extra query task
+   //-----------------------------------------
+   class CExtraQuery final : public ITask
    {
-      //------------------------------------------
-      ///\brief   Extra query task
-      //-----------------------------------------
-      class CExtraQuery final : public ITask
-      {
-      public:
-         //------------------------------------------
-         ///\brief   Constructor
-         //------------------------------------------
-         explicit CExtraQuery(const boost::shared_ptr<pluginSystem::IInstance>& pluginInstance,
-                              const boost::shared_ptr<shared::plugin::yPluginApi::IExtraQuery>& query);
-         ~CExtraQuery() override = default;
+   public:
+      explicit CExtraQuery(const boost::shared_ptr<pluginSystem::IInstance>& pluginInstance,
+                           const boost::shared_ptr<shared::plugin::yPluginApi::IExtraQuery>& query);
+      ~CExtraQuery() override = default;
 
-         // ITask implementation
-         const std::string& getName() const override;
-         void onSetTaskId(const std::string& taskId) override;
-         void doWork(TaskProgressFunc pFunctor) override;
-         // [END] ITask implementation
+      CExtraQuery(const CExtraQuery&) = delete;
+      CExtraQuery(CExtraQuery&&) = delete;
+      CExtraQuery& operator=(const CExtraQuery&) = delete;
+      CExtraQuery& operator=(CExtraQuery&&) = delete;
 
-      private:
-         //------------------------------------------
-         ///\brief   The plugin instance
-         //------------------------------------------
-         boost::shared_ptr<pluginSystem::IInstance> m_pluginInstance;
+      // ITask implementation
+      std::string getName() const override;
+      std::string relatedComponent() const override;
+      void onSetTaskId(const std::string& taskId) override;
+      void doWork(TaskProgressFunc pFunctor) override;
+      bool isCancellable() const override;
+      // [END] ITask implementation
 
-         //------------------------------------------
-         ///\brief   The extra query request
-         //------------------------------------------
-         boost::shared_ptr<shared::plugin::yPluginApi::IExtraQuery> m_query;
-
-         //------------------------------------------
-         ///\brief   The task name
-         //------------------------------------------
-         std::string m_taskName;
-
-         //------------------------------------------
-         ///\brief   The task id
-         //------------------------------------------
-         std::string m_taskId;
-      };
-   } //namespace plugins
-} //namespace task
+   private:
+      boost::shared_ptr<pluginSystem::IInstance> _pluginInstance;
+      boost::shared_ptr<shared::plugin::yPluginApi::IExtraQuery> _query;
+      std::string _taskName;
+      std::string _relatedComponent;
+      std::string _taskId;
+   };
+}

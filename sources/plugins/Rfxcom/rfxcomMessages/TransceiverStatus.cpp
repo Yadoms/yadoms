@@ -25,8 +25,8 @@ namespace rfxcomMessages
       {
          // Message is too small
          throw shared::exception::CException(
-            (boost::format("Wrong message length, received : %1%, expected : %2% (total_message_size - 1)") % rbufSize % (GET_RBUF_STRUCT_SIZE(
-               RXRESPONSE) - 1)).str());
+            fmt::format("Wrong message length, received : {}, expected : {} (total_message_size - 1)", rbufSize, (GET_RBUF_STRUCT_SIZE(
+               RXRESPONSE) - 1)));
       }
 
       if (rbuf.RXRESPONSE.subtype == sTypeRecStarted)
@@ -67,7 +67,7 @@ namespace rfxcomMessages
       case sTypeInterfaceWrongCommand: m_statusType = kWrongCommand;
          break;
       default:
-         throw shared::exception::CException((boost::format("Unknown status subtype value : %1%") % rbuf.IRESPONSE.subtype).str());
+         throw shared::exception::CException(fmt::format("Unknown status subtype value : {}", rbuf.IRESPONSE.subtype));
       }
 
       if (m_statusType == kReceiverStarted)
@@ -109,7 +109,7 @@ namespace rfxcomMessages
                m_firmwareType = EFirmwareType::kProXL1;
                break;
             default:
-               throw shared::exception::CException((boost::format("Unknown firmware type value : %1%") % rbuf.IRESPONSE.msg10).str());
+               throw shared::exception::CException(fmt::format("Unknown firmware type value : {}", rbuf.IRESPONSE.msg10));
             }
             m_firmwareVersion = rbuf.IRESPONSE.msg2 + 1000;
             m_hardwareVersionMajor = rbuf.IRESPONSE.msg7;
@@ -280,7 +280,7 @@ namespace rfxcomMessages
       if (m_statusType == kReceiverStarted)
          throw std::out_of_range("RFXCom hardware version not avaible in this message");
 
-      return (boost::format("%1%.%2%") % m_hardwareVersionMajor % m_hardwareVersionMinor).str();
+      return fmt::format("{}.{}", m_hardwareVersionMajor, m_hardwareVersionMinor);
    }
 
    std::string CTransceiverStatus::getValidMessage() const

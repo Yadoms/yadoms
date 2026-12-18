@@ -26,7 +26,7 @@ namespace shared
 
    const std::string CDynamicLibrary::ToLibName(const std::string& fileName)
    {
-      boost::filesystem::path libFile(fileName);
+      std::filesystem::path libFile(fileName);
       return libFile.stem().string();
    }
 

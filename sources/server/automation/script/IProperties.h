@@ -34,7 +34,7 @@ namespace automation
          ///\brief               Get the root script path
          ///\return              The root script path
          //-----------------------------------------------------
-         virtual boost::filesystem::path scriptPath() const = 0;
+         virtual std::filesystem::path scriptPath() const = 0;
 
          //-----------------------------------------------------
          ///\brief               Get the rule configuration, if any (only able for model-based rules

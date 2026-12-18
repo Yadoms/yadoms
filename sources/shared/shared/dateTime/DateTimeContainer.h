@@ -1,12 +1,11 @@
 #pragma once
-#include <Poco/DateTime.h>
+#include <boost/date_time/posix_time/posix_time.hpp>
 
 namespace shared { namespace dateTime {
 
    //--------------------------------------------------------------
    /// \brief	Simple container of a data time.
-   /// The aim is to make it compatible between boost dateTime and Poco::DateTime
-   /// and make boost::posix_time::ptime usable in notification (boost::posix_time::ptime can not be used as template type)
+   /// The container makes boost::posix_time::ptime usable in notifications (which cannot use template types directly).
    //--------------------------------------------------------------
    class CDateTimeContainer
    {
@@ -23,12 +22,6 @@ namespace shared { namespace dateTime {
       explicit CDateTimeContainer(const boost::posix_time::ptime & time);
 
       //--------------------------------------------------------------
-      /// \brief	Constructor
-      /// \param [in]   time  The initialization value
-      //--------------------------------------------------------------
-      explicit CDateTimeContainer(const Poco::DateTime & time);
-
-      //--------------------------------------------------------------
       /// \brief	Destructor
       //--------------------------------------------------------------
       virtual ~CDateTimeContainer();
@@ -38,12 +31,6 @@ namespace shared { namespace dateTime {
       /// \return	the date time as boost posix_time format
       //--------------------------------------------------------------
       boost::posix_time::ptime getBoostDateTime() const;
-
-      //--------------------------------------------------------------
-      /// \brief	Get the date time as Poco::DateTime format
-      /// \return	the date time as boost posix_time format
-      //--------------------------------------------------------------
-      Poco::DateTime getPocoDateTime() const;
 
    private:
       //--------------------------------------------------------------

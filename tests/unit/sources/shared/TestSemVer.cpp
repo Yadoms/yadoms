@@ -23,6 +23,11 @@ BOOST_AUTO_TEST_SUITE(TestSemVer)
       BOOST_CHECK_THROW(shared::versioning::CSemVer t("1.0.a"), std::exception);
       BOOST_CHECK_THROW(shared::versioning::CSemVer t("1.0.0.1"), std::exception);
       BOOST_CHECK_THROW(shared::versioning::CSemVer t("1.0.0.beta"), std::exception);
+      BOOST_CHECK_THROW(shared::versioning::CSemVer t("01.0.0"), std::exception);
+      BOOST_CHECK_THROW(shared::versioning::CSemVer t("1.01.0"), std::exception);
+      BOOST_CHECK_THROW(shared::versioning::CSemVer t("1.0.01"), std::exception);
+      BOOST_CHECK_NO_THROW(shared::versioning::CSemVer t("v1.2.3-alpha.1+build.42"));
+      BOOST_CHECK_NO_THROW(shared::versioning::CSemVer t("V2.0.0"));
 
       BOOST_CHECK_NO_THROW(shared::versioning::CSemVer(1, 2, 3));
       BOOST_CHECK_NO_THROW(shared::versioning::CSemVer(1, 2, 3, "beta.2"));

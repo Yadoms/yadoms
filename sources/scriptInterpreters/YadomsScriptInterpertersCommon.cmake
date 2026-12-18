@@ -62,6 +62,7 @@ MACRO(SCRIPT_INTERPRETER_INCLDIR _targetName)
       ${SHARED_INCL_DIR}
       ${BOOST_INCL_DIR}
       ${Poco_INCLUDE_DIRS}
+      ${FMT_INCLUDE_DIR}
       ${interpreter_cpp_api_INCLUDE_DIR}
       ${ARGN}
       )
@@ -79,6 +80,7 @@ MACRO(SCRIPT_INTERPRETER_LINK _targetName)
       protobuf::libprotobuf
       ${ARGN}
       )
+   add_dependencies(${_targetName} fmt_build spdlog_build)
    string(REPLACE "-" "_" ComponentCompatibleName ${_targetName})
    
    #configure interpreter as installable component

@@ -12,196 +12,162 @@
 #include "requesters/EventLogger.h"
 #include "requesters/Acquisition.h"
 #include "requesters/Recipient.h"
-#include <Poco/Util/Timer.h>
+#include <boost/asio/io_context.hpp>
+#include <boost/asio/steady_timer.hpp>
+#include <chrono>
+#include <memory>
+#include <thread>
 #include <shared/versioning/SemVer.h>
 
+#include "PurgeTask.h"
+#include "SummaryDataTask.h"
 
-namespace database
+
+namespace database::common
 {
-   namespace common
+   //--------------------------------------------------------------
+   /// \Brief		   Database provider
+   //--------------------------------------------------------------
+   class CDataProvider final : public IDataProvider
    {
+   public:
       //--------------------------------------------------------------
-      /// \Brief		   Database provider
-      //--------------------------------------------------------------
-      class CDataProvider : public IDataProvider
-      {
-      public:
-         //--------------------------------------------------------------
-         /// \Brief		   Constructor
+      /// \Brief		   Constructor
          /// \param [in]	databaseRequester: The database engine
-         //--------------------------------------------------------------
-         explicit CDataProvider(boost::shared_ptr<IDatabaseRequester> databaseRequester);
+      //--------------------------------------------------------------
+      explicit CDataProvider(const boost::shared_ptr<IDatabaseRequester>& databaseRequester);
 
-         //--------------------------------------------------------------
-         /// \Brief		   Destructor
-         //--------------------------------------------------------------
-         virtual ~CDataProvider();
+      CDataProvider(const CDataProvider&) = delete;
+      CDataProvider(CDataProvider&&) = delete;
+      CDataProvider& operator=(const CDataProvider&) = delete;
+      CDataProvider& operator=(CDataProvider&&) = delete;
 
-         // IDatabaseProvider implementation
-         bool load() override;
-         void unload() override;
-         void stopMaintenanceTasks() override;
-         boost::shared_ptr<ITransactionalProvider> getTransactionalEngine() override;
+      ~CDataProvider() override;
 
-         boost::shared_ptr<IPluginRequester> getPluginRequester() override
-         {
-            return m_pluginRequester;
-         }
+      // IDatabaseProvider implementation
+      bool load() override;
+      void unload() override;
+      void stopMaintenanceTasks() override;
+      boost::shared_ptr<ITransactionalProvider> getTransactionalEngine() override;
 
-         boost::shared_ptr<IConfigurationRequester> getConfigurationRequester() override
-         {
-            return m_configurationRequester;
-         }
+      boost::shared_ptr<IPluginRequester> getPluginRequester() override
+      {
+         return _pluginRequester;
+      }
 
-         boost::shared_ptr<IDeviceRequester> getDeviceRequester() override
-         {
-            return m_deviceRequester;
-         }
+      boost::shared_ptr<IConfigurationRequester> getConfigurationRequester() override
+      {
+         return _configurationRequester;
+      }
 
-         boost::shared_ptr<IKeywordRequester> getKeywordRequester() override
-         {
-            return m_keywordRequester;
-         }
+      boost::shared_ptr<IDeviceRequester> getDeviceRequester() override
+      {
+         return _deviceRequester;
+      }
 
-         boost::shared_ptr<IPageRequester> getPageRequester() override
-         {
-            return m_pageRequester;
-         }
+      boost::shared_ptr<IKeywordRequester> getKeywordRequester() override
+      {
+         return _keywordRequester;
+      }
 
-         boost::shared_ptr<IWidgetRequester> getWidgetRequester() override
-         {
-            return m_widgetRequester;
-         }
+      boost::shared_ptr<IPageRequester> getPageRequester() override
+      {
+         return _pageRequester;
+      }
 
-         boost::shared_ptr<IPluginEventLoggerRequester> getPluginEventLoggerRequester() override
-         {
-            return m_pluginEventLoggerRequester;
-         }
+      boost::shared_ptr<IWidgetRequester> getWidgetRequester() override
+      {
+         return _widgetRequester;
+      }
 
-         boost::shared_ptr<IEventLoggerRequester> getEventLoggerRequester() override
-         {
-            return m_eventLoggerRequester;
-         }
+      boost::shared_ptr<IPluginEventLoggerRequester> getPluginEventLoggerRequester() override
+      {
+         return _pluginEventLoggerRequester;
+      }
 
-         boost::shared_ptr<IAcquisitionRequester> getAcquisitionRequester() override
-         {
-            return m_acquisitionRequester;
-         }
+      boost::shared_ptr<IEventLoggerRequester> getEventLoggerRequester() override
+      {
+         return _eventLoggerRequester;
+      }
 
-         boost::shared_ptr<IRuleRequester> getRuleRequester() override
-         {
-            return m_ruleRequester;
-         }
+      boost::shared_ptr<IAcquisitionRequester> getAcquisitionRequester() override
+      {
+         return _acquisitionRequester;
+      }
 
-         boost::shared_ptr<IRecipientRequester> getRecipientRequester() override
-         {
-            return m_recipientRequester;
-         }
+      boost::shared_ptr<IRuleRequester> getRuleRequester() override
+      {
+         return _ruleRequester;
+      }
 
-         boost::shared_ptr<IDatabaseRequester> getDatabaseRequester() override
-         {
-            return m_databaseRequester;
-         }
+      boost::shared_ptr<IRecipientRequester> getRecipientRequester() override
+      {
+         return _recipientRequester;
+      }
 
-         // [END] IDatabaseProvider implementation
+      boost::shared_ptr<IDatabaseRequester> getDatabaseRequester() override
+      {
+         return _databaseRequester;
+      }
 
-         shared::versioning::CSemVer getVersion() const;
-      private:
-         //--------------------------------------------------------------
-         /// \Brief		Load all requesters
-         //--------------------------------------------------------------
-         void loadRequesters();
+      // [END] IDatabaseProvider implementation
 
-         //--------------------------------------------------------------
-         /// \Brief		Initialize the maintenance tasks
-         //--------------------------------------------------------------
-         void initializeMaintenanceTasks();
+      shared::versioning::CSemVer getVersion() const;
 
-         //--------------------------------------------------------------
-         /// \Brief		Initialize the summary computing task
-         //--------------------------------------------------------------
-         void initializeSummaryComputingTask();
+   private:
+      //--------------------------------------------------------------
+      /// \Brief		Load all requesters
+      //--------------------------------------------------------------
+      void loadRequesters();
 
-         //--------------------------------------------------------------
-         /// \Brief		Initialize the purge task
-         //--------------------------------------------------------------
-         void initializePurgeTask();
+      //--------------------------------------------------------------
+      /// \Brief		Initialize the maintenance tasks
+      //--------------------------------------------------------------
+      void initializeMaintenanceTasks();
+
+      //--------------------------------------------------------------
+      /// \Brief		Initialize the summary computing task
+      //--------------------------------------------------------------
+      void initializeSummaryComputingTask();
+
+      //--------------------------------------------------------------
+      /// \Brief		Initialize the purge task
+      //--------------------------------------------------------------
+      void initializePurgeTask();
+
+      void scheduleNextSummaryTask(std::chrono::steady_clock::time_point nextRun);
+      void scheduleNextPurgeTask(std::chrono::steady_clock::time_point nextRun);
 
 
-         //--------------------------------------------------------------
-         /// \Brief		Plugin requester
-         //--------------------------------------------------------------
-         boost::shared_ptr<requesters::CPlugin> m_pluginRequester;
+      boost::shared_ptr<requesters::CPlugin> _pluginRequester;
+      boost::shared_ptr<requesters::CConfiguration> _configurationRequester;
+      boost::shared_ptr<requesters::CDevice> _deviceRequester;
+      boost::shared_ptr<requesters::CKeyword> _keywordRequester;
+      boost::shared_ptr<requesters::CPage> _pageRequester;
+      boost::shared_ptr<requesters::CWidget> _widgetRequester;
+      boost::shared_ptr<requesters::CPluginEventLogger> _pluginEventLoggerRequester;
+      boost::shared_ptr<requesters::CEventLogger> _eventLoggerRequester;
+      boost::shared_ptr<requesters::CAcquisition> _acquisitionRequester;
+      boost::shared_ptr<requesters::CRule> _ruleRequester;
+      boost::shared_ptr<requesters::CRecipient> _recipientRequester;
+      boost::shared_ptr<IDatabaseRequester> _databaseRequester;
 
-         //--------------------------------------------------------------
-         /// \Brief		Plugin requester
-         //--------------------------------------------------------------
-         boost::shared_ptr<requesters::CConfiguration> m_configurationRequester;
+      //--------------------------------------------------------------
+      /// \Brief		The maintenance timer io_context and timers
+      //--------------------------------------------------------------
+      boost::asio::io_context _maintenanceIoContext;
+      std::unique_ptr<boost::asio::steady_timer> _summaryTimer;
+      std::unique_ptr<boost::asio::steady_timer> _purgeTimer;
+      std::thread _maintenanceThread;
 
-         //--------------------------------------------------------------
-         /// \Brief		Device requester
-         //--------------------------------------------------------------
-         boost::shared_ptr<requesters::CDevice> m_deviceRequester;
+      //--------------------------------------------------------------
+      /// \Brief		The maintenance summary computing task
+      //--------------------------------------------------------------
+      boost::shared_ptr<CSummaryDataTask> _maintenanceSummaryComputingTask;
 
-         //--------------------------------------------------------------
-         /// \Brief		Keyword requester
-         //--------------------------------------------------------------
-         boost::shared_ptr<requesters::CKeyword> m_keywordRequester;
-
-         //--------------------------------------------------------------
-         /// \Brief		Page requester
-         //--------------------------------------------------------------
-         boost::shared_ptr<requesters::CPage> m_pageRequester;
-
-         //--------------------------------------------------------------
-         /// \Brief		Widget requester
-         //--------------------------------------------------------------
-         boost::shared_ptr<requesters::CWidget> m_widgetRequester;
-
-         //--------------------------------------------------------------
-         /// \Brief		PluginEventLogger requester
-         //--------------------------------------------------------------
-         boost::shared_ptr<requesters::CPluginEventLogger> m_pluginEventLoggerRequester;
-
-         //--------------------------------------------------------------
-         /// \Brief		EventLogger requester
-         //--------------------------------------------------------------
-         boost::shared_ptr<requesters::CEventLogger> m_eventLoggerRequester;
-
-         //--------------------------------------------------------------
-         /// \Brief		Acquisition requester
-         //--------------------------------------------------------------
-         boost::shared_ptr<requesters::CAcquisition> m_acquisitionRequester;
-
-         //--------------------------------------------------------------
-         /// \Brief		Rule requester
-         //--------------------------------------------------------------
-         boost::shared_ptr<requesters::CRule> m_ruleRequester;
-
-         //--------------------------------------------------------------
-         /// \Brief		Recipient requester
-         //--------------------------------------------------------------
-         boost::shared_ptr<requesters::CRecipient> m_recipientRequester;
-
-         //--------------------------------------------------------------
-         /// \Brief		database requester
-         //--------------------------------------------------------------
-         boost::shared_ptr<IDatabaseRequester> m_databaseRequester;
-
-         //--------------------------------------------------------------
-         /// \Brief		The maintenance timer
-         //--------------------------------------------------------------
-         boost::shared_ptr<Poco::Util::Timer> m_maintenanceTimer;
-
-         //--------------------------------------------------------------
-         /// \Brief		The maintenance summary computing task
-         //--------------------------------------------------------------
-         Poco::Util::TimerTask::Ptr m_maintenanceSummaryComputingTask;
-
-         //--------------------------------------------------------------
-         /// \Brief		The maintenance purge task
-         //--------------------------------------------------------------
-         Poco::Util::TimerTask::Ptr m_maintenancePurgeTask;
-      };
-   } //namespace common
-} //namespace database
+      //--------------------------------------------------------------
+      /// \Brief		The maintenance purge task
+      //--------------------------------------------------------------
+      boost::shared_ptr<CPurgeTask> _maintenancePurgeTask;
+   };
+}

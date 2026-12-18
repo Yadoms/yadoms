@@ -7,8 +7,8 @@ namespace pluginSystem
 {
    CInstance::CInstance(boost::shared_ptr<const database::entities::CPlugin> instanceInformation,
                         const boost::shared_ptr<const shared::plugin::information::IInformation> pluginInformation,
-                        const boost::filesystem::path& dataPath,
-                        const boost::filesystem::path& logPath,
+                        const std::filesystem::path& dataPath,
+                        const std::filesystem::path& logPath,
                         boost::shared_ptr<shared::process::IProcess> process,
                         boost::shared_ptr<IIpcAdapter> ipcAdapter)
       : m_instanceInformation(instanceInformation),
@@ -39,8 +39,8 @@ namespace pluginSystem
    }
 
    void CInstance::postInit(boost::shared_ptr<const shared::plugin::information::IInformation> information,
-                            const boost::filesystem::path& dataPath,
-                            const boost::filesystem::path& logPath) const
+                            const std::filesystem::path& dataPath,
+                            const std::filesystem::path& logPath) const
    {
       const auto& startupOptions = shared::CServiceLocator::instance().get<const startupOptions::IStartupOptions>();
 

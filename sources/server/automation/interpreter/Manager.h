@@ -10,7 +10,7 @@ namespace automation
       //-----------------------------------------------------
       ///\brief The script runner manager
       //-----------------------------------------------------
-      class CManager : public IManager
+      class CManager final : public IManager
       {
       public:
          //-----------------------------------------------------
@@ -19,15 +19,14 @@ namespace automation
          //-----------------------------------------------------
          explicit CManager(boost::shared_ptr<const IPathProvider> pathProvider);
 
-         //-----------------------------------------------------
-         ///\brief               Destructor
-         //-----------------------------------------------------
-         virtual ~CManager();
+         ~CManager() override;
 
       protected:
          // IManager Implementation
          std::vector<std::string> getLoadedInterpreters(bool loadIfNecessary = true) override;
          std::vector<std::string> getAvailablenterpreters(bool loadIfNecessary = true) override;
+         std::map<std::string, bool> getInterpreters(bool includeNotAvailable,
+                                                     bool loadIfNecessary = true) override;
          std::map<std::string, boost::shared_ptr<const shared::script::yInterpreterApi::IInformation>> getAvailableInterpretersInformation() override;
          std::map<std::string, boost::shared_ptr<const shared::script::yInterpreterApi::IInformation>> getLoadedInterpretersInformation() override;
          boost::shared_ptr<IInstance> getAvailableInterpreterInstance(const std::string& interpreterType) override;
@@ -37,7 +36,7 @@ namespace automation
          std::string getScriptContent(const std::string& interpreterType,
                                       const std::string& scriptPath) override;
          std::string getScriptTemplateContent(const std::string& interpreterType) override;
-         boost::filesystem::path getScriptLogFilename(int ruleId) const override;
+         std::filesystem::path getScriptLogFilename(int ruleId) const override;
          void updateScriptFile(const std::string& interpreterType,
                                const std::string& scriptPath,
                                const std::string& code) override;
@@ -70,7 +69,7 @@ namespace automation
          /// \note         This function just lists interpreter directory names.
          ///               It does not check if interpreter is valid (export expected functions)
          //--------------------------------------------------------------
-         std::vector<boost::filesystem::path> findInterpreterDirectories() const;
+         std::vector<std::filesystem::path> findInterpreterDirectories() const;
 
       private:
          //-----------------------------------------------------

@@ -202,8 +202,8 @@ namespace rfxcomMessages
    void CLighting5::filter() const
    {
       if (m_messageFilter && !m_messageFilter->isValid(m_deviceName))
-         throw CMessageFilteredException((boost::format("Receive unknown device (id %1%) for unsecured protocol (LIGHTING5 / %2%), may be a transmission error : ignored")
-            % m_id % m_subTypeManager->getModel()).str());
+         throw CMessageFilteredException(fmt::format("Receive unknown device (id {}) for unsecured protocol (LIGHTING5 / {}), may be a transmission error : ignored",
+            m_id, m_subTypeManager->getModel()));
    }
 
    void CLighting5::declareDevice(boost::shared_ptr<yApi::IYPluginApi> api) const

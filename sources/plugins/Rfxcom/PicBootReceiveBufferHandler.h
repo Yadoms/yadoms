@@ -1,7 +1,6 @@
 #pragma once
 #include <shared/event/EventHandler.hpp>
 #include <shared/communication/IReceiveBufferHandler.h>
-#include <shared/communication/Buffer.hpp>
 #include <shared/communication/IBufferLogger.h>
 
 
@@ -11,7 +10,7 @@ public:
    CPicBootReceiveBufferHandler(shared::event::CEventHandler& receiveDataEventHandler,
                                 const int receiveDataEventId,
                                 const boost::posix_time::time_duration readTimeOut,
-                                shared::communication::IBufferLogger& logger);
+                                boost::shared_ptr<shared::communication::IBufferLogger> logger);
    virtual ~CPicBootReceiveBufferHandler();
 
    // IReceiveBufferHandler implementation
@@ -30,7 +29,7 @@ private:
 
    shared::event::CEventHandler& m_receiveDataEventHandler;
    int m_receiveDataEventId;
-   shared::communication::IBufferLogger& m_logger;
+   boost::shared_ptr<shared::communication::IBufferLogger> _logger;
    boost::posix_time::time_duration m_readTimeOut;
    boost::posix_time::ptime m_lastReceivedTime;
 

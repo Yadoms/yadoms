@@ -13,12 +13,6 @@
 set(BOOST_ROOT "/path/to/boost")
 
 
-##### Poco ######
-#
-#define Poco ROOT
-set(POCO_ROOT "path/to/poco")
-
-
 ##### OpenSSL ######
 #
 #define OpenSSL ROOT

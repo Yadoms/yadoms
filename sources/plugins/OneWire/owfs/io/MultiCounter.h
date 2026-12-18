@@ -15,7 +15,7 @@ namespace owfs
          /// \brief	Constructor
          /// \param[in]	devicePath Device path
          //--------------------------------------------------------------
-         explicit CMultiCounter(const boost::filesystem::path& devicePath);
+         explicit CMultiCounter(const std::filesystem::path& devicePath);
 
          //--------------------------------------------------------------
          /// \brief	Destructor
@@ -40,7 +40,7 @@ namespace owfs
          //--------------------------------------------------------------
          /// \brief	OWFS device path
          //--------------------------------------------------------------
-         const boost::filesystem::path m_devicePath;
+         const std::filesystem::path m_devicePath;
       };
    }
 } // namespace owfs::io

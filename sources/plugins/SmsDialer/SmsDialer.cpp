@@ -360,7 +360,7 @@ int CSmsDialer::findRecipientByPhone(boost::shared_ptr<yApi::IYPluginApi> api, c
    auto recipients = api->findRecipientsFromField(m_phoneFieldName, phoneNumber);
 
    if (recipients.empty())
-      throw shared::exception::CInvalidParameter((boost::format("Recipient with phone number %1% not found in database") % phoneNumber).str());
+      throw shared::exception::CInvalidParameter(fmt::format("Recipient with phone number {} not found in database", phoneNumber));
 
    if (recipients.size() > 1)
       YADOMS_LOG(information) << "Several recipients with phone number " << phoneNumber << " were found in database, select the first one, Id=" << recipients[0] ;

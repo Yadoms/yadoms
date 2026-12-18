@@ -18,7 +18,7 @@ namespace shared
          ///\param [in] message     Message associated to current step
          ///\param [in] progress    Current progress value (0 to 1)
          //---------------------------------
-         typedef std::function<void(const std::string& message, float progress)> onProgressFunc;
+         typedef std::function<void(const std::string& message, float progress)> OnProgressFunc;
 
          //---------------------------------
          ///\brief Download a file
@@ -27,9 +27,9 @@ namespace shared
          ///\param [in] reporter          A function pointer for reporting progress (can be used with CFileDownloader::reportProgressToLog)
          ///\return The downloaded location
          //---------------------------------
-         static boost::filesystem::path downloadFile(const std::string& url,
-                                                     const boost::filesystem::path& location,
-                                                     onProgressFunc reporter);
+         static std::filesystem::path downloadFile(const std::string& url,
+                                                     const std::filesystem::path& location,
+                                                     OnProgressFunc reporter);
 
          //---------------------------------
          ///\brief Download a file and check MD5 hash
@@ -42,10 +42,10 @@ namespace shared
          ///\throw   shared::exception::CException : if url is not valid
          ///\throw   shared::exception::CException : if md5 hash is not valid
          //---------------------------------
-         static boost::filesystem::path downloadFileAndVerify(const std::string& url,
-                                                              const boost::filesystem::path& location,
+         static std::filesystem::path downloadFileAndVerify(const std::string& url,
+                                                              const std::filesystem::path& location,
                                                               const std::string& md5HashExpected,
-                                                              onProgressFunc reporter);
+                                                              OnProgressFunc reporter);
       };
    } //namespace http
 } //namespace shared

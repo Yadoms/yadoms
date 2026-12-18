@@ -6,14 +6,14 @@ namespace automation
 {
 	namespace interpreter
 	{
-		CInformation::CInformation(const boost::filesystem::path& interpreterPath)
+		CInformation::CInformation(const std::filesystem::path& interpreterPath)
 			: m_isSupportedOnThisPlatform(true),
 			m_package(shared::CDataContainer::make()),
 			m_path(interpreterPath)
 		{
 			try
 			{
-				boost::filesystem::path packageFile;
+				std::filesystem::path packageFile;
 				packageFile = m_path / "package.json";
 				m_package->deserializeFromFile(packageFile.string());
 			}
@@ -121,7 +121,7 @@ namespace automation
 			return m_package;
 		}
 
-		const boost::filesystem::path& CInformation::getPath() const
+		const std::filesystem::path& CInformation::getPath() const
 		{
 			return m_path;
 		}

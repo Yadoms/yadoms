@@ -1,31 +1,29 @@
 #pragma once
 #include <shared/event/EventHandler.hpp>
-#include <Poco/Net/HTTPServer.h>
+#include <boost/asio/io_context.hpp>
+#include <boost/asio/ip/tcp.hpp>
+#include <thread>
 
 //--------------------------------------------------------------
-/// \brief	Configuration of the plugin
+/// \brief Configuration of the plugin HTTP server
 //--------------------------------------------------------------
 class CSigfoxHTTPServer
 {
 public:
-   //--------------------------------------------------------------
-   /// \brief	    Constructor
-   //--------------------------------------------------------------
    CSigfoxHTTPServer(shared::event::CEventHandler& receiveDataEventHandler,
                      int receiveDataEventId,
-                     const unsigned short port);
-
-   //--------------------------------------------------------------
-   /// \brief	    Destructor
-   //--------------------------------------------------------------
-   virtual ~CSigfoxHTTPServer();
+                     unsigned short port);
+   ~CSigfoxHTTPServer();
 
    void start();
    void stop();
 
 private:
-   //--------------------------------------------------------------
-   /// \brief	    Configuration raw data
-   //--------------------------------------------------------------
-   boost::shared_ptr<Poco::Net::HTTPServer> m_embeddedWebServer;
+   void acceptNextConnection();
+
+   shared::event::CEventHandler& m_receiveDataEventHandler;
+   int m_receiveDataEventId;
+   boost::asio::io_context m_ioContext;
+   boost::asio::ip::tcp::acceptor m_acceptor;
+   std::thread m_serverThread;
 };

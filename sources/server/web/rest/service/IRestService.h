@@ -1,26 +1,26 @@
 #pragma once
+#include <vector>
+#include "IRestEndPoint.h"
 
-#include "web/rest/RestDispatcher.h"
-
-namespace web
+namespace web::rest::service
 {
-   namespace rest
+   //----------------------------
+   ///\brief   Interface for REST service
+   //----------------------------
+   class IRestService
    {
-      namespace service
-      {
-         //----------------------------
-         ///\brief   Interface for REST service
-         //----------------------------
-         class IRestService
-         {
-         public:
-            virtual ~IRestService() = default;
+   public:
+      virtual ~IRestService() = default;
 
-            //--------------------------------------   
-            ///\brief   Method called to initialize the dispatcher
-            //-------------------------------------- 
-            virtual void configureDispatcher(CRestDispatcher& dispatcher) = 0;
-         };
-      } //namespace service
-   } //namespace rest
-} //namespace web 
+      IRestService() = default;
+      IRestService(const IRestService&) = delete;
+      IRestService(IRestService&&) = delete;
+      IRestService& operator=(const IRestService&) = delete;
+      IRestService& operator=(IRestService&&) = delete;
+
+      //--------------------------------------   
+      ///\brief   List all end-points of the service
+      //-------------------------------------- 
+      virtual boost::shared_ptr<std::vector<boost::shared_ptr<IRestEndPoint>>> endPoints() = 0;
+   };
+}

@@ -5,7 +5,7 @@
 
 
 CScriptProcess::CScriptProcess(boost::shared_ptr<IPythonExecutable> executable,
-                               const boost::filesystem::path& interpreterPath,
+                               const std::filesystem::path& interpreterPath,
                                boost::shared_ptr<const IScriptFile> scriptFile,
                                const std::string& scriptApiId,
                                boost::shared_ptr<shared::process::IExternalProcessLogger> scriptLogger,

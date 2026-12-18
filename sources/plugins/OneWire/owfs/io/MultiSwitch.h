@@ -26,7 +26,7 @@ namespace owfs
          /// \param[in]	devicePath Device path
          /// \param[in]	unitRepresentation Unit representation type
          //--------------------------------------------------------------
-         explicit CMultiSwitch(const boost::filesystem::path& devicePath, EUnitRepresentation unitRepresentation);
+         explicit CMultiSwitch(const std::filesystem::path& devicePath, EUnitRepresentation unitRepresentation);
 
          //--------------------------------------------------------------
          /// \brief	Destructor
@@ -43,7 +43,7 @@ namespace owfs
          //--------------------------------------------------------------
          /// \brief	OWFS device path
          //--------------------------------------------------------------
-         const boost::filesystem::path m_devicePath;
+         const std::filesystem::path m_devicePath;
 
          //--------------------------------------------------------------
          /// \brief	Unit representation type

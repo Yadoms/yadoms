@@ -33,7 +33,7 @@ namespace automation
          boost::shared_ptr<IInstance> createInterpreterInstance(const std::string& interpreterFileName,
                                                                 boost::function2<void, bool, const std::string&> onInstanceStateChangedFct,
                                                                 boost::function2<void, int, const std::string&> onScriptStoppedFct) const override;
-         boost::filesystem::path interpreterLogFile(const std::string& interpreterFileName) const override;
+         std::filesystem::path interpreterLogFile(const std::string& interpreterFileName) const override;
          // [END] IFactory Implementation
 
       protected:

@@ -13,7 +13,7 @@ namespace update
          //---------------------------------------------
          static void install(CWorkerHelpers::WorkerProgressFunc progressCallback,
                              const std::string& downloadUrl,
-                             const boost::filesystem::path& scriptInterpretersPath);
+                             const std::filesystem::path& scriptInterpretersPath);
 
          //---------------------------------------------
          ///\brief                              Update a scriptInterpreter
@@ -21,14 +21,14 @@ namespace update
          static void update(CWorkerHelpers::WorkerProgressFunc progressCallback,
                             const std::string& scriptInterpreterName,
                             const std::string& downloadUrl,
-                            const boost::filesystem::path& scriptInterpretersPath);
+                            const std::filesystem::path& scriptInterpretersPath);
 
          //---------------------------------------------
          ///\brief                              Remove a scriptInterpreter
          //---------------------------------------------
          static void remove(CWorkerHelpers::WorkerProgressFunc progressCallback,
                             const std::string& scriptInterpreterName,
-                            const boost::filesystem::path& scriptInterpretersPath);
+                            const std::filesystem::path& scriptInterpretersPath);
       };
    } // namespace worker
 } // namespace update

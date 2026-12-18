@@ -21,7 +21,7 @@ public:
 
    // ImasterDeviceConfiguration implementation
    void initializeWith(const boost::shared_ptr<shared::CDataContainer>& data) override;
-   Poco::Net::SocketAddress getIPAddressWithSocket() const override;
+   std::string getIPAddressWithSocket() const override;
    bool credentialActivated() const override;
    std::string getPassword() const override;
    std::string getUser() const override;

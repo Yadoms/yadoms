@@ -115,39 +115,39 @@ std::string CTransceiver::buildFrequencyCommand(bool for433MHz, bool enabled, co
       freqParam = boost::replace_all_copy(freq, "_", "");
 
    if (for433MHz)
-      return (boost::format("FREQ L %1%\r\n") % freqParam).str();
-   return (boost::format("FREQ H %1%\r\n") % freqParam).str();
+      return fmt::format("FREQ L {}\r\n", freqParam);
+   return fmt::format("FREQ H {}\r\n", freqParam);
 }
 
 std::string CTransceiver::buildSelectivityCommand(bool for433MHz, int value)
 {
    if (for433MHz)
-      return (boost::format("SELECTIVITY L %1%\r\n") % value).str();
-   return (boost::format("SELECTIVITY H %1%\r\n") % value).str();
+      return fmt::format("SELECTIVITY L {}\r\n", value);
+   return fmt::format("SELECTIVITY H {}\r\n", value);
 }
 
 std::string CTransceiver::buildSensivityCommand(bool for433MHz, int value)
 {
    if (for433MHz)
-      return (boost::format("SENSITIVITY L %1%\r\n") % value).str();
-   return (boost::format("SENSITIVITY H %1%\r\n") % value).str();
+      return fmt::format("SENSITIVITY L {}\r\n", value);
+   return fmt::format("SENSITIVITY H {}\r\n", value);
 }
 
 std::string CTransceiver::buildDspTriggerCommand(bool for433MHz, int value)
 {
    if (for433MHz)
-      return (boost::format("DSPTRIGGER L %1%\r\n") % value).str();
-   return (boost::format("DSPTRIGGER H %1%\r\n") % value).str();
+      return fmt::format("DSPTRIGGER L {}\r\n", value);
+   return fmt::format("DSPTRIGGER H {}\r\n", value);
 }
 
 std::string CTransceiver::buildRfLinkTriggerCommand(bool for433MHz, int value)
 {
    if (for433MHz)
-      return (boost::format("RFLINKTRIGGER L %1%\r\n") % value).str();
-   return (boost::format("RFLINKTRIGGER H %1%\r\n") % value).str();
+      return fmt::format("RFLINKTRIGGER L {}\r\n", value);
+   return fmt::format("RFLINKTRIGGER H {}\r\n", value);
 }
 
 std::string CTransceiver::buildLBTCommand(bool enable, int value)
 {
-   return (boost::format("LBT %1%\r\n") % value).str();
+   return fmt::format("LBT {}\r\n", value);
 }

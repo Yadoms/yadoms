@@ -20,7 +20,7 @@ namespace hardware
       private:
          static boost::shared_ptr<const SerialPortsMap> listPhysicalSerialPorts();
          static boost::shared_ptr<const SerialPortsMap> listSymbolicLinksToSerialPorts(boost::shared_ptr<const CSerialPortsLister::SerialPortsMap> physicalPorts);
-         static bool linkTargetIsPhysicalPort(const boost::filesystem::path& linkTarget,
+         static bool linkTargetIsPhysicalPort(const std::filesystem::path& linkTarget,
                                               boost::shared_ptr<const CSerialPortsLister::SerialPortsMap> physicalPorts);
       };
    } // namespace serial

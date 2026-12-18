@@ -17,10 +17,6 @@ set(SIGFOX_PLUGIN_SOURCES
    specificHistorizer/SNR.h
    webServer/sigfoxHTTPServer.cpp
    webServer/sigfoxHTTPServer.h
-   webServer/sigfoxRequestHandler.cpp
-   webServer/sigfoxRequestHandler.h
-   webServer/sigfoxRequestHandlerFactory.cpp
-   webServer/sigfoxRequestHandlerFactory.h
 )
 
 #########################################

@@ -166,8 +166,8 @@ namespace rfxcomMessages
    void CSecurity1::filter() const
    {
       if (m_messageFilter && !m_messageFilter->isValid(m_deviceName))
-         throw CMessageFilteredException((boost::format("Receive unknown device (id %1%) for unsecured protocol (SECURITY1 / %2%), may be a transmission error : ignored")
-            % m_id % m_subTypeManager->getModel()).str());
+         throw CMessageFilteredException(fmt::format("Receive unknown device (id {}) for unsecured protocol (SECURITY1 / {}), may be a transmission error : ignored",
+            m_id, m_subTypeManager->getModel()));
    }
 
    void CSecurity1::declareDevice(boost::shared_ptr<yApi::IYPluginApi> api) const

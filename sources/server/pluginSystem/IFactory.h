@@ -48,13 +48,13 @@ namespace pluginSystem
       /// \param [in]	instanceId  The plugin instance id
       /// \return                   The plugin instance log file path
       //--------------------------------------------------------------
-      virtual boost::filesystem::path pluginLogFile(int instanceId) const = 0;
+      virtual std::filesystem::path pluginLogFile(int instanceId) const = 0;
 
       //--------------------------------------------------------------
       /// \brief	                  Get the plugin instance data path
       /// \param [in]	instanceId  The plugin instance id
       /// \return                   The plugin instance data path
       //--------------------------------------------------------------
-      virtual boost::filesystem::path pluginDataPath(int instanceId) const = 0;
+      virtual std::filesystem::path pluginDataPath(int instanceId) const = 0;
    };
 } // namespace pluginSystem

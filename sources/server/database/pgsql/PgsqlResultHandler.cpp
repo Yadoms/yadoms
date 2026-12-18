@@ -1,9 +1,9 @@
 #include "stdafx.h"
 
 #include "PgsqlResultHandler.h"
-#include <Poco/DateTimeParser.h>
+#include <cstdint>
 
-#include <Poco/ByteOrder.h>
+#include <boost/endian/conversion.hpp>
 
 
 namespace database
@@ -54,12 +54,12 @@ namespace database
             switch (nbBytes)
             {
             case 8:
-               return static_cast<int>(Poco::ByteOrder::fromNetwork(*reinterpret_cast<Poco::Int64 *>(valuePoint)));
+               return static_cast<int>(boost::endian::big_to_native(*reinterpret_cast<std::int64_t*>(valuePoint)));
             default:
             case 4:
-               return Poco::ByteOrder::fromNetwork(*reinterpret_cast<Poco::Int32 *>(valuePoint));
+               return boost::endian::big_to_native(*reinterpret_cast<std::int32_t*>(valuePoint));
             case 2:
-               return Poco::ByteOrder::fromNetwork(*reinterpret_cast<Poco::Int16 *>(valuePoint));
+               return boost::endian::big_to_native(*reinterpret_cast<std::int16_t*>(valuePoint));
             }
          }
          return atoi(valuePoint);
@@ -71,9 +71,9 @@ namespace database
          union
          {
             float result;
-            Poco::UInt32 raw;
+            std::uint32_t raw;
          } conv;
-         conv.raw = Poco::ByteOrder::fromNetwork(*reinterpret_cast<Poco::UInt32 *>(valuePointer));
+         conv.raw = boost::endian::big_to_native(*reinterpret_cast<std::uint32_t*>(valuePointer));
          return conv.result;
       }
 
@@ -83,9 +83,9 @@ namespace database
          union
          {
             double result;
-            Poco::UInt64 raw;
+            std::uint64_t raw;
          } conv;
-         conv.raw = Poco::ByteOrder::fromNetwork(*reinterpret_cast<Poco::UInt64 *>(valuePointer));
+         conv.raw = boost::endian::big_to_native(*reinterpret_cast<std::uint64_t*>(valuePointer));
          return conv.result;
       }
 
@@ -108,12 +108,6 @@ namespace database
       boost::posix_time::ptime CPgsqlResultHandler::extractValueAsBoostTime(const int columnIndex)
       {
          return boost::posix_time::from_iso_string(extractValueAsString(columnIndex));
-      }
-
-      Poco::DateTime CPgsqlResultHandler::extractValueAsPocoTime(const int columnIndex)
-      {
-         int timeZoneDifferential;
-         return Poco::DateTimeParser::parse("%Y%m%dT%H%M%S", extractValueAsString(columnIndex), timeZoneDifferential);
       }
 
       boost::shared_ptr<shared::CDataContainer> CPgsqlResultHandler::extractValueAsDataContainer(const int columnIndex)

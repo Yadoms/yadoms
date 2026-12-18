@@ -3,23 +3,22 @@
 #include "TaskStatus.h"
 #include "IInstance.h"
 
-namespace task {
-
+namespace task
+{
    //------------------------------
    ///\brief Class which contains task data
    //------------------------------
-   class CInstanceNotificationData
+   class CInstanceNotificationData final
    {
    public:
-      //------------------------------
-      ///\brief Constructor
-      //------------------------------
-      explicit CInstanceNotificationData(const IInstance & instance);
-      
-      //------------------------------
-      ///\brief public destructor
-      //------------------------------
-      virtual ~CInstanceNotificationData();
+      explicit CInstanceNotificationData(const IInstance& instance);
+
+      ~CInstanceNotificationData() = default;
+
+      CInstanceNotificationData(const CInstanceNotificationData&) = delete;
+      CInstanceNotificationData(CInstanceNotificationData&&) = delete;
+      CInstanceNotificationData& operator=(const CInstanceNotificationData&) = delete;
+      CInstanceNotificationData& operator=(CInstanceNotificationData&&) = delete;
 
       std::string getGuid() const;
       boost::optional<float> getProgression() const;
@@ -28,48 +27,20 @@ namespace task {
       ETaskStatus getStatus() const;
       boost::shared_ptr<shared::CDataContainer> getTaskData() const;
       std::string getName() const;
+      std::string getRelatedComponent() const;
       boost::posix_time::ptime getCreationDate() const;
-      
+      boost::posix_time::ptime getEndDate() const;
+
    private:
-      //------------------------------------------
-      ///\brief   The unique identifier of the task
-      //------------------------------------------
-      std::string m_guid;
-
-      //--------------------------------------------------------------
-      /// \brief			The current task instance progression
-      //--------------------------------------------------------------
-      boost::optional<float> m_currentProgression;
-      
-      //--------------------------------------------------------------
-      /// \brief			The current message given by the task
-      //--------------------------------------------------------------
-      std::string m_currentMessage;
-
-      //--------------------------------------------------------------
-      /// \brief			The current exception given by the task
-      //--------------------------------------------------------------
-      std::string m_currentException;      
-      
-      //------------------------------------------
-      ///\brief   The status of the task
-      //------------------------------------------
-      ETaskStatus m_currentStatus;      
-      
-      //--------------------------------------------------------------
-      /// \brief			The current task custom data
-      //--------------------------------------------------------------
-      boost::shared_ptr<shared::CDataContainer> m_taskData;      
-      
-      //--------------------------------------------------------------
-      /// \brief			The current exception given by the task
-      //--------------------------------------------------------------
-      std::string m_name;
-
-      //------------------------------------------
-      ///\brief   The creation date
-      //------------------------------------------
-      boost::posix_time::ptime m_creationDate;
+      std::string _guid;
+      boost::optional<float> _currentProgression;
+      std::string _currentMessage;
+      std::string _currentException;
+      ETaskStatus _currentStatus;
+      boost::shared_ptr<shared::CDataContainer> _taskData;
+      std::string _name;
+      std::string _relatedComponent;
+      boost::posix_time::ptime _creationDate;
+      boost::posix_time::ptime _endDate;
    };
-
-} //namespace task
+}

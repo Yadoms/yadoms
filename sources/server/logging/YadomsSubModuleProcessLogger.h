@@ -1,6 +1,5 @@
 #pragma once
 #include <shared/process/IExternalProcessLogger.h>
-#include <Poco/Logger.h>
 
 namespace logging
 {
@@ -38,7 +37,6 @@ namespace logging
 
    private:
       const std::string m_loggerName;
-      Poco::Logger& m_logger;
    };
 } // namespace logging
 

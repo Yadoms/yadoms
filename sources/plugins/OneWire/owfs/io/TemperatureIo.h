@@ -17,7 +17,7 @@ namespace owfs
          /// \brief	Constructor
          /// \param[in]	devicePath Device path
          //--------------------------------------------------------------
-         explicit CTemperatureIo(const boost::filesystem::path& devicePath);
+         explicit CTemperatureIo(const std::filesystem::path& devicePath);
 
          //--------------------------------------------------------------
          /// \brief	Destructor

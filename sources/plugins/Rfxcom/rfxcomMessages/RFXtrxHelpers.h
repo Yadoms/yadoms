@@ -1,6 +1,6 @@
 #pragma once
 
-#include <shared/communication/Buffer.hpp>
+#include <shared/communication/ByteBuffer.hpp>
 #include "../ISequenceNumber.h"
 
 //--------------------------------------------------------------

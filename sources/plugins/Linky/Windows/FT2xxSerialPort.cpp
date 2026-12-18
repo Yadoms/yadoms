@@ -1,9 +1,10 @@
 #include "stdafx.h"
 #include "FT2xxSerialPort.h"
 #include <shared/Log.h>
-#include <shared/communication/Buffer.hpp>
 #include <shared/communication/AsyncPortConnectionNotification.h>
+#include <shared/communication/Buffer.hpp>
 #include <shared/exception/Exception.hpp>
+#include <shared/i18n/Labels.h>
 
 
 const unsigned char CFT2xxSerialPort::MaskPort1 = 0x11;
@@ -392,7 +393,7 @@ bool CFT2xxSerialPort::connect()
    }
    catch (boost::system::system_error& e)
    {
-      notifyEventHandler("asyncPort.serial.failToOpen", {{"port", m_name}});
+      notifyEventHandler(shared::i18n::CLabels::SerialPortFailToOpen, {{"port", m_name}});
       YADOMS_LOG(error) << " : Failed to open serial port : " << e.what();
       return false;
    }
@@ -462,7 +463,7 @@ void CFT2xxSerialPort::tryConnect()
          SetEvent(m_hEvent);
          m_asyncThread->join();
          m_asyncThread.reset();
-         notifyEventHandler("asyncPort.serial.failToOpen", {{"port", m_name}});
+         notifyEventHandler(shared::i18n::CLabels::SerialPortFailToOpen, {{"port", m_name}});
          tryConnect();
          return;
       }
